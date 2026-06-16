@@ -1,0 +1,866 @@
+{
+  "version": 2,
+  "createdAt": "2026-12-18T02:53:31.633Z",
+  "run": {
+    "mode": "full",
+    "ref": null,
+    "escalation": null
+  },
+  "options": {
+    "threshold": 0.1,
+    "failOn": [
+      "changed",
+      "added",
+      "removed"
+    ]
+  },
+  "dirs": {
+    "expected": "expected",
+    "actual": "actual",
+    "diff": "diff"
+  },
+  "summary": {
+    "total": 72,
+    "passed": 4,
+    "changed": 58,
+    "added": 0,
+    "removed": 0,
+    "skipped": 10,
+    "carried": 0,
+    "failed": true
+  },
+  "items": [
+    {
+      "key": "src/app/_components/ExampleButton.stories.tsx/Primary.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/_components/ExampleButton.stories.tsx/Primary.png",
+        "actual": "actual/src/app/_components/ExampleButton.stories.tsx/Primary.png",
+        "diff": "diff/src/app/_components/ExampleButton.stories.tsx/Primary.png"
+      },
+      "mismatchedPixels": 232,
+      "mismatchRatio": 0.00021481481481481482
+    },
+    {
+      "key": "src/app/_components/ExampleButton.stories.tsx/Secondary.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/_components/ExampleButton.stories.tsx/Secondary.png",
+        "actual": "actual/src/app/_components/ExampleButton.stories.tsx/Secondary.png",
+        "diff": "diff/src/app/_components/ExampleButton.stories.tsx/Secondary.png"
+      },
+      "mismatchedPixels": 312,
+      "mismatchRatio": 0.0002888888888888889
+    },
+    {
+      "key": "src/app/_components/sign-in-button.stories.tsx/Default.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/_components/sign-in-button.stories.tsx/Default.png",
+        "actual": "actual/src/app/_components/sign-in-button.stories.tsx/Default.png",
+        "diff": "diff/src/app/_components/sign-in-button.stories.tsx/Default.png"
+      },
+      "mismatchedPixels": 186,
+      "mismatchRatio": 0.0001722222222222222
+    },
+    {
+      "key": "src/app/_components/sign-in-button.stories.tsx/Secondary.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/_components/sign-in-button.stories.tsx/Secondary.png",
+        "actual": "actual/src/app/_components/sign-in-button.stories.tsx/Secondary.png",
+        "diff": "diff/src/app/_components/sign-in-button.stories.tsx/Secondary.png"
+      },
+      "mismatchedPixels": 218,
+      "mismatchRatio": 0.00020185185185185185
+    },
+    {
+      "key": "src/app/(main)/events/_components/event-list.stories.tsx/Default.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/_components/event-list.stories.tsx/Default.png",
+        "actual": "actual/src/app/(main)/events/_components/event-list.stories.tsx/Default.png",
+        "diff": "diff/src/app/(main)/events/_components/event-list.stories.tsx/Default.png"
+      },
+      "mismatchedPixels": 1193,
+      "mismatchRatio": 0.0011046296296296297
+    },
+    {
+      "key": "src/app/(main)/events/_components/event-list.stories.tsx/Empty.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/_components/event-list.stories.tsx/Empty.png",
+        "actual": "actual/src/app/(main)/events/_components/event-list.stories.tsx/Empty.png",
+        "diff": "diff/src/app/(main)/events/_components/event-list.stories.tsx/Empty.png"
+      },
+      "mismatchedPixels": 704,
+      "mismatchRatio": 0.0006518518518518518
+    },
+    {
+      "key": "src/app/(main)/events/_components/event-list.stories.tsx/Long-Name-And-Unlimited-Seats.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/_components/event-list.stories.tsx/Long-Name-And-Unlimited-Seats.png",
+        "actual": "actual/src/app/(main)/events/_components/event-list.stories.tsx/Long-Name-And-Unlimited-Seats.png",
+        "diff": "diff/src/app/(main)/events/_components/event-list.stories.tsx/Long-Name-And-Unlimited-Seats.png"
+      },
+      "mismatchedPixels": 1362,
+      "mismatchRatio": 0.001261111111111111
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Mobile-Draft.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Mobile-Draft.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Mobile-Draft.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Mobile-Draft.png"
+      },
+      "mismatchedPixels": 324,
+      "mismatchRatio": 0.0003
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Mobile-Long-Name-Published.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Mobile-Long-Name-Published.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Mobile-Long-Name-Published.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Mobile-Long-Name-Published.png"
+      },
+      "mismatchedPixels": 466,
+      "mismatchRatio": 0.00043148148148148147
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Side-Nav-Draft.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Side-Nav-Draft.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Side-Nav-Draft.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Side-Nav-Draft.png"
+      },
+      "mismatchedPixels": 578,
+      "mismatchRatio": 0.0005351851851851852
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Side-Nav-Ongoing-Long-Name-Performer.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Side-Nav-Ongoing-Long-Name-Performer.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Side-Nav-Ongoing-Long-Name-Performer.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Side-Nav-Ongoing-Long-Name-Performer.png"
+      },
+      "mismatchedPixels": 1055,
+      "mismatchRatio": 0.0009768518518518518
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Default.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Default.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Default.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Default.png"
+      },
+      "mismatchedPixels": 886,
+      "mismatchRatio": 0.0008203703703703704
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Read-Only.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Read-Only.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Read-Only.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Read-Only.png"
+      },
+      "mismatchedPixels": 886,
+      "mismatchRatio": 0.0008203703703703704
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Selected.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Selected.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Selected.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Selected.png"
+      },
+      "mismatchedPixels": 886,
+      "mismatchRatio": 0.0008203703703703704
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Single-Item.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Single-Item.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Single-Item.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Single-Item.png"
+      },
+      "mismatchedPixels": 365,
+      "mismatchRatio": 0.000337962962962963
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Already-Checked-In.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Check-In-Network-Error.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Checkout-Network-Error.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Group-Removed-From-Roster.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Lookup-Error.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Lookup-Network-Error.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Partial-Undo-Failure.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Receive-Network-Error.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Row-Undo-Keeps-Device-Check-Ins-In-Sync.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Toast-Undo-Removes-Device-Check-In.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Camera-Denied.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Camera-Denied.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Camera-Denied.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Camera-Denied.png"
+      },
+      "mismatchedPixels": 2451,
+      "mismatchRatio": 0.0022694444444444446
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Finished.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Finished.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Finished.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Finished.png"
+      },
+      "mismatchedPixels": 2571,
+      "mismatchRatio": 0.0023805555555555555
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Already-Checked-In.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Already-Checked-In.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Already-Checked-In.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Already-Checked-In.png"
+      },
+      "mismatchedPixels": 2400,
+      "mismatchRatio": 0.0022222222222222222
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Paid.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Paid.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Paid.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Paid.png"
+      },
+      "mismatchedPixels": 1904,
+      "mismatchRatio": 0.001762962962962963
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Without-Checkout.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Without-Checkout.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Without-Checkout.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Without-Checkout.png"
+      },
+      "mismatchedPixels": 2190,
+      "mismatchRatio": 0.0020277777777777777
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group.png"
+      },
+      "mismatchedPixels": 2220,
+      "mismatchRatio": 0.0020555555555555557
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Not-Started.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Not-Started.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Not-Started.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Not-Started.png"
+      },
+      "mismatchedPixels": 590,
+      "mismatchRatio": 0.0005462962962962962
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Pay-Qr-Exhausted.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Pay-Qr-Exhausted.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Pay-Qr-Exhausted.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Pay-Qr-Exhausted.png"
+      },
+      "mismatchedPixels": 1947,
+      "mismatchRatio": 0.0018027777777777777
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Pay-Qr.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Pay-Qr.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Pay-Qr.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Pay-Qr.png"
+      },
+      "mismatchedPixels": 1211,
+      "mismatchRatio": 0.0011212962962962962
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan-Error.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan-Error.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan-Error.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan-Error.png"
+      },
+      "mismatchedPixels": 2433,
+      "mismatchRatio": 0.0022527777777777776
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan-Network-Error.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan-Network-Error.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan-Network-Error.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan-Network-Error.png"
+      },
+      "mismatchedPixels": 2165,
+      "mismatchRatio": 0.0020046296296296296
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan.png"
+      },
+      "mismatchedPixels": 1836,
+      "mismatchRatio": 0.0017
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Search-No-Match.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Search-No-Match.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Search-No-Match.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Search-No-Match.png"
+      },
+      "mismatchedPixels": 555,
+      "mismatchRatio": 0.0005138888888888889
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Search.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Search.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Search.png",
+        "diff": "diff/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Search.png"
+      },
+      "mismatchedPixels": 1089,
+      "mismatchRatio": 0.0010083333333333333
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Accepted.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Accepted.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Accepted.png",
+        "diff": "diff/src/app/i/[token]/_components/invitation-views.stories.tsx/Accepted.png"
+      },
+      "mismatchedPixels": 4465,
+      "mismatchRatio": 0.004134259259259259
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Before-Long-Name.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Before-Long-Name.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Before-Long-Name.png",
+        "diff": "diff/src/app/i/[token]/_components/invitation-views.stories.tsx/Before-Long-Name.png"
+      },
+      "mismatchedPixels": 3423,
+      "mismatchRatio": 0.0031694444444444443
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Before.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Before.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Before.png",
+        "diff": "diff/src/app/i/[token]/_components/invitation-views.stories.tsx/Before.png"
+      },
+      "mismatchedPixels": 3437,
+      "mismatchRatio": 0.0031824074074074072
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Dayof.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Dayof.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Dayof.png",
+        "diff": "diff/src/app/i/[token]/_components/invitation-views.stories.tsx/Dayof.png"
+      },
+      "mismatchedPixels": 2758,
+      "mismatchRatio": 0.002553703703703704
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Declined.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Declined.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Declined.png",
+        "diff": "diff/src/app/i/[token]/_components/invitation-views.stories.tsx/Declined.png"
+      },
+      "mismatchedPixels": 2521,
+      "mismatchRatio": 0.0023342592592592594
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Expired.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Expired.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Expired.png",
+        "diff": "diff/src/app/i/[token]/_components/invitation-views.stories.tsx/Expired.png"
+      },
+      "mismatchedPixels": 365,
+      "mismatchRatio": 0.000337962962962963
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Full.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Full.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Full.png",
+        "diff": "diff/src/app/i/[token]/_components/invitation-views.stories.tsx/Full.png"
+      },
+      "mismatchedPixels": 2775,
+      "mismatchRatio": 0.0025694444444444445
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Invalid.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Invalid.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Invalid.png",
+        "diff": "diff/src/app/i/[token]/_components/invitation-views.stories.tsx/Invalid.png"
+      },
+      "mismatchedPixels": 390,
+      "mismatchRatio": 0.0003611111111111111
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Memory.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Memory.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Memory.png",
+        "diff": "diff/src/app/i/[token]/_components/invitation-views.stories.tsx/Memory.png"
+      },
+      "mismatchedPixels": 2221,
+      "mismatchRatio": 0.0020564814814814816
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Not-Found.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Not-Found.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Not-Found.png",
+        "diff": "diff/src/app/i/[token]/_components/invitation-views.stories.tsx/Not-Found.png"
+      },
+      "mismatchedPixels": 463,
+      "mismatchRatio": 0.0004287037037037037
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Completed.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Completed.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Completed.png",
+        "diff": "diff/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Completed.png"
+      },
+      "mismatchedPixels": 495,
+      "mismatchRatio": 0.0004583333333333333
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Confirming.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Confirming.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Confirming.png",
+        "diff": "diff/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Confirming.png"
+      },
+      "mismatchedPixels": 4017,
+      "mismatchRatio": 0.0037194444444444445
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Error.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Error.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Error.png",
+        "diff": "diff/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Error.png"
+      },
+      "mismatchedPixels": 1247,
+      "mismatchRatio": 0.0011546296296296296
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Unconfirmed.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Unconfirmed.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Unconfirmed.png",
+        "diff": "diff/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Unconfirmed.png"
+      },
+      "mismatchedPixels": 903,
+      "mismatchRatio": 0.0008361111111111111
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Preparing.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Preparing.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Preparing.png",
+        "diff": "diff/src/app/i/[token]/_components/invitation-views.stories.tsx/Preparing.png"
+      },
+      "mismatchedPixels": 550,
+      "mismatchRatio": 0.0005092592592592592
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Restricted.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Restricted.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Restricted.png",
+        "diff": "diff/src/app/i/[token]/_components/invitation-views.stories.tsx/Restricted.png"
+      },
+      "mismatchedPixels": 722,
+      "mismatchRatio": 0.0006685185185185185
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Expired.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Expired.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Expired.png",
+        "diff": "diff/src/app/join/[token]/_components/join-views.stories.tsx/Expired.png"
+      },
+      "mismatchedPixels": 881,
+      "mismatchRatio": 0.0008157407407407408
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Failed.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Failed.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Failed.png",
+        "diff": "diff/src/app/join/[token]/_components/join-views.stories.tsx/Failed.png"
+      },
+      "mismatchedPixels": 1234,
+      "mismatchRatio": 0.0011425925925925926
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Invalid.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Invalid.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Invalid.png",
+        "diff": "diff/src/app/join/[token]/_components/join-views.stories.tsx/Invalid.png"
+      },
+      "mismatchedPixels": 624,
+      "mismatchRatio": 0.0005777777777777778
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Joining.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Joining.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Joining.png",
+        "diff": "diff/src/app/join/[token]/_components/join-views.stories.tsx/Joining.png"
+      },
+      "mismatchedPixels": 593,
+      "mismatchRatio": 0.0005490740740740741
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Name-Missing.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Name-Missing.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Name-Missing.png",
+        "diff": "diff/src/app/join/[token]/_components/join-views.stories.tsx/Name-Missing.png"
+      },
+      "mismatchedPixels": 1633,
+      "mismatchRatio": 0.001512037037037037
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Signed-In.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Signed-In.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Signed-In.png",
+        "diff": "diff/src/app/join/[token]/_components/join-views.stories.tsx/Signed-In.png"
+      },
+      "mismatchedPixels": 696,
+      "mismatchRatio": 0.0006444444444444444
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out-Long-Name.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out-Long-Name.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out-Long-Name.png",
+        "diff": "diff/src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out-Long-Name.png"
+      },
+      "mismatchedPixels": 1552,
+      "mismatchRatio": 0.001437037037037037
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out-Without-Inviter.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out-Without-Inviter.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out-Without-Inviter.png",
+        "diff": "diff/src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out-Without-Inviter.png"
+      },
+      "mismatchedPixels": 1614,
+      "mismatchRatio": 0.0014944444444444445
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out.png",
+        "diff": "diff/src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out.png"
+      },
+      "mismatchedPixels": 1614,
+      "mismatchRatio": 0.0014944444444444445
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Used.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Used.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Used.png",
+        "diff": "diff/src/app/join/[token]/_components/join-views.stories.tsx/Used.png"
+      },
+      "mismatchedPixels": 687,
+      "mismatchRatio": 0.0006361111111111112
+    },
+    {
+      "key": "src/components/lull/kit.stories.tsx/Alert-Dialog-Open.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/components/lull/kit.stories.tsx/Alert-Dialog-Open.png",
+        "actual": "actual/src/components/lull/kit.stories.tsx/Alert-Dialog-Open.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/components/lull/kit.stories.tsx/App-Side.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/components/lull/kit.stories.tsx/App-Side.png",
+        "actual": "actual/src/components/lull/kit.stories.tsx/App-Side.png",
+        "diff": "diff/src/components/lull/kit.stories.tsx/App-Side.png"
+      },
+      "mismatchedPixels": 2253,
+      "mismatchRatio": 0.002086111111111111
+    },
+    {
+      "key": "src/components/lull/kit.stories.tsx/Dialog-Open.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/components/lull/kit.stories.tsx/Dialog-Open.png",
+        "actual": "actual/src/components/lull/kit.stories.tsx/Dialog-Open.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/components/lull/kit.stories.tsx/Fields.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/components/lull/kit.stories.tsx/Fields.png",
+        "actual": "actual/src/components/lull/kit.stories.tsx/Fields.png",
+        "diff": "diff/src/components/lull/kit.stories.tsx/Fields.png"
+      },
+      "mismatchedPixels": 785,
+      "mismatchRatio": 0.0007268518518518519
+    },
+    {
+      "key": "src/components/lull/kit.stories.tsx/Invitation-Side.png",
+      "status": "changed",
+      "reason": "pixel-diff",
+      "paths": {
+        "expected": "expected/src/components/lull/kit.stories.tsx/Invitation-Side.png",
+        "actual": "actual/src/components/lull/kit.stories.tsx/Invitation-Side.png",
+        "diff": "diff/src/components/lull/kit.stories.tsx/Invitation-Side.png"
+      },
+      "mismatchedPixels": 1902,
+      "mismatchRatio": 0.001761111111111111
+    },
+    {
+      "key": "src/components/lull/kit.stories.tsx/Loading.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/components/lull/kit.stories.tsx/Loading.png",
+        "actual": "actual/src/components/lull/kit.stories.tsx/Loading.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/components/lull/kit.stories.tsx/Select-Open.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/components/lull/kit.stories.tsx/Select-Open.png",
+        "actual": "actual/src/components/lull/kit.stories.tsx/Select-Open.png",
+        "diff": null
+      }
+    }
+  ]
+}
