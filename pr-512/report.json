@@ -1,0 +1,672 @@
+{
+  "version": 2,
+  "createdAt": "2026-12-05T12:42:04.908Z",
+  "run": {
+    "mode": "full",
+    "ref": null,
+    "escalation": null
+  },
+  "options": {
+    "threshold": 0.1,
+    "failOn": [
+      "changed",
+      "added",
+      "removed"
+    ]
+  },
+  "dirs": {
+    "expected": "expected",
+    "actual": "actual",
+    "diff": "diff"
+  },
+  "summary": {
+    "total": 70,
+    "passed": 62,
+    "changed": 0,
+    "added": 0,
+    "removed": 0,
+    "skipped": 8,
+    "carried": 0,
+    "failed": false
+  },
+  "items": [
+    {
+      "key": "src/app/_components/ExampleButton.stories.tsx/Primary.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/_components/ExampleButton.stories.tsx/Primary.png",
+        "actual": "actual/src/app/_components/ExampleButton.stories.tsx/Primary.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/_components/ExampleButton.stories.tsx/Secondary.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/_components/ExampleButton.stories.tsx/Secondary.png",
+        "actual": "actual/src/app/_components/ExampleButton.stories.tsx/Secondary.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/_components/sign-in-button.stories.tsx/Default.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/_components/sign-in-button.stories.tsx/Default.png",
+        "actual": "actual/src/app/_components/sign-in-button.stories.tsx/Default.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/_components/sign-in-button.stories.tsx/Secondary.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/_components/sign-in-button.stories.tsx/Secondary.png",
+        "actual": "actual/src/app/_components/sign-in-button.stories.tsx/Secondary.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/_components/event-list.stories.tsx/Default.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/_components/event-list.stories.tsx/Default.png",
+        "actual": "actual/src/app/(main)/events/_components/event-list.stories.tsx/Default.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/_components/event-list.stories.tsx/Empty.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/_components/event-list.stories.tsx/Empty.png",
+        "actual": "actual/src/app/(main)/events/_components/event-list.stories.tsx/Empty.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/_components/event-list.stories.tsx/Long-Name-And-Unlimited-Seats.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/_components/event-list.stories.tsx/Long-Name-And-Unlimited-Seats.png",
+        "actual": "actual/src/app/(main)/events/_components/event-list.stories.tsx/Long-Name-And-Unlimited-Seats.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Mobile-Draft.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Mobile-Draft.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Mobile-Draft.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Mobile-Long-Name-Published.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Mobile-Long-Name-Published.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Mobile-Long-Name-Published.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Side-Nav-Draft.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Side-Nav-Draft.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Side-Nav-Draft.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Side-Nav-Ongoing-Long-Name-Performer.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Side-Nav-Ongoing-Long-Name-Performer.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/_components/event-nav.stories.tsx/Side-Nav-Ongoing-Long-Name-Performer.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Default.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Default.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Default.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Read-Only.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Read-Only.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Read-Only.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Selected.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Selected.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Selected.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Single-Item.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Single-Item.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(app)/(tabbed)/program/_components/program-list.stories.tsx/Single-Item.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Already-Checked-In.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Check-In-Network-Error.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Group-Removed-From-Roster.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Lookup-Error.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Lookup-Network-Error.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Partial-Undo-Failure.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Row-Undo-Keeps-Device-Check-Ins-In-Sync.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.interactions.stories.tsx/Toast-Undo-Removes-Device-Check-In.png",
+      "status": "skipped",
+      "reason": "vrt-skip",
+      "paths": {
+        "expected": null,
+        "actual": null,
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Camera-Denied.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Camera-Denied.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Camera-Denied.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Finished.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Finished.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Finished.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Already-Checked-In.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Already-Checked-In.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Already-Checked-In.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Paid.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Paid.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Paid.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Without-Checkout.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Without-Checkout.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group-Without-Checkout.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Group.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Not-Started.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Not-Started.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Not-Started.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Pay-Qr-Exhausted.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Pay-Qr-Exhausted.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Pay-Qr-Exhausted.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Pay-Qr.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Pay-Qr.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Pay-Qr.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan-Error.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan-Error.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan-Error.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan-Network-Error.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan-Network-Error.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan-Network-Error.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Scan.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Search-No-Match.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Search-No-Match.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Search-No-Match.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Search.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Search.png",
+        "actual": "actual/src/app/(main)/events/[eventId]/(fullscreen)/reception/_components/reception.stories.tsx/Search.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Accepted.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Accepted.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Accepted.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Before-Long-Name.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Before-Long-Name.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Before-Long-Name.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Before.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Before.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Before.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Dayof.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Dayof.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Dayof.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Declined.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Declined.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Declined.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Expired.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Expired.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Expired.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Full.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Full.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Full.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Invalid.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Invalid.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Invalid.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Memory.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Memory.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Memory.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Not-Found.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Not-Found.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Not-Found.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Completed.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Completed.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Completed.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Confirming.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Confirming.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Confirming.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Error.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Error.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Error.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Unconfirmed.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Unconfirmed.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Payment-Unconfirmed.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Preparing.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Preparing.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Preparing.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/i/[token]/_components/invitation-views.stories.tsx/Restricted.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/i/[token]/_components/invitation-views.stories.tsx/Restricted.png",
+        "actual": "actual/src/app/i/[token]/_components/invitation-views.stories.tsx/Restricted.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Expired.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Expired.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Expired.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Failed.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Failed.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Failed.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Invalid.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Invalid.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Invalid.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Joining.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Joining.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Joining.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Name-Missing.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Name-Missing.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Name-Missing.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Signed-In.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Signed-In.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Signed-In.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out-Long-Name.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out-Long-Name.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out-Long-Name.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out-Without-Inviter.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out-Without-Inviter.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out-Without-Inviter.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Signed-Out.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/app/join/[token]/_components/join-views.stories.tsx/Used.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/app/join/[token]/_components/join-views.stories.tsx/Used.png",
+        "actual": "actual/src/app/join/[token]/_components/join-views.stories.tsx/Used.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/components/lull/kit.stories.tsx/Alert-Dialog-Open.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/components/lull/kit.stories.tsx/Alert-Dialog-Open.png",
+        "actual": "actual/src/components/lull/kit.stories.tsx/Alert-Dialog-Open.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/components/lull/kit.stories.tsx/App-Side.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/components/lull/kit.stories.tsx/App-Side.png",
+        "actual": "actual/src/components/lull/kit.stories.tsx/App-Side.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/components/lull/kit.stories.tsx/Dialog-Open.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/components/lull/kit.stories.tsx/Dialog-Open.png",
+        "actual": "actual/src/components/lull/kit.stories.tsx/Dialog-Open.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/components/lull/kit.stories.tsx/Fields.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/components/lull/kit.stories.tsx/Fields.png",
+        "actual": "actual/src/components/lull/kit.stories.tsx/Fields.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/components/lull/kit.stories.tsx/Invitation-Side.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/components/lull/kit.stories.tsx/Invitation-Side.png",
+        "actual": "actual/src/components/lull/kit.stories.tsx/Invitation-Side.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/components/lull/kit.stories.tsx/Loading.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/components/lull/kit.stories.tsx/Loading.png",
+        "actual": "actual/src/components/lull/kit.stories.tsx/Loading.png",
+        "diff": null
+      }
+    },
+    {
+      "key": "src/components/lull/kit.stories.tsx/Select-Open.png",
+      "status": "passed",
+      "paths": {
+        "expected": "expected/src/components/lull/kit.stories.tsx/Select-Open.png",
+        "actual": "actual/src/components/lull/kit.stories.tsx/Select-Open.png",
+        "diff": null
+      }
+    }
+  ]
+}
