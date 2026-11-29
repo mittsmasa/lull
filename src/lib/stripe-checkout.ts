@@ -231,7 +231,7 @@ export async function createInvitationCheckoutSession(
       // "paypay" は本番アカウントで未有効化のため除外中（有効化審査の通過後に
       // 復帰させる。指定すると sessions.create が invalid で失敗する）
       // https://docs.stripe.com/payments/paypay/accept-a-payment
-      payment_method_types: ["card"],
+      allowed_payment_method_types: ["card"],
       line_items: lineItems,
       metadata: { invitationId: invitation.id },
       success_url: `${baseUrl}/i/${token}?payment=success&session_id={CHECKOUT_SESSION_ID}`,
