@@ -70,7 +70,7 @@ export async function recordStripeCheckoutPayment(
   session: CheckoutSessionSummary,
   options: { expectedInvitationId?: string } = {},
 ): Promise<RecordCheckoutPaymentResult> {
-  // 即時決済手段限定（payment_method_types: ["card"]）のため通常ここには来ないが、
+  // 即時決済手段限定（allowed_payment_method_types: ["card"]）のため通常ここには来ないが、
   // 遅延決済では completed が payment_status: "unpaid" のまま発火し得るため
   // 多層防御として確認する。
   // 非同期確定分は async_payment_succeeded（定義上 paid 確定）で拾う
