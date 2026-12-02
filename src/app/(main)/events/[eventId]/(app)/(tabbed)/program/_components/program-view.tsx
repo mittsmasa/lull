@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { unstable_rethrow, useRouter, useSearchParams } from "next/navigation";
 import { useId, useOptimistic, useTransition } from "react";
 import { toast } from "sonner";
 import {
@@ -56,9 +56,18 @@ export function ProgramView({ event, programs, members, role }: Props) {
 
   const { schedule, hiddenIds, settling } = useDeferredDelete(
     async (programId) => {
-      const result = await deleteProgram(event.id, programId);
-      if (!result?.error) return true;
-      toast.error(`演目を削除できませんでした。${result.error}`);
+      let message: string;
+      try {
+        const result = await deleteProgram(event.id, programId);
+        if (!result?.error) return true;
+        message = `演目を削除できませんでした。${result.error}`;
+      } catch (error) {
+        // redirect / notFound はそのまま Next.js に渡す
+        unstable_rethrow(error);
+        message =
+          "演目を削除できませんでした。通信を確かめて、もう一度削除してください。";
+      }
+      toast.error(message);
       router.refresh();
       return false;
     },

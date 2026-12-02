@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { MemberRole } from "@/db/schema";
 import {
   type AdminInvitationInput,
+  canDeleteInvitation,
   canViewInvitation,
   countInvitationFilters,
   filterInvitations,
@@ -82,6 +83,35 @@ describe("selectAttendance", () => {
     expect(selectAttendance({ status: "accepted", invalidatedAt: null })).toBe(
       "accepted",
     );
+  });
+});
+
+describe("canDeleteInvitation", () => {
+  const invalidated = {
+    status: "declined",
+    invalidatedAt: 1,
+    paidAmount: null,
+  } as const;
+
+  it("無効化済みで、終わっていない発表会なら削除できる", () => {
+    expect(canDeleteInvitation(invalidated, "published")).toBe(true);
+    expect(canDeleteInvitation(invalidated, "ongoing")).toBe(true);
+  });
+
+  it("無効化していない招待は削除できない", () => {
+    expect(
+      canDeleteInvitation({ ...invalidated, invalidatedAt: null }, "published"),
+    ).toBe(false);
+  });
+
+  it("終了した発表会の招待は削除できない", () => {
+    expect(canDeleteInvitation(invalidated, "finished")).toBe(false);
+  });
+
+  it("返金待ちの受領が残る招待は削除できない", () => {
+    expect(
+      canDeleteInvitation({ ...invalidated, paidAmount: 3000 }, "published"),
+    ).toBe(false);
   });
 });
 

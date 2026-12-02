@@ -6,7 +6,8 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/db";
 import { companions, eventMembers, events, invitations } from "@/db/schema";
-import { calcBilling } from "@/lib/payment";
+import { canDeleteInvitation } from "@/lib/invitation-admin";
+import { calcBilling, isRefundPending } from "@/lib/payment";
 import { getConsumedSeats } from "@/lib/queries/invitations";
 import { requireSession } from "@/lib/session";
 
@@ -278,6 +279,22 @@ export async function deleteInvitation(
   // 出演者は自分が発行した招待のみ削除可能
   if (member.role !== "organizer" && invitation.memberId !== member.id) {
     return { error: "権限がありません" };
+  }
+
+  const event = await db.query.events.findFirst({
+    where: eq(events.id, eventId),
+    columns: { status: true },
+  });
+  if (!event) {
+    return { error: "発表会が見つかりません" };
+  }
+  // 画面で削除を出さない招待（返金待ち・終了後）は、サーバーでも消させない
+  if (!canDeleteInvitation(invitation, event.status)) {
+    return {
+      error: isRefundPending(invitation.status, invitation)
+        ? "返金待ちの受領が残っているため削除できません。返金してから削除してください。"
+        : "終了した発表会の招待は削除できません",
+    };
   }
 
   await db.delete(invitations).where(eq(invitations.id, invitationId));

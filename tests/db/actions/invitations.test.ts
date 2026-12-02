@@ -320,6 +320,28 @@ describe("deleteInvitation", () => {
     expect(stillThere).toBeDefined();
   });
 
+  it("返金待ちの受領が残る招待は、無効化済みでも削除できない", async () => {
+    const { event, memberId } = await setupOrganizer();
+    const inv = await addInvitation({
+      eventId: event.id,
+      memberId,
+      status: "declined",
+      invalidatedAt: 1,
+      paidAt: 1,
+      paidMethod: "cash",
+      paidAmount: 3000,
+    });
+    const result = await deleteInvitation(event.id, inv.id);
+    expect(result).toEqual({
+      error:
+        "返金待ちの受領が残っているため削除できません。返金してから削除してください。",
+    });
+    const stillThere = await db.query.invitations.findFirst({
+      where: eq(invitations.id, inv.id),
+    });
+    expect(stillThere).toBeDefined();
+  });
+
   it("出演者は自分が発行した無効化済みの招待を削除できる", async () => {
     const { event } = await setupOrganizer();
     const performerUser = await createUser();
