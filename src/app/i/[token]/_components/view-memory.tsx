@@ -2,10 +2,12 @@ import {
   formatDateDot,
   formatDateDotPadded,
   formatDateJa,
+  formatEpochMonthDay,
   formatEpochTime,
   formatYenJa,
 } from "@/lib/format";
 import type { GuestPaymentState } from "@/lib/invitation-view";
+import { PAID_METHOD_LABELS } from "@/lib/payment";
 import type { InvitationForResponse } from "@/lib/queries/invitations";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
 import { cn } from "@/lib/utils";
@@ -17,7 +19,7 @@ import { ProgramSection } from "./program-section";
 const recordBox =
   "flex flex-col gap-2.5 lg:rounded-lg lg:border-0 lg:bg-ticket lg:p-[18px]";
 
-/** 領収。受領の履歴は持たないので、合計 1 行で出す（※履歴は後続のスキーマ変更で） */
+/** 領収。受領を 1 回ずつ（日付・方法・金額）並べ、合計はタブに出す */
 function Receipt({ paymentState }: { paymentState: GuestPaymentState }) {
   if (paymentState.kind === "none") return null;
   return (
@@ -37,15 +39,18 @@ function Receipt({ paymentState }: { paymentState: GuestPaymentState }) {
           </InviteTab>
         )}
       </div>
-      {paymentState.paidAmount > 0 && (
-        <div className="flex justify-between gap-3 text-ink2 text-xs">
-          {/* 受領日・方法は初回の 1 件しか残らないため、合計だけを出す */}
-          <span>受領の合計</span>
-          <span className="font-num">
-            {formatYenJa(paymentState.paidAmount)}
+      {paymentState.receipts.map((receipt) => (
+        <div
+          key={receipt.id}
+          className="flex justify-between gap-3 text-ink2 text-xs"
+        >
+          <span>
+            {formatEpochMonthDay(receipt.receivedAt)}{" "}
+            {PAID_METHOD_LABELS[receipt.method]}
           </span>
+          <span className="font-num">{formatYenJa(receipt.amount)}</span>
         </div>
-      )}
+      ))}
       {paymentState.kind === "due" && (
         <p className="text-ink2 text-xs">
           お支払いについては、招待者・主催者にお問い合わせください。

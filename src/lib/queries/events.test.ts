@@ -348,15 +348,18 @@ describe("getEventStats", () => {
       userId: owner.id,
       role: "organizer",
     });
-    // 本人 + 同伴 1（懇親会は 2 人とも）: 1000 × 2 + 3000 × 2 = 8000。5000 を受領、本人だけ来場
+    // 本人 + 同伴 1（懇親会は 2 人とも）: 1000 × 2 + 3000 × 2 = 8000。
+    // Stripe 3000 + 手動 2000 = 5000 を受領（取消済みの 1000 は数えない）、本人だけ来場
     const invitation = await addInvitation({
       eventId: event.id,
       memberId,
       status: "accepted",
       afterPartyAttendance: "attending",
-      paidAt: 1,
-      paidMethod: "stripe",
-      paidAmount: 5000,
+      payments: [
+        { amount: 3000, receivedAt: 1, checkoutSessionId: "cs_stats_1" },
+        { amount: 2000, method: "manual", receivedAt: 2 },
+        { amount: 1000, method: "manual", receivedAt: 3, voidedAt: 4 },
+      ],
       checkedIn: true,
       checkedInAt: 1,
     });

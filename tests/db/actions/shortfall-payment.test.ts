@@ -12,6 +12,8 @@ import {
   addInvitation,
   createEvent,
   createUser,
+  getPaymentRecord,
+  listPayments,
 } from "../factories";
 import { clearAfterTasks, flushAfter } from "../helpers/after";
 import { clearSentMails, sentMails } from "../helpers/mail";
@@ -136,11 +138,16 @@ describe("差額決済の通し検証", () => {
     });
 
     expect(await readInvitation(inv.id)).toMatchObject({
-      paidAmount: 500,
-      paidMethod: "stripe",
       stripeCheckoutSessionId: "cs_first",
-      settledCheckoutSessionIds: ",cs_first,",
     });
+    expect(await listPayments(inv.id)).toEqual([
+      expect.objectContaining({
+        amount: 500,
+        method: "stripe",
+        checkoutSessionId: "cs_first",
+        voidedAt: null,
+      }),
+    ]);
     // 差額がないうちは追加のセッションを作れない
     expect(await createCheckoutSession(inv.token)).toEqual({
       error: expect.stringContaining("お支払い済み"),
@@ -153,10 +160,10 @@ describe("差額決済の通し検証", () => {
     // 受領記録は動かさない（請求額は常に動的算出）
     expect(afterChange).toMatchObject({
       afterPartyAttendance: "attending",
-      paidAmount: 500,
       // 決済済みのセッション ID は監査用に残す（失効対象にしない）
       stripeCheckoutSessionId: "cs_first",
     });
+    expect((await getPaymentRecord(inv.id)).paidAmount).toBe(500);
     expect(stripe.checkout.sessions.expire).not.toHaveBeenCalled();
 
     // 3. 差額 1000 だけの Checkout セッションを作る
@@ -186,11 +193,9 @@ describe("差額決済の通し検証", () => {
     });
 
     expect(await readInvitation(inv.id)).toMatchObject({
-      paidAmount: 1500,
-      paidMethod: "stripe",
       stripeCheckoutSessionId: "cs_second",
-      settledCheckoutSessionIds: ",cs_first,cs_second,",
     });
+    expect((await getPaymentRecord(inv.id)).paidAmount).toBe(1500);
 
     // 5. 差額が解消したらまた作れない
     expect(await createCheckoutSession(inv.token)).toEqual({
@@ -204,7 +209,11 @@ describe("差額決済の通し検証", () => {
       m.subject.includes("お支払いを承りました"),
     );
     expect(paymentMails).toHaveLength(2);
-    expect(paymentMails[1].text).toContain("- 受領額: 1,500 円");
+    // 差額の通知は今回の受領額と、これまでを含めた合計を分けて書く
+    expect(paymentMails[0].text).toContain("- 受領額: 500 円");
+    expect(paymentMails[0].text).not.toContain("受領済みの合計");
+    expect(paymentMails[1].text).toContain("- 受領額: 1,000 円");
+    expect(paymentMails[1].text).toContain("- 受領済みの合計: 1,500 円");
   });
 
   it("差額決済の再確認・webhook 再送では二重に加算されない", async () => {
@@ -244,9 +253,60 @@ describe("差額決済の通し検証", () => {
       paid: true,
     });
 
-    expect(await readInvitation(inv.id)).toMatchObject({
+    expect((await getPaymentRecord(inv.id)).paidAmount).toBe(1500);
+    expect(
+      (await listPayments(inv.id)).map((row) => row.checkoutSessionId),
+    ).toEqual(["cs_first", "cs_second"]);
+  });
+
+  it("Stripe で 2 回決済すると、決済ごとに金額とセッション ID を持つ行が 2 つできる", async () => {
+    const stripe = enableStripe();
+    const { inv } = await setup();
+
+    stripe.checkout.sessions.create.mockResolvedValueOnce({
+      id: "cs_first",
+      url: "https://checkout.stripe.com/first",
+    });
+    await createCheckoutSession(inv.token);
+    stripe.checkout.sessions.retrieve.mockResolvedValueOnce(
+      paidSession("cs_first", 500, inv.id),
+    );
+    await confirmCheckoutPayment(inv.token, "cs_first");
+    await joinAfterParty(inv.token);
+
+    stripe.checkout.sessions.create.mockResolvedValueOnce({
+      id: "cs_second",
+      url: "https://checkout.stripe.com/second",
+    });
+    await createCheckoutSession(inv.token);
+    stripe.checkout.sessions.retrieve.mockResolvedValueOnce(
+      paidSession("cs_second", 1000, inv.id),
+    );
+    await confirmCheckoutPayment(inv.token, "cs_second");
+
+    const rows = await listPayments(inv.id);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({
+      amount: 500,
+      method: "stripe",
+      checkoutSessionId: "cs_first",
+      voidedAt: null,
+    });
+    expect(rows[1]).toMatchObject({
+      amount: 1000,
+      method: "stripe",
+      checkoutSessionId: "cs_second",
+      voidedAt: null,
+    });
+    expect(await getPaymentRecord(inv.id)).toMatchObject({
       paidAmount: 1500,
-      settledCheckoutSessionIds: ",cs_first,cs_second,",
+      receipts: [
+        expect.objectContaining({ amount: 500, checkoutSessionId: "cs_first" }),
+        expect.objectContaining({
+          amount: 1000,
+          checkoutSessionId: "cs_second",
+        }),
+      ],
     });
   });
 
@@ -277,7 +337,7 @@ describe("差額決済の通し検証", () => {
 
     expect(await readInvitation(inv.id)).toMatchObject({
       afterPartyAttendance: "attending",
-      paidAmount: 500,
     });
+    expect((await getPaymentRecord(inv.id)).paidAmount).toBe(500);
   });
 });

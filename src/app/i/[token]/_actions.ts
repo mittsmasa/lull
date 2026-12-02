@@ -13,6 +13,8 @@ import {
   BILLING_REDUCTION_BLOCKED_MESSAGE,
   calcBilling,
   calcChangeFloor,
+  isPaid,
+  toPaymentRecord,
 } from "@/lib/payment";
 import { getConsumedSeats } from "@/lib/queries/invitations";
 import { getStripe, isStripeEnabled } from "@/lib/stripe";
@@ -21,7 +23,7 @@ import {
   createInvitationCheckoutSession,
   syncCheckoutPayment,
 } from "@/lib/stripe-checkout";
-import { isCheckoutSessionSettled } from "@/lib/stripe-payment";
+import { isCheckoutSessionRecorded } from "@/lib/stripe-payment";
 
 // NOTE: 成功時は undefined を返す（既存パターンに統一）
 export type ResponseActionState =
@@ -94,6 +96,7 @@ export async function respondToInvitation(
       event: true,
       // 変更前の請求額を出すため、懇親会の参加状況まで取る
       companions: { columns: { id: true, afterPartyAttending: true } },
+      payments: true,
     },
   });
 
@@ -103,20 +106,21 @@ export async function respondToInvitation(
 
   const { event } = invitation;
 
+  // 無効化チェック。招待状の表示（selectInvitationView）と同じく、
+  // イベントの段階より先に見る（K4）
+  if (invitation.invalidatedAt) {
+    if (invitation.status !== "accepted") {
+      return { error: "この招待リンクは無効です" };
+    }
+    return { error: "この招待は変更できません" };
+  }
+
   // イベントステータスチェック
   if (event.status === "draft") {
     return { error: "現在準備中です" };
   }
   if (event.status === "finished") {
     return { error: "この招待リンクは期限切れです" };
-  }
-
-  // 無効化チェック
-  if (invitation.invalidatedAt) {
-    if (invitation.status !== "accepted") {
-      return { error: "この招待リンクは無効です" };
-    }
-    return { error: "この招待は変更できません" };
   }
 
   // 回答変更の制約チェック
@@ -236,7 +240,8 @@ export async function respondToInvitation(
       ).length,
     },
   );
-  const changeFloor = calcChangeFloor(invitation, currentBilling.total);
+  const paymentRecord = toPaymentRecord(invitation.payments);
+  const changeFloor = calcChangeFloor(paymentRecord, currentBilling.total);
   if (billing.total < changeFloor) {
     return { error: BILLING_REDUCTION_BLOCKED_MESSAGE };
   }
@@ -266,8 +271,8 @@ export async function respondToInvitation(
   // 決済済みのセッション ID は監査用の保存値なので触らない
   const pendingSessionId =
     invitation.stripeCheckoutSessionId &&
-    !isCheckoutSessionSettled(
-      invitation.settledCheckoutSessionIds,
+    !isCheckoutSessionRecorded(
+      invitation.payments,
       invitation.stripeCheckoutSessionId,
     )
       ? invitation.stripeCheckoutSessionId
@@ -295,7 +300,7 @@ export async function respondToInvitation(
       .where(eq(companions.invitationId, invitation.id));
 
     // 招待ステータス更新。
-    // 入金記録（paidAt / paidMethod / paidAmount）には一切触れない（受領記録は不変）。
+    // 受領の記録（payments）には一切触れない（受領記録は不変）。
     // 未決済の Checkout セッションは回答変更で請求額が変わり得るため ID をクリアし、
     // トランザクション成功後に expire する。
     // 入金記録済みのセッション ID は監査用にそのまま残す
@@ -371,7 +376,7 @@ export async function respondToInvitation(
     billing,
     paymentMethod,
     paymentNote: event.paymentNote,
-    paid: invitation.paidAt !== null,
+    paid: isPaid(paymentRecord),
   });
   // レスポンス返却後に走らせる（serverless 環境で fire-and-forget が
   // 切られる挙動を避ける）
@@ -441,17 +446,13 @@ export async function confirmCheckoutPayment(
 ): Promise<ConfirmPaymentResult> {
   const invitation = await db.query.invitations.findFirst({
     where: eq(invitations.token, token),
-    columns: {
-      id: true,
-      eventId: true,
-      paidAt: true,
-      settledCheckoutSessionIds: true,
-    },
+    columns: { id: true, eventId: true },
+    with: { payments: { columns: { checkoutSessionId: true } } },
   });
   if (!invitation) return { paid: false };
   // 「支払済みか」ではなく「このセッションを記録済みか」で判定する。
   // 差額決済では 1 回目の受領があるまま 2 回目の決済から戻ってくる
-  if (isCheckoutSessionSettled(invitation.settledCheckoutSessionIds, sessionId))
+  if (isCheckoutSessionRecorded(invitation.payments, sessionId))
     return { paid: true };
 
   const paid = await syncCheckoutPayment(invitation.id, sessionId);

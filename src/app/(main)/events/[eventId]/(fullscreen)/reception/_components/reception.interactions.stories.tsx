@@ -49,9 +49,16 @@ const yamada: ReceptionRosterItem = {
   checkedInAt: at(42),
   afterPartyAttendance: null,
   paymentMethod: "prepaid",
-  paidAt: at(0),
-  paidMethod: "stripe",
   paidAmount: 3000,
+  receipts: [
+    {
+      id: "receipt-4",
+      amount: 3000,
+      method: "stripe" as const,
+      receivedAt: at(0),
+      checkoutSessionId: null,
+    },
+  ],
   companions: [
     {
       id: "hanako",

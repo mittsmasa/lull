@@ -10,10 +10,10 @@ import {
   events,
   type InvitationStatus,
   invitations,
-  type PaidMethod,
   type PaymentMethod,
 } from "@/db/schema";
 import { canViewInvitation } from "@/lib/invitation-admin";
+import { type Receipt, toPaymentRecord } from "@/lib/payment";
 
 // ============================================================
 // 型定義
@@ -56,9 +56,9 @@ export type InvitationItem = {
   afterPartyAttendance: AfterPartyAttendance | null;
   afterPartyCompanionCount: number;
   paymentMethod: PaymentMethod | null;
-  paidAt: number | null;
-  paidMethod: PaidMethod | null;
-  paidAmount: number | null;
+  paidAmount: number;
+  /** 取消されていない受領（古い順） */
+  receipts: Receipt[];
   createdAt: number;
 };
 
@@ -76,9 +76,9 @@ export type InvitationForResponse = {
   checkedInAt: number | null;
   afterPartyAttendance: AfterPartyAttendance | null;
   paymentMethod: PaymentMethod | null;
-  paidAt: number | null;
-  paidMethod: PaidMethod | null;
-  paidAmount: number | null;
+  paidAmount: number;
+  /** 取消されていない受領（古い順） */
+  receipts: Receipt[];
   stripeCheckoutSessionId: string | null;
   companions: {
     id: string;
@@ -152,6 +152,7 @@ export async function getInvitationsByEventId(
         columns: { id: true, name: true, afterPartyAttending: true },
       },
       member: { columns: { displayName: true } },
+      payments: true,
     },
   });
 
@@ -174,9 +175,7 @@ export async function getInvitationsByEventId(
     afterPartyCompanionCount: r.companions.filter((c) => c.afterPartyAttending)
       .length,
     paymentMethod: r.paymentMethod,
-    paidAt: r.paidAt,
-    paidMethod: r.paidMethod,
-    paidAmount: r.paidAmount,
+    ...toPaymentRecord(r.payments),
     createdAt: r.createdAt,
   }));
 }
@@ -217,6 +216,7 @@ export async function getInvitationByToken(
           afterPartyAttending: true,
         },
       },
+      payments: true,
     },
   });
 
@@ -239,13 +239,33 @@ export async function getInvitationByToken(
     memberId: invitation.memberId,
     afterPartyAttendance: invitation.afterPartyAttendance,
     paymentMethod: invitation.paymentMethod,
-    paidAt: invitation.paidAt,
-    paidMethod: invitation.paidMethod,
-    paidAmount: invitation.paidAmount,
+    ...toPaymentRecord(invitation.payments),
     stripeCheckoutSessionId: invitation.stripeCheckoutSessionId,
     companions: invitation.companions,
     event: invitation.event,
   };
+}
+
+type InvitationSummarySource = {
+  status: InvitationStatus;
+  invalidatedAt: number | null;
+  event: { name: string; startDatetime: string; status: EventStatus };
+};
+
+/**
+ * トークンから、トップの招待状カード（G5）に出す概要の材料を取得する。
+ * 出してよいかの判定は呼び出し側が招待状の表示と同じ関数で行う
+ */
+export async function getInvitationSummaryByToken(
+  token: string,
+): Promise<InvitationSummarySource | undefined> {
+  return db.query.invitations.findFirst({
+    where: eq(invitations.token, token),
+    columns: { status: true, invalidatedAt: true },
+    with: {
+      event: { columns: { name: true, startDatetime: true, status: true } },
+    },
+  });
 }
 
 /** 座席消費数を計算 */
@@ -292,9 +312,9 @@ export type CheckInListItem = {
   checkedInAt: number | null;
   afterPartyAttendance: AfterPartyAttendance | null;
   paymentMethod: PaymentMethod | null;
-  paidAt: number | null;
-  paidMethod: PaidMethod | null;
-  paidAmount: number | null;
+  paidAmount: number;
+  /** 取消されていない受領（古い順） */
+  receipts: Receipt[];
   companions: {
     id: string;
     name: string;
@@ -353,12 +373,10 @@ export async function getReceptionRoster(
       checkedInAt: true,
       afterPartyAttendance: true,
       paymentMethod: true,
-      paidAt: true,
-      paidMethod: true,
-      paidAmount: true,
     },
     with: {
       member: { columns: { displayName: true } },
+      payments: true,
       companions: {
         columns: {
           id: true,
@@ -371,8 +389,9 @@ export async function getReceptionRoster(
     },
   });
 
-  return rows.map(({ member, invalidatedAt, ...r }) => ({
+  return rows.map(({ member, invalidatedAt, payments, ...r }) => ({
     ...r,
+    ...toPaymentRecord(payments),
     invalidated: invalidatedAt !== null,
     inviterDisplayName: resolveInviterDisplayName(member, r.inviterDisplayName),
   }));
@@ -477,9 +496,9 @@ export type AdminInvitationDetail = {
   checkedInAt: number | null;
   afterPartyAttendance: AfterPartyAttendance | null;
   paymentMethod: PaymentMethod | null;
-  paidAt: number | null;
-  paidMethod: PaidMethod | null;
-  paidAmount: number | null;
+  paidAmount: number;
+  /** 取消されていない受領（古い順） */
+  receipts: Receipt[];
   companions: {
     id: string;
     name: string;
@@ -534,6 +553,7 @@ export async function getInvitationForAdmin({
           afterPartyAttending: true,
         },
       },
+      payments: true,
     },
   });
   if (!invitation) return null;
@@ -557,9 +577,7 @@ export async function getInvitationForAdmin({
     checkedInAt: invitation.checkedInAt,
     afterPartyAttendance: invitation.afterPartyAttendance,
     paymentMethod: invitation.paymentMethod,
-    paidAt: invitation.paidAt,
-    paidMethod: invitation.paidMethod,
-    paidAmount: invitation.paidAmount,
+    ...toPaymentRecord(invitation.payments),
     companions: invitation.companions,
     companionCount: invitation.companions.length,
     afterPartyCompanionCount: invitation.companions.filter(

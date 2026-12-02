@@ -6,8 +6,11 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
 
+# マージされた PR の closed イベントは github.ref が base ブランチ（refs/heads/main）に
+# なるため、ref だけをキーにすると main への push の run を打ち切ってしまう。
+# イベント種別と PR 番号でグループを分ける
 concurrency:
-  group: vrt-${{ github.ref }}
+  group: vrt-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:

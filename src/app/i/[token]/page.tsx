@@ -1,6 +1,7 @@
 import { SaveGuestToken } from "@/components/guest-token-store";
 import { PageReveal } from "@/components/lull/transitions";
 import {
+  findReceivedAmount,
   selectInvitationView,
   summarizeGuestPayment,
 } from "@/lib/invitation-view";
@@ -122,6 +123,7 @@ async function InvitationResponseContent({
   const paymentState = summarizeGuestPayment({
     billingTotal,
     paidAmount: invitation.paidAmount,
+    receipts: invitation.receipts,
     stripeEnabled,
   });
   const basePath = `/i/${token}`;
@@ -155,7 +157,7 @@ async function InvitationResponseContent({
         }
         changeFloor={calcChangeFloor(invitation, billingTotal)}
         currentBillingTotal={billingTotal}
-        paidAmount={invitation.paidAmount ?? 0}
+        paidAmount={invitation.paidAmount}
       />
     ) : null;
 
@@ -167,6 +169,7 @@ async function InvitationResponseContent({
         tone={view.kind === "dayof" ? "dayof" : "accepted"}
         paymentQuery={paymentQuery}
         sessionId={sessionId}
+        receivedAmount={findReceivedAmount(invitation, sessionId)}
       />
     ) : null;
 

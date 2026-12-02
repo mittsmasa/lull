@@ -6,10 +6,15 @@ import { db } from "@/db";
 import { invitations } from "@/db/schema";
 import { getBaseUrl } from "@/lib/base-url";
 import { formatYenJa } from "@/lib/format";
-import { calcBilling, calcDue, STRIPE_MIN_AMOUNT_JPY } from "@/lib/payment";
+import {
+  calcBilling,
+  calcDue,
+  STRIPE_MIN_AMOUNT_JPY,
+  toPaymentRecord,
+} from "@/lib/payment";
 import { getStripe } from "@/lib/stripe";
 import {
-  isCheckoutSessionSettled,
+  isCheckoutSessionRecorded,
   isPaymentSettled,
   recordStripeCheckoutPayment,
 } from "@/lib/stripe-payment";
@@ -50,7 +55,7 @@ export async function createInvitationCheckoutSession(
 
   const invitation = await db.query.invitations.findFirst({
     where: eq(invitations.token, token),
-    with: { event: true, companions: true },
+    with: { event: true, companions: true, payments: true },
   });
 
   if (!invitation) {
@@ -84,8 +89,9 @@ export async function createInvitationCheckoutSession(
     },
   );
   // 実際に決済するのは未受領分だけ（差額決済）
-  const received = invitation.paidAmount ?? 0;
-  const due = calcDue(invitation, billing.total);
+  const record = toPaymentRecord(invitation.payments);
+  const received = record.paidAmount;
+  const due = calcDue(record, billing.total);
   if (due <= 0) {
     return {
       error:
@@ -108,8 +114,8 @@ export async function createInvitationCheckoutSession(
   // （差額決済では「支払済みのセッション」と「これから作るセッション」が併存する）
   const pendingSessionId =
     invitation.stripeCheckoutSessionId &&
-    !isCheckoutSessionSettled(
-      invitation.settledCheckoutSessionIds,
+    !isCheckoutSessionRecorded(
+      invitation.payments,
       invitation.stripeCheckoutSessionId,
     )
       ? invitation.stripeCheckoutSessionId

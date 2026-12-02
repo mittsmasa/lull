@@ -9,32 +9,49 @@ import {
   events,
   type InvitationStatus,
   invitations,
-  type PaidMethod,
   type PaymentMethod,
+  payments,
 } from "@/db/schema";
 import { canCheckIn, canReceivePayment } from "@/lib/event-status";
-import { type Billing, calcBilling } from "@/lib/payment";
+import {
+  type Billing,
+  calcBilling,
+  calcDue,
+  isFullyPaid,
+  type PaymentRecord,
+  toPaymentRecord,
+} from "@/lib/payment";
 import {
   type CheckInSummary,
   getCheckInSummary,
   resolveInviterDisplayName,
 } from "@/lib/queries/invitations";
+import { receiveDue } from "@/lib/receive-due";
 import { receptionError as fail, type ReceptionError } from "@/lib/reception";
 import { requireSession } from "@/lib/session";
 import {
   createInvitationCheckoutSession,
   syncCheckoutPayment,
 } from "@/lib/stripe-checkout";
-import { isCheckoutSessionSettled } from "@/lib/stripe-payment";
+import { isCheckoutSessionRecorded } from "@/lib/stripe-payment";
 
-export type LookupPayment = {
+export type LookupPayment = PaymentRecord & {
   /** 現在の設定・回答から算出した請求内訳 */
   billing: Billing;
   paymentMethod: "prepaid" | "onsite" | null;
-  paidAt: number | null;
-  paidMethod: PaidMethod | null;
-  paidAmount: number | null;
 };
+
+/** 招待の受領を読み直して、受付に返す形にする */
+async function readLookupPayment(
+  invitationId: string,
+  billing: Billing,
+  paymentMethod: PaymentMethod | null,
+): Promise<LookupPayment> {
+  const rows = await db.query.payments.findMany({
+    where: eq(payments.invitationId, invitationId),
+  });
+  return { billing, paymentMethod, ...toPaymentRecord(rows) };
+}
 
 export type LookupInvitation = {
   id: string;
@@ -106,6 +123,7 @@ export async function lookupInvitationByToken(
           afterPartyAttending: true,
         },
       },
+      payments: true,
     },
   });
 
@@ -163,9 +181,7 @@ export async function lookupInvitationByToken(
     payment: {
       billing,
       paymentMethod: invitation.paymentMethod,
-      paidAt: invitation.paidAt,
-      paidMethod: invitation.paidMethod,
-      paidAmount: invitation.paidAmount,
+      ...toPaymentRecord(invitation.payments),
     },
     companions: invitation.companions.map((c) => ({
       id: c.id,
@@ -196,12 +212,11 @@ type PayableInvitation = {
     token: string;
     status: InvitationStatus;
     paymentMethod: PaymentMethod | null;
-    paidAt: number | null;
-    paidMethod: PaidMethod | null;
-    paidAmount: number | null;
     stripeCheckoutSessionId: string | null;
-    settledCheckoutSessionIds: string | null;
+    payments: { checkoutSessionId: string | null }[];
   };
+  /** 取消されていない受領 */
+  record: PaymentRecord;
   billing: Billing;
 };
 
@@ -235,7 +250,10 @@ async function loadPayableInvitation(
       eq(invitations.id, invitationId),
       eq(invitations.eventId, eventId),
     ),
-    with: { companions: { columns: { afterPartyAttending: true } } },
+    with: {
+      companions: { columns: { afterPartyAttending: true } },
+      payments: true,
+    },
   });
   if (!invitation) return fail("not_found");
   if (invitation.invalidatedAt) return fail("invalidated");
@@ -257,7 +275,12 @@ async function loadPayableInvitation(
     },
   );
 
-  return { ok: true, invitation, billing };
+  return {
+    ok: true,
+    invitation,
+    record: toPaymentRecord(invitation.payments),
+    billing,
+  };
 }
 
 export type PaymentResult =
@@ -278,49 +301,35 @@ export async function receiveOnsitePayment(
 ): Promise<PaymentResult> {
   const loaded = await loadPayableInvitation(eventId, invitationId);
   if (!loaded.ok) return loaded;
-  const { invitation, billing } = loaded;
+  const { invitation, record, billing } = loaded;
 
   if (billing.total <= 0) return fail("nothing_to_receive");
   // 全額受領済み（受領額 ≥ 現請求額）なら二重受領を防ぐ。
-  // 受領額 < 現請求額（差額あり）の場合は受領を許可する
-  if (
-    invitation.paidAt !== null &&
-    (invitation.paidAmount ?? 0) >= billing.total
-  ) {
+  // 受領額 < 現請求額（差額あり）の場合は差額を受領する
+  if (isFullyPaid(record, billing.total)) {
     return fail("already_paid");
   }
 
-  // 受領額を現請求額に更新。既存の paid_method が "stripe" の場合は
-  // 上書きしない（一部 Stripe 決済済みという内訳を記録に残す）。
-  // stripe_checkout_session_id は常に監査用に保持する
-  const paidMethod: PaidMethod =
-    invitation.paidMethod === "stripe" ? "stripe" : "electronic";
-  await db
-    .update(invitations)
-    .set({
-      paidAt: Date.now(),
-      paidMethod,
-      paidAmount: billing.total,
-    })
-    .where(
-      and(eq(invitations.id, invitationId), eq(invitations.eventId, eventId)),
-    );
+  // 未受領の残額を、受領 1 回分（受付の電子決済）として足す
+  const received = await receiveDue({
+    invitationId,
+    expectedPaidAmount: record.paidAmount,
+    amount: calcDue(record, billing.total),
+    method: "electronic",
+  });
+  // 読み取りのあとで別の受領が入った（二重押し・決済 QR との競合）
+  if (!received) return fail("already_paid");
 
   revalidatePath(`/events/${eventId}`, "layout");
   revalidatePath(`/i/${invitation.token}`);
 
-  const updated = await db.query.invitations.findFirst({
-    where: eq(invitations.id, invitationId),
-  });
   return {
     ok: true,
-    payment: {
+    payment: await readLookupPayment(
+      invitationId,
       billing,
-      paymentMethod: updated?.paymentMethod ?? invitation.paymentMethod,
-      paidAt: updated?.paidAt ?? null,
-      paidMethod: updated?.paidMethod ?? null,
-      paidAmount: updated?.paidAmount ?? null,
-    },
+      invitation.paymentMethod,
+    ),
   };
 }
 
@@ -354,19 +363,14 @@ export async function createOnsiteCheckoutSession(
   if ("paid" in result) {
     revalidatePath(`/events/${eventId}`, "layout");
     revalidatePath(`/i/${invitation.token}`);
-    const updated = await db.query.invitations.findFirst({
-      where: eq(invitations.id, invitationId),
-    });
     return {
       ok: true,
       status: "paid",
-      payment: {
+      payment: await readLookupPayment(
+        invitationId,
         billing,
-        paymentMethod: updated?.paymentMethod ?? invitation.paymentMethod,
-        paidAt: updated?.paidAt ?? null,
-        paidMethod: updated?.paidMethod ?? null,
-        paidAmount: updated?.paidAmount ?? null,
-      },
+        invitation.paymentMethod,
+      ),
     };
   }
 
@@ -395,8 +399,8 @@ export async function checkInvitationPayment(
   // （差額決済では受領記録がある状態で次のセッションを提示している）
   if (
     invitation.stripeCheckoutSessionId &&
-    !isCheckoutSessionSettled(
-      invitation.settledCheckoutSessionIds,
+    !isCheckoutSessionRecorded(
+      invitation.payments,
       invitation.stripeCheckoutSessionId,
     )
   ) {
@@ -410,18 +414,13 @@ export async function checkInvitationPayment(
     }
   }
 
-  const current = await db.query.invitations.findFirst({
-    where: eq(invitations.id, invitationId),
-  });
   return {
     ok: true,
-    payment: {
+    payment: await readLookupPayment(
+      invitationId,
       billing,
-      paymentMethod: current?.paymentMethod ?? invitation.paymentMethod,
-      paidAt: current?.paidAt ?? null,
-      paidMethod: current?.paidMethod ?? null,
-      paidAmount: current?.paidAmount ?? null,
-    },
+      invitation.paymentMethod,
+    ),
   };
 }
 

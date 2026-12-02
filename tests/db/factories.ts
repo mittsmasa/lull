@@ -5,12 +5,14 @@ import {
   events,
   invitations,
   type MemberRole,
+  payments,
   performerInvitations,
   programPerformers,
   programPieces,
   programs,
   users,
 } from "@/db/schema";
+import { toPaymentRecord } from "@/lib/payment";
 
 let counter = 0;
 const nextId = (prefix: string) =>
@@ -71,11 +73,21 @@ export async function addEventMember({
   return id;
 }
 
+type PaymentSeed = Omit<
+  Partial<typeof payments.$inferInsert>,
+  "invitationId"
+> & { amount: number };
+
 type InvitationOverrides = Partial<typeof invitations.$inferInsert> & {
   eventId: string;
+  /** 招待と一緒に作る受領の行（method の既定は stripe、receivedAt の既定は 1） */
+  payments?: PaymentSeed[];
 };
 
-export async function addInvitation(overrides: InvitationOverrides) {
+export async function addInvitation({
+  payments: paymentSeeds = [],
+  ...overrides
+}: InvitationOverrides) {
   const id = overrides.id ?? nextId("inv");
   const row = {
     id,
@@ -84,11 +96,38 @@ export async function addInvitation(overrides: InvitationOverrides) {
     ...overrides,
   } satisfies typeof invitations.$inferInsert;
   await db.insert(invitations).values(row);
+  for (const seed of paymentSeeds) {
+    await addPayment({ invitationId: id, ...seed });
+  }
   const created = await db.query.invitations.findFirst({
     where: (t, { eq }) => eq(t.id, id),
   });
   if (!created) throw new Error("addInvitation: insert failed");
   return created;
+}
+
+export async function addPayment(seed: PaymentSeed & { invitationId: string }) {
+  const row = {
+    id: seed.id ?? nextId("pay"),
+    method: "stripe" as const,
+    receivedAt: 1,
+    ...seed,
+  } satisfies typeof payments.$inferInsert;
+  await db.insert(payments).values(row);
+  return row;
+}
+
+/** 招待の受領の行（取消済みを含む）。古い順 */
+export async function listPayments(invitationId: string) {
+  return db.query.payments.findMany({
+    where: (t, { eq }) => eq(t.invitationId, invitationId),
+    orderBy: (t, { asc }) => [asc(t.receivedAt), asc(t.createdAt)],
+  });
+}
+
+/** 招待の受領（取消されていない行の合計と一覧） */
+export async function getPaymentRecord(invitationId: string) {
+  return toPaymentRecord(await listPayments(invitationId));
 }
 
 type CompanionOverrides = Partial<typeof companions.$inferInsert> & {

@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { unmarkInvitationPaid } from "@/app/(main)/events/[eventId]/(app)/(tabbed)/invitations/_actions";
 import { db } from "@/db";
 import { invitations } from "@/db/schema";
 import { stripeWebhookRoute } from "@/server/routes/stripe-webhook";
@@ -9,8 +10,11 @@ import {
   addInvitation,
   createEvent,
   createUser,
+  getPaymentRecord,
+  listPayments,
 } from "../factories";
 import { clearAfterTasks, flushAfter } from "../helpers/after";
+import { loginAs, logout } from "../helpers/auth";
 import { clearSentMails, sentMails } from "../helpers/mail";
 
 type MockStripe = {
@@ -33,6 +37,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  logout();
   delete process.env.STRIPE_WEBHOOK_SECRET;
   delete (globalThis as { __mockStripe?: unknown }).__mockStripe;
 });
@@ -84,7 +89,7 @@ async function setupInvitation(
     paymentMethod: "prepaid",
     ...invitationOverrides,
   });
-  return { event, inv };
+  return { user, event, inv };
 }
 
 describe("stripe webhook", () => {
@@ -134,10 +139,7 @@ describe("stripe webhook", () => {
     const res = await postWebhook();
     expect(res.status).toBe(200);
 
-    const after = await db.query.invitations.findFirst({
-      where: eq(invitations.id, inv.id),
-    });
-    expect(after?.paidAt).toBeNull();
+    expect(await listPayments(inv.id)).toEqual([]);
   });
 
   it("async_payment_succeeded は completed と同様に支払記録する", async () => {
@@ -159,13 +161,15 @@ describe("stripe webhook", () => {
     const res = await postWebhook();
     expect(res.status).toBe(200);
 
-    const after = await db.query.invitations.findFirst({
-      where: eq(invitations.id, inv.id),
+    const rows = await listPayments(inv.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].receivedAt).toBeTruthy();
+    expect(rows[0]).toMatchObject({
+      amount: 3000,
+      method: "stripe",
+      checkoutSessionId: "cs_test_paid",
+      voidedAt: null,
     });
-    expect(after?.paidAt).toBeTruthy();
-    expect(after?.paidMethod).toBe("stripe");
-    expect(after?.paidAmount).toBe(3000);
-    expect(after?.stripeCheckoutSessionId).toBe("cs_test_paid");
   });
 
   it("async_payment_failed は記録せず 200 + 警告ログ", async () => {
@@ -191,10 +195,7 @@ describe("stripe webhook", () => {
     );
     warnSpy.mockRestore();
 
-    const after = await db.query.invitations.findFirst({
-      where: eq(invitations.id, inv.id),
-    });
-    expect(after?.paidAt).toBeNull();
+    expect(await listPayments(inv.id)).toEqual([]);
   });
 
   it("招待が見つからない場合は 200 + 記録なし", async () => {
@@ -207,7 +208,7 @@ describe("stripe webhook", () => {
     expect(res.status).toBe(200);
   });
 
-  it("正常記録: paid_at / paid_method=stripe / paid_amount=amount_total（円の整数値そのまま）", async () => {
+  it("正常記録: payments に method=stripe / amount=amount_total（円の整数値そのまま）/ セッション ID の行を足す", async () => {
     const stripe = enableStripe();
     // 参加費 500×2 + 懇親会 1000×2 = 3000
     const { inv } = await setupInvitation();
@@ -219,24 +220,22 @@ describe("stripe webhook", () => {
     const res = await postWebhook();
     expect(res.status).toBe(200);
 
-    const after = await db.query.invitations.findFirst({
-      where: eq(invitations.id, inv.id),
-    });
-    expect(after?.paidAt).toBeTruthy();
-    expect(after?.paidMethod).toBe("stripe");
+    const rows = await listPayments(inv.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].receivedAt).toBeTruthy();
+    expect(rows[0].method).toBe("stripe");
     // JPY はゼロ小数通貨: amount_total の 3000 がそのまま入る（30 や 300000 ではない）
-    expect(after?.paidAmount).toBe(3000);
-    expect(after?.stripeCheckoutSessionId).toBe("cs_test_paid");
+    expect(rows[0].amount).toBe(3000);
+    expect(rows[0].checkoutSessionId).toBe("cs_test_paid");
   });
 
   it("同一セッション ID の再送は冪等（記録が変化しない）", async () => {
     const stripe = enableStripe();
     const { inv } = await setupInvitation({
-      paidAt: 11111,
-      paidMethod: "stripe",
-      paidAmount: 3000,
       stripeCheckoutSessionId: "cs_test_paid",
-      settledCheckoutSessionIds: ",cs_test_paid,",
+      payments: [
+        { amount: 3000, receivedAt: 11111, checkoutSessionId: "cs_test_paid" },
+      ],
     });
     stripe.webhooks.constructEventAsync.mockResolvedValue(
       completedEvent({ metadata: { invitationId: inv.id } }),
@@ -245,21 +244,19 @@ describe("stripe webhook", () => {
     const res = await postWebhook();
     expect(res.status).toBe(200);
 
-    const after = await db.query.invitations.findFirst({
-      where: eq(invitations.id, inv.id),
-    });
-    expect(after?.paidAt).toBe(11111);
-    expect(after?.paidAmount).toBe(3000);
+    const rows = await listPayments(inv.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ amount: 3000, receivedAt: 11111 });
+    expect((await getPaymentRecord(inv.id)).paidAmount).toBe(3000);
   });
 
   it("受領済みの招待への別セッション completed は差額として加算する", async () => {
     const stripe = enableStripe();
     const { inv } = await setupInvitation({
-      paidAt: 11111,
-      paidMethod: "stripe",
-      paidAmount: 2000,
       stripeCheckoutSessionId: "cs_test_first",
-      settledCheckoutSessionIds: ",cs_test_first,",
+      payments: [
+        { amount: 2000, receivedAt: 11111, checkoutSessionId: "cs_test_first" },
+      ],
     });
     stripe.webhooks.constructEventAsync.mockResolvedValue(
       completedEvent({
@@ -275,13 +272,23 @@ describe("stripe webhook", () => {
     const after = await db.query.invitations.findFirst({
       where: eq(invitations.id, inv.id),
     });
-    // 受領額は積み上がり、日時は最後の受領時刻に更新される
-    expect(after?.paidAmount).toBe(3000);
-    expect(after?.paidAt).toBeGreaterThan(11111);
+    // 受領は 1 回ごとの行として積み上がる。1 回目の行はそのまま
+    const rows = await listPayments(inv.id);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({
+      amount: 2000,
+      receivedAt: 11111,
+      checkoutSessionId: "cs_test_first",
+    });
+    expect(rows[1]).toMatchObject({
+      amount: 1000,
+      method: "stripe",
+      checkoutSessionId: "cs_test_second",
+      voidedAt: null,
+    });
+    expect(rows[1].receivedAt).toBeGreaterThan(11111);
+    expect((await getPaymentRecord(inv.id)).paidAmount).toBe(3000);
     expect(after?.stripeCheckoutSessionId).toBe("cs_test_second");
-    expect(after?.settledCheckoutSessionIds).toBe(
-      ",cs_test_first,cs_test_second,",
-    );
   });
 
   it("記録できたときだけゲストに決済完了メールを送る", async () => {
@@ -306,7 +313,9 @@ describe("stripe webhook", () => {
     expect(mail.to).toBe("hanako@example.com");
     expect(mail.subject).toContain("お支払いを承りました");
     expect(mail.text).toContain("- 受領額: 3,000 円");
-    expect(mail.text).toContain("- お支払い方法: オンライン決済");
+    expect(mail.text).toContain("- お支払い方法: カード");
+    // 1 回で全額なので合計の行は出さない
+    expect(mail.text).not.toContain("受領済みの合計");
     expect(mail.text).toContain("■ 内訳");
   });
 
@@ -315,11 +324,10 @@ describe("stripe webhook", () => {
     const { inv } = await setupInvitation({
       guestName: "山田花子",
       guestEmail: "hanako@example.com",
-      paidAt: 11111,
-      paidMethod: "stripe",
-      paidAmount: 3000,
       stripeCheckoutSessionId: "cs_test_paid",
-      settledCheckoutSessionIds: ",cs_test_paid,",
+      payments: [
+        { amount: 3000, receivedAt: 11111, checkoutSessionId: "cs_test_paid" },
+      ],
     });
     stripe.webhooks.constructEventAsync.mockResolvedValue(
       completedEvent({ metadata: { invitationId: inv.id } }),
@@ -329,6 +337,38 @@ describe("stripe webhook", () => {
     expect(res.status).toBe(200);
 
     // 記録済み（already_recorded）なので通知もしない
+    await flushAfter();
+    expect(sentMails()).toHaveLength(0);
+  });
+
+  it("主催者が入金記録を解除したあとの再送では、受領を復活させずメールも送らない", async () => {
+    const stripe = enableStripe();
+    const { user, event, inv } = await setupInvitation({
+      guestName: "山田花子",
+      guestEmail: "hanako@example.com",
+      stripeCheckoutSessionId: "cs_test_paid",
+    });
+    await addCompanion({ invitationId: inv.id, afterPartyAttending: true });
+    stripe.webhooks.constructEventAsync.mockResolvedValue(
+      completedEvent({ metadata: { invitationId: inv.id } }),
+    );
+    // 1 回目の webhook で記録し、主催者が（返金後に）解除する
+    expect((await postWebhook()).status).toBe(200);
+    await flushAfter();
+    clearSentMails();
+    loginAs(user);
+    expect(await unmarkInvitationPaid(event.id, inv.id)).toBeUndefined();
+
+    // 同じセッションの webhook が再送される
+    const res = await postWebhook();
+    expect(res.status).toBe(200);
+
+    // 行は増えず、取消のまま。受領の合計は 0 のまま
+    const rows = await listPayments(inv.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].checkoutSessionId).toBe("cs_test_paid");
+    expect(rows[0].voidedAt).toEqual(expect.any(Number));
+    expect((await getPaymentRecord(inv.id)).paidAmount).toBe(0);
     await flushAfter();
     expect(sentMails()).toHaveLength(0);
   });
@@ -351,10 +391,9 @@ describe("stripe webhook", () => {
     warnSpy.mockRestore();
     expect(sentMails()).toHaveLength(0);
 
-    const after = await db.query.invitations.findFirst({
-      where: eq(invitations.id, inv.id),
-    });
-    expect(after?.paidAt).toBeTruthy();
+    expect(await listPayments(inv.id)).toEqual([
+      expect.objectContaining({ amount: 3000, method: "stripe" }),
+    ]);
   });
 
   it("amount_total が現請求額と不一致でも額面どおり記録し警告ログを残す", async () => {
@@ -375,9 +414,12 @@ describe("stripe webhook", () => {
     );
     warnSpy.mockRestore();
 
-    const after = await db.query.invitations.findFirst({
-      where: eq(invitations.id, inv.id),
-    });
-    expect(after?.paidAmount).toBe(3000);
+    expect((await getPaymentRecord(inv.id)).paidAmount).toBe(3000);
+    expect(await listPayments(inv.id)).toEqual([
+      expect.objectContaining({
+        amount: 3000,
+        checkoutSessionId: "cs_test_paid",
+      }),
+    ]);
   });
 });

@@ -331,9 +331,8 @@ export function useReceptionCommands({
             ? {
                 ...r,
                 paymentMethod: payment.paymentMethod,
-                paidAt: payment.paidAt,
-                paidMethod: payment.paidMethod,
                 paidAmount: payment.paidAmount,
+                receipts: payment.receipts,
               }
             : r,
         ),
@@ -381,9 +380,8 @@ function rosterItemFromLookup(inv: LookupInvitation): ReceptionRosterItem {
     checkedInAt: inv.checkedInAt,
     afterPartyAttendance: inv.afterPartyAttendance,
     paymentMethod: inv.payment.paymentMethod,
-    paidAt: inv.payment.paidAt,
-    paidMethod: inv.payment.paidMethod,
     paidAmount: inv.payment.paidAmount,
+    receipts: inv.payment.receipts,
     companions: inv.companions,
   };
 }

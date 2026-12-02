@@ -17,13 +17,21 @@ function row(overrides: Partial<GuestRow> = {}): GuestRow {
     invalidatedAt: null,
     checkedIn: false,
     afterPartyAttendance: null,
-    paidAt: null,
-    paidMethod: null,
-    paidAmount: null,
+    payments: [],
     companions: [],
     ...overrides,
   };
 }
+
+/** 受領 1 回分の payments の行（取消されていない） */
+const paymentRow = (amount: number) => ({
+  id: `p-${amount}`,
+  amount,
+  method: "stripe" as const,
+  receivedAt: 1,
+  checkoutSessionId: null,
+  voidedAt: null,
+});
 
 const companion = (checkedIn: boolean, afterPartyAttending = false) => ({
   checkedIn,
@@ -35,7 +43,11 @@ describe("toBillingRows", () => {
     const rows = toBillingRows([
       row(),
       row({ invalidatedAt: 1 }),
-      row({ status: "declined", invalidatedAt: 1, paidAmount: 3000 }),
+      row({
+        status: "declined",
+        invalidatedAt: 1,
+        payments: [paymentRow(3000)],
+      }),
     ]);
     expect(rows.map((r) => r.status)).toEqual(["accepted", "declined"]);
   });
@@ -116,10 +128,7 @@ describe("summarizeGuestRows", () => {
 
   it("欠席に残った受領は返金待ち、出席の未払いは当日の受け取りに数える", () => {
     const { money } = summarizeGuestRows(
-      [
-        row({ status: "declined", paidAmount: 3000, paidMethod: "stripe" }),
-        row(),
-      ],
+      [row({ status: "declined", payments: [paymentRow(3000)] }), row()],
       fees,
     );
     expect(money).toMatchObject({

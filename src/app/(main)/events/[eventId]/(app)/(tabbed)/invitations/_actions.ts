@@ -1,14 +1,27 @@
 "use server";
 
 import crypto from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
 import { db } from "@/db";
-import { companions, eventMembers, events, invitations } from "@/db/schema";
+import {
+  companions,
+  eventMembers,
+  events,
+  invitations,
+  payments,
+} from "@/db/schema";
 import { canDeleteInvitation } from "@/lib/invitation-admin";
-import { calcBilling, isRefundPending } from "@/lib/payment";
+import {
+  calcBilling,
+  calcDue,
+  isPaid,
+  isRefundPending,
+  toPaymentRecord,
+} from "@/lib/payment";
 import { getConsumedSeats } from "@/lib/queries/invitations";
+import { receiveDue } from "@/lib/receive-due";
 import { requireSession } from "@/lib/session";
 
 // ============================================================
@@ -268,6 +281,7 @@ export async function deleteInvitation(
       eq(invitations.id, invitationId),
       eq(invitations.eventId, eventId),
     ),
+    with: { payments: true },
   });
   if (!invitation) {
     return { error: "招待が見つかりません" };
@@ -289,9 +303,10 @@ export async function deleteInvitation(
     return { error: "発表会が見つかりません" };
   }
   // 画面で削除を出さない招待（返金待ち・終了後）は、サーバーでも消させない
-  if (!canDeleteInvitation(invitation, event.status)) {
+  const record = toPaymentRecord(invitation.payments);
+  if (!canDeleteInvitation({ ...invitation, ...record }, event.status)) {
     return {
-      error: isRefundPending(invitation.status, invitation)
+      error: isRefundPending(invitation.status, record)
         ? "返金待ちの受領が残っているため削除できません。返金してから削除してください。"
         : "終了した発表会の招待は削除できません",
     };
@@ -318,9 +333,9 @@ async function requireOrganizerMember(eventId: string) {
 }
 
 /**
- * 手動の入金済みマーク（銀行振込等の例外対応・webhook 不達時のフォールバック）。
- * 受領額には記録時点の請求額を記録する。
- * 一部受領済み（回答変更で請求額が増えた）の招待では差額の受領記録にもなる
+ * 手動の入金記録（銀行振込等の例外対応・webhook 不達時のフォールバック）。
+ * 未受領の残額を、受領 1 回分（method = manual）として足す。
+ * 一部受領済み（回答変更で請求額が増えた）の招待では差額の受領記録になる
  */
 export async function markInvitationPaid(
   eventId: string,
@@ -336,7 +351,7 @@ export async function markInvitationPaid(
       eq(invitations.id, invitationId),
       eq(invitations.eventId, eventId),
     ),
-    with: { event: true, companions: true },
+    with: { event: true, companions: true, payments: true },
   });
   if (!invitation) {
     return { error: "招待が見つかりません" };
@@ -359,32 +374,34 @@ export async function markInvitationPaid(
   if (billing.total <= 0) {
     return { error: "請求額がないため入金を記録できません" };
   }
-  if ((invitation.paidAmount ?? 0) >= billing.total) {
-    return {
-      error: "すでに全額受領済みです。変更するには先に解除してください",
-    };
+  const record = toPaymentRecord(invitation.payments);
+  const due = calcDue(record, billing.total);
+  const fullyPaidError = {
+    error: "すでに全額受領済みです。変更するには先に解除してください",
+  };
+  if (due <= 0) {
+    return fullyPaidError;
   }
 
-  await db
-    .update(invitations)
-    .set({
-      // 受領額は累計なので、日時も最後に受領した時刻に合わせる
-      paidAt: Date.now(),
-      // 一部を Stripe で受領済みなら、その内訳を記録に残すため上書きしない
-      paidMethod: invitation.paidMethod === "stripe" ? "stripe" : "manual",
-      // 受領額は累計。差額を手動記録した時点で現請求額に追いつく
-      paidAmount: billing.total,
-    })
-    .where(eq(invitations.id, invitationId));
+  const received = await receiveDue({
+    invitationId,
+    expectedPaidAmount: record.paidAmount,
+    amount: due,
+    method: "manual",
+  });
+  // 読み取りのあとで別の受領が入った（二重押し・受付との競合）
+  if (!received) {
+    return fullyPaidError;
+  }
 
   revalidatePath(`/events/${eventId}`, "layout");
 }
 
 /**
- * 入金済みの解除。記録の訂正のみで Stripe の返金は実行しない
+ * 入金記録の解除。記録の訂正のみで Stripe の返金は実行しない
  * （実返金は Stripe ダッシュボードから行い、その後この操作で記録を解除する運用）。
- * stripe_checkout_session_id と決済済みセッション ID の履歴は監査用に保持する
- * （履歴を消すと、webhook の再送で解除済みの受領額が復活してしまう）
+ * 行は消さずに取消の印（voidedAt）を付ける。Checkout セッション ID が行に
+ * 残るので、webhook の再送や成功ページの再訪で解除済みの受領が復活しない
  */
 export async function unmarkInvitationPaid(
   eventId: string,
@@ -400,18 +417,21 @@ export async function unmarkInvitationPaid(
       eq(invitations.id, invitationId),
       eq(invitations.eventId, eventId),
     ),
+    with: { payments: true },
   });
   if (!invitation) {
     return { error: "招待が見つかりません" };
   }
-  if (invitation.paidAt === null) {
+  if (!isPaid(toPaymentRecord(invitation.payments))) {
     return { error: "入金記録がありません" };
   }
 
   await db
-    .update(invitations)
-    .set({ paidAt: null, paidMethod: null, paidAmount: null })
-    .where(eq(invitations.id, invitationId));
+    .update(payments)
+    .set({ voidedAt: Date.now() })
+    .where(
+      and(eq(payments.invitationId, invitationId), isNull(payments.voidedAt)),
+    );
 
   revalidatePath(`/events/${eventId}`, "layout");
 }

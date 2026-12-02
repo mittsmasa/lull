@@ -10,7 +10,7 @@
  * | checkedIn…          | 来場を記録し終えた状態・その結果                              |
  * | DeviceCheckIn       | この端末で記録した来場（セッション内だけ）                    |
  * | receive… / payment… | 会費の受領。招待単位。受付では取り消せない                    |
- * | PaymentRecord       | 受領の保存値（paidAt / paidMethod / paidAmount。lib/payment） |
+ * | PaymentRecord       | 取消されていない受領の合計と一覧（paidAmount / receipts。lib/payment） |
  * | pay（PayQrState）   | 決済 QR を出して入金を待つ流れ                                |
  * | select…             | 一覧や状態から画面に出す形を作る純関数                        |
  * | roster              | 受付が持つ招待の一覧（画面の正）                              |
@@ -332,7 +332,7 @@ export function countArrived(item: ReceptionRosterItem): {
 
 export type GroupPayment = {
   billing: Billing;
-  /** 受領の保存値 */
+  /** 取消されていない受領 */
   received: PaymentRecord;
   paid: boolean;
   fullyPaid: boolean;
@@ -354,9 +354,8 @@ export function selectGroupPayment(
     ).length,
   });
   const received: PaymentRecord = {
-    paidAt: item.paidAt,
-    paidMethod: item.paidMethod,
     paidAmount: item.paidAmount,
+    receipts: item.receipts,
   };
   return {
     billing,

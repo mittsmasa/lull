@@ -5,14 +5,16 @@ import { type Billing, PAID_METHOD_LABELS } from "@/lib/payment";
 export type PaymentCompletedMailInput = {
   eventName: string;
   guestName: string;
-  /** 実際に受領した金額（invitations.paid_amount） */
+  /** 今回受領した金額（payments の 1 行） */
+  receivedAmount: number;
+  /** 今回を含む受領の合計。差額決済で 2 回目以降なら receivedAmount より大きい */
   paidAmount: number;
   paidMethod: PaidMethod;
   /** 受領日時（epoch ミリ秒） */
   paidAt: number;
   invitationUrl: string;
   /**
-   * 受領時点の請求内訳。受領額と合計が一致する場合のみ本文に載せる。
+   * 受領時点の請求内訳。受領の合計と一致する場合のみ本文に載せる。
    * 決済後に回答が変更されると現請求額は動くため、控えとして正しいのは受領額の方
    */
   billing?: Billing | null;
@@ -29,6 +31,7 @@ export function buildPaymentCompletedMail(
   const {
     eventName,
     guestName,
+    receivedAmount,
     paidAmount,
     paidMethod,
     paidAt,
@@ -42,7 +45,7 @@ export function buildPaymentCompletedMail(
 
   const subject = `[Lull]「${safeEventName}」のお支払いを承りました`;
 
-  // 内訳は受領額と一致するときだけ。ズレたまま並べるとどちらが請求なのか
+  // 内訳は受領の合計と一致するときだけ。ズレたまま並べるとどちらが請求なのか
   // 読み手に判断させることになる
   const breakdownLines: string[] = [];
   if (billing && billing.total === paidAmount) {
@@ -69,9 +72,13 @@ export function buildPaymentCompletedMail(
     `「${safeEventName}」のお支払いを承りました。`,
     "",
     "■ お支払い",
-    `- 受領額: ${formatYenJa(paidAmount)}`,
+    `- 受領額: ${formatYenJa(receivedAmount)}`,
     `- お支払い方法: ${PAID_METHOD_LABELS[paidMethod]}`,
     `- 受領日時: ${formatEpochDatetime(paidAt)}`,
+    // 差額のお支払いでは、これまでの分を含めた合計も添える
+    ...(paidAmount !== receivedAmount
+      ? [`- 受領済みの合計: ${formatYenJa(paidAmount)}`]
+      : []),
     ...breakdownLines,
     "",
     "■ 招待状",

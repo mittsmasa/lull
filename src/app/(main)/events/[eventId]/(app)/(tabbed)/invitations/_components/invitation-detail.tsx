@@ -47,7 +47,7 @@ import { cn } from "@/lib/utils";
 /**
  * M8 招待の詳細。上から「誰が来るか、いくら受け取ったか、何ができるか」。
  * 代理の出欠変更・入金の記録と解除は主催者だけ。出演者には自分の発行分で
- * リンクのコピーと無効化・削除だけを出す。受領は合計 1 行（1 回ずつの履歴は後続のスキーマ変更で）
+ * リンクのコピーと無効化・削除だけを出す。受領は 1 回ずつ並べ、差し引きを最後に出す
  */
 export function InvitationDetailSheet({
   eventId,
@@ -85,7 +85,7 @@ export function InvitationDetailSheet({
     invalidate: open && !invalid,
     remove: canDeleteInvitation(invitation, status),
     mark: isOrganizer && money.mark === "unpaid",
-    unmark: isOrganizer && invitation.paidAt !== null,
+    unmark: isOrganizer && money.receipts.length > 0,
   };
 
   const handleCopy = async () => {
@@ -269,7 +269,7 @@ function MoneySection({
   canUnmark,
 }: {
   eventId: string;
-  invitation: Pick<AdminInvitationDetail, "id" | "paidMethod" | "paidAt">;
+  invitation: Pick<AdminInvitationDetail, "id">;
   /** 請求の内訳・受領・印。金額はすべてここから出す */
   money: InvitationMoney;
   canMark: boolean;
@@ -289,13 +289,6 @@ function MoneySection({
       ? `懇親会 ${formatYenJa(billing.afterPartyFee)} × ${billing.afterPartyCount} 名`
       : null,
   ].filter(Boolean);
-  const receivedLabel = [
-    "受領",
-    invitation.paidMethod ? PAID_METHOD_LABELS[invitation.paidMethod] : null,
-    invitation.paidAt ? `${formatEpochMonthDay(invitation.paidAt)} 最終` : null,
-  ]
-    .filter(Boolean)
-    .join(" ・ ");
 
   const record = () => {
     setMarkError(null);
@@ -335,12 +328,18 @@ function MoneySection({
           <span className="font-num">{formatYenJa(money.billingTotal)}</span>
         </div>
       )}
-      {money.paidAmount > 0 && (
-        <div className="flex justify-between gap-3 text-ink2 text-xs">
-          <span>{receivedLabel}</span>
-          <span className="font-num">− {formatYenJa(money.paidAmount)}</span>
+      {money.receipts.map((receipt) => (
+        <div
+          key={receipt.id}
+          className="flex justify-between gap-3 text-ink2 text-xs"
+        >
+          <span>
+            {formatEpochMonthDay(receipt.receivedAt)}{" "}
+            {PAID_METHOD_LABELS[receipt.method]}
+          </span>
+          <span className="font-num">− {formatYenJa(receipt.amount)}</span>
         </div>
-      )}
+      ))}
       {money.mark === "unpaid" && (
         <div className="flex justify-between gap-3">
           <span className="font-bold">未払い</span>
@@ -352,11 +351,6 @@ function MoneySection({
       {money.mark === "refund" && (
         <p className="text-ink2 text-xs">
           欠席になったため、受け取った分を返す必要があります。返金は決済サービスの管理画面か手渡しで行い、終わったら「記録を解除」を押してください。
-        </p>
-      )}
-      {money.paidAmount > 0 && (
-        <p className="text-ink2 text-xs">
-          受領の 1 回ずつの記録はまだ残していません。合計だけを出しています。
         </p>
       )}
 
