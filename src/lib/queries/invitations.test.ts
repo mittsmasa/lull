@@ -395,7 +395,7 @@ describe("getReceptionRoster", () => {
     });
     await addInvitation({ eventId: other.id, status: "accepted" });
 
-    const roster = await getReceptionRoster(event.id);
+    const roster = await getReceptionRoster(event.id, { scope: "all" });
 
     const byId = new Map(roster.map((r) => [r.id, r]));
     expect(roster).toHaveLength(4);
@@ -416,5 +416,61 @@ describe("getReceptionRoster", () => {
       status: "declined",
       invalidated: true,
     });
+  });
+
+  it("own（終了後の出演者）: 出席の招待は全員分、出席以外は自分が発行したものだけ返す", async () => {
+    const event = await createEvent({ status: "finished" });
+    const me = await addEventMember({
+      eventId: event.id,
+      userId: (await createUser()).id,
+      role: "performer",
+    });
+    const other = await addEventMember({
+      eventId: event.id,
+      userId: (await createUser()).id,
+      role: "performer",
+    });
+    const othersAccepted = await addInvitation({
+      eventId: event.id,
+      memberId: other,
+      status: "accepted",
+    });
+    const myPending = await addInvitation({
+      eventId: event.id,
+      memberId: me,
+      status: "pending",
+    });
+    const myDeclined = await addInvitation({
+      eventId: event.id,
+      memberId: me,
+      status: "declined",
+    });
+    // 他の出演者が発行した未回答・欠席・無効は見せない
+    await addInvitation({
+      eventId: event.id,
+      memberId: other,
+      status: "pending",
+    });
+    await addInvitation({
+      eventId: event.id,
+      memberId: other,
+      status: "declined",
+      guestName: "他の人の欠席",
+    });
+    await addInvitation({
+      eventId: event.id,
+      memberId: other,
+      status: "declined",
+      invalidatedAt: 1000,
+    });
+
+    const roster = await getReceptionRoster(event.id, {
+      scope: "own",
+      memberId: me,
+    });
+
+    expect(roster.map((r) => r.id).sort()).toEqual(
+      [othersAccepted.id, myPending.id, myDeclined.id].sort(),
+    );
   });
 });

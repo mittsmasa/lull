@@ -15,7 +15,7 @@ export function FollowupList({
   notCheckedInCount,
   pendingKeys,
   onQueryChange,
-  onRecord,
+  onCheckIn,
   onUndo,
   onScan,
 }: {
@@ -25,7 +25,7 @@ export function FollowupList({
   notCheckedInCount: number;
   pendingKeys: ReadonlySet<string>;
   onQueryChange: (q: string) => void;
-  onRecord: (person: Attendee) => void;
+  onCheckIn: (person: Attendee) => void;
   onUndo: (person: Attendee) => void;
   onScan: () => void;
 }) {
@@ -111,7 +111,7 @@ export function FollowupList({
                     disabled={pending}
                     aria-busy={pending}
                     aria-label={`${p.name}の来場を記録`}
-                    onClick={() => onRecord(p)}
+                    onClick={() => onCheckIn(p)}
                   >
                     {pending ? "記録しています…" : "来場を記録"}
                   </Button>

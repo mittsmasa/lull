@@ -2,7 +2,12 @@ import { Check } from "@phosphor-icons/react";
 import { Ticket, TicketCut } from "@/components/lull/ticket";
 import { Badge } from "@/components/ui/badge";
 import { formatEpochTime } from "@/lib/format";
-import type { GroupNotice, GroupPerson, GroupView } from "@/lib/reception";
+import {
+  bulkCheckInKey,
+  type GroupNotice,
+  type GroupPerson,
+  type GroupView,
+} from "@/lib/reception";
 import { cn } from "@/lib/utils";
 import { AlreadyBadge, linkClass } from "./reception-parts";
 
@@ -15,21 +20,20 @@ export function GroupTicket({
   group,
   notice,
   pendingKeys,
-  onRecord,
+  onCheckIn,
   onUndo,
-  className,
 }: {
   group: GroupView;
   notice: GroupNotice | null;
-  /** 送信中の行（GroupPerson.key）。"bulk" は一括 */
+  /** 送信中のキー（GroupPerson.key と bulkCheckInKey） */
   pendingKeys: ReadonlySet<string>;
-  onRecord: (person: GroupPerson) => void;
+  onCheckIn: (person: GroupPerson) => void;
   onUndo: (person: GroupPerson) => void;
-  className?: string;
 }) {
+  const bulkPending = pendingKeys.has(bulkCheckInKey(group.invitationId));
   return (
     <Ticket
-      className={cn("md:shadow-[0_0_0_1px_var(--l-rule)]", className)}
+      className="md:shadow-[0_0_0_1px_var(--l-rule)]"
       aria-label={`${group.title}の来場`}
     >
       <div className="flex flex-col gap-1 px-4 py-3.5">
@@ -51,8 +55,8 @@ export function GroupTicket({
           <PersonRow
             key={p.key}
             person={p}
-            pending={pendingKeys.has(p.key) || pendingKeys.has("bulk")}
-            onRecord={() => onRecord(p)}
+            pending={pendingKeys.has(p.key) || bulkPending}
+            onCheckIn={() => onCheckIn(p)}
             onUndo={() => onUndo(p)}
           />
         ))}
@@ -64,12 +68,12 @@ export function GroupTicket({
 function PersonRow({
   person,
   pending,
-  onRecord,
+  onCheckIn,
   onUndo,
 }: {
   person: GroupPerson;
   pending: boolean;
-  onRecord: () => void;
+  onCheckIn: () => void;
   onUndo: () => void;
 }) {
   const label = (
@@ -87,7 +91,7 @@ function PersonRow({
       </span>
       <span className="break-words">
         {person.name}
-        {person.isGuest && "（本人）"}
+        {person.target.type === "guest" && "（本人）"}
       </span>
       {person.afterParty && <Badge variant="wait">懇親会</Badge>}
     </span>
@@ -124,7 +128,7 @@ function PersonRow({
       <button
         type="button"
         disabled={pending}
-        onClick={onRecord}
+        onClick={onCheckIn}
         aria-label={`${person.name}の来場を記録`}
         aria-busy={pending}
         className={cn(

@@ -19,7 +19,7 @@ import {
   getCheckInSummary,
   resolveInviterDisplayName,
 } from "@/lib/queries/invitations";
-import { type ReceptionErrorCode, receptionErrorCopy } from "@/lib/reception";
+import { receptionError as fail, type ReceptionError } from "@/lib/reception";
 import { requireSession } from "@/lib/session";
 import {
   createInvitationCheckoutSession,
@@ -57,28 +57,14 @@ export type LookupInvitation = {
 };
 
 /**
- * 受付の action が返すエラー。画面は code で文言（見出しと受付がすること）を引く。
- * error は見出しと同じ文（ログ・トースト用）。照会のエラーは相手の氏名と招待者も返す
+ * 受付の action の結果は ok で成否を分ける（失敗は lib/reception の ReceptionError）
  */
-export type ReceptionError = {
-  error: string;
-  code: ReceptionErrorCode;
-  guestName?: string | null;
-  inviterDisplayName?: string;
-};
-
-function fail(
-  code: ReceptionErrorCode,
-  who?: { guestName: string | null; inviterDisplayName: string },
-): ReceptionError {
-  return { error: receptionErrorCopy[code].title, code, ...who };
-}
-
 export type LookupResult =
   | ReceptionError
   /** 照会できた。本人がすでに来場済みなら already_checked_in と来場時刻（成功扱い） */
-  | { code: "found"; invitation: LookupInvitation }
+  | { ok: true; code: "found"; invitation: LookupInvitation }
   | {
+      ok: true;
       code: "already_checked_in";
       invitation: LookupInvitation;
       checkedInAt: number;
@@ -193,16 +179,18 @@ export async function lookupInvitationByToken(
   // 同じ QR を読み直したら、記録はそのままで来場済みと時刻を返す
   if (invitation.checkedIn && invitation.checkedInAt !== null) {
     return {
+      ok: true,
       code: "already_checked_in",
       invitation: found,
       checkedInAt: invitation.checkedInAt,
     };
   }
-  return { code: "found", invitation: found };
+  return { ok: true, code: "found", invitation: found };
 }
 
 /** 決済系 action が招待から参照するフィールド */
 type PayableInvitation = {
+  ok: true;
   invitation: {
     id: string;
     token: string;
@@ -224,7 +212,7 @@ type PayableInvitation = {
 async function loadPayableInvitation(
   eventId: string,
   invitationId: string,
-): Promise<{ error: string } | PayableInvitation> {
+): Promise<ReceptionError | PayableInvitation> {
   const session = await requireSession();
 
   const member = await db.query.eventMembers.findFirst({
@@ -233,13 +221,13 @@ async function loadPayableInvitation(
       eq(eventMembers.userId, session.user.id),
     ),
   });
-  if (!member) return { error: "権限がありません" };
+  if (!member) return fail("forbidden");
 
   const event = await db.query.events.findFirst({
     where: eq(events.id, eventId),
   });
   if (!event || !canReceivePayment(event.status)) {
-    return { error: "会費の受領は開催中のイベントでのみ記録できます" };
+    return fail("not_receivable");
   }
 
   const invitation = await db.query.invitations.findFirst({
@@ -249,10 +237,8 @@ async function loadPayableInvitation(
     ),
     with: { companions: { columns: { afterPartyAttending: true } } },
   });
-  if (!invitation) return { error: "招待が見つかりません" };
-  if (invitation.invalidatedAt) {
-    return { error: "この招待は無効化されています" };
-  }
+  if (!invitation) return fail("not_found");
+  if (invitation.invalidatedAt) return fail("invalidated");
 
   // 請求額は常に現在の設定・回答から算出（保存値を信用しない）
   const billing = calcBilling(
@@ -271,8 +257,12 @@ async function loadPayableInvitation(
     },
   );
 
-  return { invitation, billing };
+  return { ok: true, invitation, billing };
 }
+
+export type PaymentResult =
+  | ReceptionError
+  | { ok: true; payment: LookupPayment };
 
 /**
  * 当日の会費受領を記録する。
@@ -282,24 +272,22 @@ async function loadPayableInvitation(
  * Stripe が使えない場合のフォールバックとして残している。
  * 取消は招待管理画面の「入金済み解除」のみ。
  */
-export async function recordOnsitePayment(
+export async function receiveOnsitePayment(
   eventId: string,
   invitationId: string,
-): Promise<{ error: string } | { payment: LookupPayment }> {
+): Promise<PaymentResult> {
   const loaded = await loadPayableInvitation(eventId, invitationId);
-  if ("error" in loaded) return loaded;
+  if (!loaded.ok) return loaded;
   const { invitation, billing } = loaded;
 
-  if (billing.total <= 0) {
-    return { error: "受領する金額がありません" };
-  }
+  if (billing.total <= 0) return fail("nothing_to_receive");
   // 全額受領済み（受領額 ≥ 現請求額）なら二重受領を防ぐ。
   // 受領額 < 現請求額（差額あり）の場合は受領を許可する
   if (
     invitation.paidAt !== null &&
     (invitation.paidAmount ?? 0) >= billing.total
   ) {
-    return { error: "すでに全額受領済みです" };
+    return fail("already_paid");
   }
 
   // 受領額を現請求額に更新。既存の paid_method が "stripe" の場合は
@@ -318,14 +306,14 @@ export async function recordOnsitePayment(
       and(eq(invitations.id, invitationId), eq(invitations.eventId, eventId)),
     );
 
-  revalidatePath(`/events/${eventId}/reception`);
-  revalidatePath(`/events/${eventId}/invitations`);
+  revalidatePath(`/events/${eventId}`, "layout");
   revalidatePath(`/i/${invitation.token}`);
 
   const updated = await db.query.invitations.findFirst({
     where: eq(invitations.id, invitationId),
   });
   return {
+    ok: true,
     payment: {
       billing,
       paymentMethod: updated?.paymentMethod ?? invitation.paymentMethod,
@@ -341,10 +329,11 @@ export async function recordOnsitePayment(
 // ============================================================
 
 export type OnsiteCheckoutResult =
-  | { url: string }
+  | ReceptionError
+  /** 決済 QR に埋める URL */
+  | { ok: true; status: "open"; url: string }
   /** すでに支払い済みだった（入金記録を反映済み） */
-  | { paid: true; payment: LookupPayment }
-  | { error: string };
+  | { ok: true; status: "paid"; payment: LookupPayment };
 
 /**
  * 受付で提示する決済 QR 用の Checkout セッションを生成する。
@@ -355,24 +344,22 @@ export async function createOnsiteCheckoutSession(
   invitationId: string,
 ): Promise<OnsiteCheckoutResult> {
   const loaded = await loadPayableInvitation(eventId, invitationId);
-  if ("error" in loaded) return loaded;
+  if (!loaded.ok) return loaded;
   const { invitation, billing } = loaded;
 
-  if (invitation.status !== "accepted") {
-    return { error: "出席が確定していない招待では決済できません" };
-  }
+  if (invitation.status !== "accepted") return fail("not_accepted");
 
   const result = await createInvitationCheckoutSession(invitation.token);
 
   if ("paid" in result) {
-    revalidatePath(`/events/${eventId}/reception`);
-    revalidatePath(`/events/${eventId}/invitations`);
+    revalidatePath(`/events/${eventId}`, "layout");
     revalidatePath(`/i/${invitation.token}`);
     const updated = await db.query.invitations.findFirst({
       where: eq(invitations.id, invitationId),
     });
     return {
-      paid: true,
+      ok: true,
+      status: "paid",
       payment: {
         billing,
         paymentMethod: updated?.paymentMethod ?? invitation.paymentMethod,
@@ -383,7 +370,11 @@ export async function createOnsiteCheckoutSession(
     };
   }
 
-  return result;
+  if ("error" in result) {
+    // 決済側の理由（金額が少ない・Stripe 未設定など）はそのまま見出しにする
+    return { ...fail("checkout_unavailable"), error: result.error };
+  }
+  return { ok: true, status: "open", url: result.url };
 }
 
 /**
@@ -392,12 +383,12 @@ export async function createOnsiteCheckoutSession(
  * webhook を待たず、保存済みの Checkout セッションを Stripe に直接問い合わせて
  * 入金を記録する。当日 webhook が遅延・不達でも受付の画面だけで完結させる。
  */
-export async function getInvitationPaymentStatus(
+export async function checkInvitationPayment(
   eventId: string,
   invitationId: string,
-): Promise<{ error: string } | { payment: LookupPayment }> {
+): Promise<PaymentResult> {
   const loaded = await loadPayableInvitation(eventId, invitationId);
-  if ("error" in loaded) return loaded;
+  if (!loaded.ok) return loaded;
   const { invitation, billing } = loaded;
 
   // 「支払済みか」ではなく「保存中のセッションを記録済みか」で判定する
@@ -414,8 +405,7 @@ export async function getInvitationPaymentStatus(
       invitation.stripeCheckoutSessionId,
     );
     if (paid) {
-      revalidatePath(`/events/${eventId}/reception`);
-      revalidatePath(`/events/${eventId}/invitations`);
+      revalidatePath(`/events/${eventId}`, "layout");
       revalidatePath(`/i/${invitation.token}`);
     }
   }
@@ -424,6 +414,7 @@ export async function getInvitationPaymentStatus(
     where: eq(invitations.id, invitationId),
   });
   return {
+    ok: true,
     payment: {
       billing,
       paymentMethod: current?.paymentMethod ?? invitation.paymentMethod,
@@ -434,13 +425,24 @@ export async function getInvitationPaymentStatus(
   };
 }
 
+export type CheckInResult =
+  | ReceptionError
+  | {
+      ok: true;
+      summary: CheckInSummary;
+      /** 来場の時刻。すでに来場済みだったときは記録済みの時刻 */
+      checkedInAt: number;
+      /** この呼び出しで来場にしたか。false はすでに来場済みだった（BulkCheckInResult と同じ） */
+      updated: boolean;
+    };
+
 /** チェックイン実行（ゲスト本人 or 同伴者） */
 export async function performCheckIn(
   eventId: string,
   invitationId: string,
   targetType: "guest" | "companion",
   targetId?: string,
-): Promise<ReceptionError | { summary: CheckInSummary; checkedInAt: number }> {
+): Promise<CheckInResult> {
   const session = await requireSession();
 
   // 権限チェック（主催者 or 出演者）
@@ -482,8 +484,10 @@ export async function performCheckIn(
     // 既にチェックイン済みなら DB の時刻をそのまま返す
     if (inv.checkedIn) {
       return {
+        ok: true,
         summary: await getCheckInSummary(eventId),
         checkedInAt: inv.checkedInAt ?? now,
+        updated: false,
       };
     }
     await db
@@ -514,8 +518,10 @@ export async function performCheckIn(
     // 既にチェックイン済みなら DB の時刻をそのまま返す
     if (comp.checkedIn) {
       return {
+        ok: true,
         summary: await getCheckInSummary(eventId),
         checkedInAt: comp.checkedInAt ?? now,
+        updated: false,
       };
     }
     await db
@@ -529,12 +535,21 @@ export async function performCheckIn(
       );
   }
 
-  revalidatePath(`/events/${eventId}/reception`);
+  revalidatePath(`/events/${eventId}`, "layout");
   revalidatePath(`/i/${inv.token}`);
 
   // 最新サマリーを返してクライアント側で state 更新
-  return { summary: await getCheckInSummary(eventId), checkedInAt: now };
+  return {
+    ok: true,
+    summary: await getCheckInSummary(eventId),
+    checkedInAt: now,
+    updated: true,
+  };
 }
+
+export type UndoCheckInResult =
+  | ReceptionError
+  | { ok: true; summary: CheckInSummary };
 
 /** チェックイン取り消し（ゲスト本人 or 同伴者） */
 export async function undoCheckIn(
@@ -542,7 +557,7 @@ export async function undoCheckIn(
   invitationId: string,
   targetType: "guest" | "companion",
   targetId?: string,
-): Promise<ReceptionError | { summary: CheckInSummary }> {
+): Promise<UndoCheckInResult> {
   const session = await requireSession();
 
   const member = await db.query.eventMembers.findFirst({
@@ -603,15 +618,16 @@ export async function undoCheckIn(
       );
   }
 
-  revalidatePath(`/events/${eventId}/reception`);
+  revalidatePath(`/events/${eventId}`, "layout");
   revalidatePath(`/i/${inv.token}`);
 
-  return { summary: await getCheckInSummary(eventId) };
+  return { ok: true, summary: await getCheckInSummary(eventId) };
 }
 
 export type BulkCheckInResult =
   | ReceptionError
   | {
+      ok: true;
       summary: CheckInSummary;
       checkedInAt: number;
       guest: { updated: boolean };
@@ -689,10 +705,11 @@ export async function performBulkCheckIn(
     }
   });
 
-  revalidatePath(`/events/${eventId}/reception`);
+  revalidatePath(`/events/${eventId}`, "layout");
   revalidatePath(`/i/${invitation.token}`);
 
   return {
+    ok: true,
     summary: await getCheckInSummary(eventId),
     checkedInAt: now,
     guest: { updated: guestUpdated },

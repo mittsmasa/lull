@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Notice } from "@/components/lull/notice";
 import { Badge } from "@/components/ui/badge";
 import { formatEpochTime } from "@/lib/format";
-import type { DeviceRecord } from "@/lib/reception";
+import { checkInLabel, type DeviceCheckIn } from "@/lib/reception";
 import { cn } from "@/lib/utils";
 
 /** 受付の画面で共有する小さな部品（.la-top、.la-cam、This device など） */
@@ -97,8 +97,8 @@ export function BottomActions({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * カメラの面（.la-cam）。映像は children、照会エラーは overlay としてカメラの上に重ねる。
- * エラーは上端に固定し、照準の位置を動かさない
+ * カメラの面（.la-cam）。映像は video、照会エラーは overlay としてカメラの上に重ねる。
+ * エラーは上端に固定し、照準の位置を動かさない。モバイルは残りの高さを埋める
  */
 export function CameraArea({
   video,
@@ -106,23 +106,21 @@ export function CameraArea({
   caption,
   dimmed = false,
   compact = false,
-  className,
 }: {
   video?: React.ReactNode;
   overlay?: React.ReactNode;
   caption?: React.ReactNode;
   /** 決済 QR を出している間（PC）。読み取りを止めている */
   dimmed?: boolean;
-  /** PC でグループを開いているとき、照準を小さくする */
+  /** PC でグループを開いているとき。面を低くし、照準を小さくする */
   compact?: boolean;
-  className?: string;
 }) {
   return (
     <div
       className={cn(
-        "relative flex min-h-[320px] flex-col items-center justify-center gap-4 overflow-hidden bg-ink text-paper md:rounded-xl",
+        "relative flex min-h-[320px] flex-1 flex-col items-center justify-center gap-4 overflow-hidden bg-ink text-paper md:flex-none md:rounded-xl",
+        compact ? "md:h-[320px]" : "md:h-[440px]",
         dimmed && "opacity-55",
-        className,
       )}
     >
       {video && (
@@ -187,15 +185,15 @@ export function ScanBusy() {
   );
 }
 
-/** モバイル: この端末で最後に記録した人（.la-surface.is-tight） */
-export function LastRecord({
-  record,
+/** モバイル: この端末で最後に記録した来場（.la-surface.is-tight） */
+export function LastCheckIn({
+  checkIn,
   onOpen,
 }: {
-  record: DeviceRecord | null;
+  checkIn: DeviceCheckIn | null;
   onOpen: (invitationId: string) => void;
 }) {
-  if (!record) return null;
+  if (!checkIn) return null;
   return (
     <div className="px-[18px] pt-3.5 pb-1.5 md:hidden">
       <div className="flex flex-col gap-1 rounded-[10px] bg-ticket px-3.5 py-3">
@@ -204,15 +202,15 @@ export function LastRecord({
           <button
             type="button"
             className={linkClass}
-            onClick={() => onOpen(record.invitationId)}
+            onClick={() => onOpen(checkIn.invitationId)}
           >
             開く
           </button>
         </div>
         <span>
-          <b>{record.label}</b>{" "}
+          <b>{checkInLabel(checkIn.persons.map((p) => p.name))}</b>{" "}
           <span className="font-num text-[12px] text-ink2">
-            {formatEpochTime(record.at)}
+            {formatEpochTime(checkIn.at)}
           </span>
         </span>
       </div>
@@ -220,17 +218,18 @@ export function LastRecord({
   );
 }
 
-/** PC: この端末で記録した人（新しい順に 3 件。いちばん新しい記録だけ取り消せる） */
-export function DeviceRecords({
-  records,
+/** PC: この端末で記録した来場（新しい順に 3 件。いちばん新しい記録だけ取り消せる） */
+export function DeviceCheckIns({
+  checkIns,
   undoing,
   onUndo,
 }: {
-  records: DeviceRecord[];
+  /** 一覧と突き合わせ済みの記録（selectDeviceCheckIns） */
+  checkIns: DeviceCheckIn[];
   undoing: boolean;
-  onUndo: (record: DeviceRecord) => void;
+  onUndo: (checkIn: DeviceCheckIn) => void;
 }) {
-  const shown = records.slice(0, 3);
+  const shown = checkIns.slice(0, 3);
   return (
     <div className="flex flex-col gap-3 px-8 py-6">
       <span className={eyebrow}>This device</span>
@@ -243,7 +242,9 @@ export function DeviceRecords({
         <ul className="flex flex-col gap-3">
           {shown.map((r, i) => (
             <li key={r.id} className="flex items-center justify-between gap-3">
-              <span className="min-w-0 break-words">{r.label}</span>
+              <span className="min-w-0 break-words">
+                {checkInLabel(r.persons.map((p) => p.name))}
+              </span>
               <span className="flex flex-none items-center gap-2 font-num text-[12px] text-ink2">
                 {formatEpochTime(r.at)}
                 {i === 0 && (

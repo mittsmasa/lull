@@ -51,7 +51,7 @@ describe("lookupInvitationByToken", () => {
     await addCompanion({ invitationId: inv.id, name: "同伴者A" });
 
     const result = await lookupInvitationByToken(event.id, "tok-accepted");
-    if ("error" in result) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error);
     expect(result.invitation.id).toBe(inv.id);
     expect(result.invitation.companions).toHaveLength(1);
     expect(result.invitation.companions[0]).toMatchObject({ name: "同伴者A" });
@@ -86,11 +86,11 @@ describe("lookupInvitationByToken", () => {
       event.id,
       "tok-inviter-active",
     );
-    if ("error" in active) throw new Error(active.error);
+    if (!active.ok) throw new Error(active.error);
     expect(active.invitation.inviterDisplayName).toBe("現在の名前");
 
     const gone = await lookupInvitationByToken(event.id, "tok-inviter-gone");
-    if ("error" in gone) throw new Error(gone.error);
+    if (!gone.ok) throw new Error(gone.error);
     expect(gone.invitation.inviterDisplayName).toBe("削除された人（削除済み）");
   });
 
@@ -110,9 +110,9 @@ describe("lookupInvitationByToken", () => {
       token: "tok-other",
     });
     const result = await lookupInvitationByToken(ownEvent.id, "tok-other");
-    expect(result).toMatchObject({ code: "other_event" });
+    expect(result).toMatchObject({ ok: false, code: "other_event" });
     // 別の会の招待の氏名は返さない
-    expect(result).not.toHaveProperty("guestName");
+    expect(result).not.toHaveProperty("who");
   });
 
   it("無効化された招待はエラー", async () => {
@@ -165,10 +165,10 @@ describe("lookupInvitationByToken", () => {
     });
     const result = await lookupInvitationByToken(event.id, "tok-declined-who");
     expect(result).toMatchObject({
+      ok: false,
       code: "declined",
       error: "この招待は欠席で回答されています",
-      guestName: "鈴木 恵",
-      inviterDisplayName: expect.any(String),
+      who: { guestName: "鈴木 恵", inviterDisplayName: expect.any(String) },
     });
   });
 
@@ -215,7 +215,8 @@ describe("lookupInvitationByToken", () => {
   it("存在しない token はエラー", async () => {
     const { event } = await setupMember();
     const result = await lookupInvitationByToken(event.id, "no-such-token");
-    expect(result).toMatchObject({ code: "invalid_qr" });
+    expect(result).toMatchObject({ ok: false, code: "invalid_qr" });
+    expect(result).not.toHaveProperty("who");
   });
 
   it("開催前（published）のイベントではエラー", async () => {
@@ -239,7 +240,7 @@ describe("lookupInvitationByToken", () => {
       token: "tok-finished",
     });
     const result = await lookupInvitationByToken(event.id, "tok-finished");
-    if ("error" in result) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error);
     expect(result.invitation.id).toBe(inv.id);
   });
 
@@ -248,7 +249,8 @@ describe("lookupInvitationByToken", () => {
     const stranger = await createUser();
     loginAs(stranger);
     const result = await lookupInvitationByToken(event.id, "tok");
-    expect(result).toMatchObject({ code: "forbidden" });
+    expect(result).toMatchObject({ ok: false, code: "forbidden" });
+    expect(result).not.toHaveProperty("who");
   });
 });
 
@@ -269,8 +271,9 @@ describe("performCheckIn", () => {
 
     const now = Date.now();
     const result = await performCheckIn(event.id, inv.id, "guest");
-    if ("error" in result) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error);
     expect(result.checkedInAt).toBe(now);
+    expect(result.updated).toBe(true);
     expect(result.summary).toMatchObject({
       totalAccepted: 1,
       checkedInGuests: 1,
@@ -294,8 +297,10 @@ describe("performCheckIn", () => {
     });
 
     const result = await performCheckIn(event.id, inv.id, "guest");
-    if ("error" in result) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error);
     expect(result.checkedInAt).toBe(existing);
+    // すでに来場済みだったことを返す（画面は記録にせず「すでに来場済み」と出す）
+    expect(result.updated).toBe(false);
 
     // DB の値が上書きされていない
     const after = await db.query.invitations.findFirst({
@@ -323,7 +328,7 @@ describe("performCheckIn", () => {
       "companion",
       target.id,
     );
-    if ("error" in result) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error);
     expect(result.checkedInAt).toBe(now);
 
     const targetRow = await db.query.companions.findFirst({
@@ -350,8 +355,9 @@ describe("performCheckIn", () => {
       checkedInAt: existing,
     });
     const result = await performCheckIn(event.id, inv.id, "companion", c.id);
-    if ("error" in result) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error);
     expect(result.checkedInAt).toBe(existing);
+    expect(result.updated).toBe(false);
   });
 
   it("companion: targetId 未指定はエラー", async () => {
@@ -407,7 +413,7 @@ describe("performCheckIn", () => {
     });
 
     const result = await performCheckIn(event.id, inv.id, "guest");
-    if ("error" in result) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error);
     expect(result.summary).toMatchObject({ checkedInGuests: 1 });
 
     const after = await db.query.invitations.findFirst({
@@ -478,7 +484,7 @@ describe("undoCheckIn", () => {
     });
 
     const result = await undoCheckIn(event.id, inv.id, "guest");
-    if ("error" in result) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error);
     expect(result.summary).toMatchObject({ checkedInGuests: 0 });
 
     const after = await db.query.invitations.findFirst({
@@ -506,7 +512,7 @@ describe("undoCheckIn", () => {
     });
 
     const result = await undoCheckIn(event.id, inv.id, "companion", target.id);
-    if ("error" in result) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error);
 
     const targetRow = await db.query.companions.findFirst({
       where: eq(companions.id, target.id),
@@ -581,7 +587,7 @@ describe("undoCheckIn", () => {
     });
 
     const result = await undoCheckIn(event.id, inv.id, "guest");
-    if ("error" in result) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error);
     expect(result.summary).toMatchObject({ checkedInGuests: 0 });
 
     const after = await db.query.invitations.findFirst({
@@ -636,7 +642,7 @@ describe("performBulkCheckIn", () => {
 
     const now = Date.now();
     const result = await performBulkCheckIn(event.id, inv.id);
-    if ("error" in result) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error);
 
     expect(result.checkedInAt).toBe(now);
     expect(result.guest).toEqual({ updated: true });
@@ -683,7 +689,7 @@ describe("performBulkCheckIn", () => {
 
     const now = Date.now();
     const result = await performBulkCheckIn(event.id, inv.id);
-    if ("error" in result) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error);
 
     expect(result.guest).toEqual({ updated: false });
     expect(result.companions).toEqual([{ id: comp.id, updated: true }]);
@@ -718,7 +724,7 @@ describe("performBulkCheckIn", () => {
 
     const now = Date.now();
     const result = await performBulkCheckIn(event.id, inv.id);
-    if ("error" in result) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error);
 
     expect(result.guest).toEqual({ updated: true });
     expect(result.companions).toEqual(
@@ -760,7 +766,7 @@ describe("performBulkCheckIn", () => {
     });
 
     const result = await performBulkCheckIn(event.id, inv.id);
-    if ("error" in result) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error);
 
     expect(result.guest).toEqual({ updated: false });
     expect(result.companions).toEqual([{ id: comp.id, updated: false }]);
@@ -784,7 +790,7 @@ describe("performBulkCheckIn", () => {
     });
 
     const result = await performBulkCheckIn(event.id, inv.id);
-    if ("error" in result) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error);
 
     expect(result.guest).toEqual({ updated: true });
     expect(result.companions).toEqual([]);
@@ -811,7 +817,7 @@ describe("performBulkCheckIn", () => {
     const comp = await addCompanion({ invitationId: inv.id });
 
     const result = await performBulkCheckIn(event.id, inv.id);
-    if ("error" in result) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error);
     expect(result.guest.updated).toBe(true);
     expect(result.companions).toEqual([{ id: comp.id, updated: true }]);
     expect(result.summary).toMatchObject({

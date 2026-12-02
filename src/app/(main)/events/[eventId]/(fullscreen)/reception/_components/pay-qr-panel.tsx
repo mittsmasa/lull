@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatYenJa } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { ReceiveElectronicConfirm } from "./payment-section";
 import { linkClass, MobileTop, TopButton } from "./reception-parts";
 
 /**
@@ -21,7 +22,7 @@ export function PayQrPanel({
   partial,
   onBack,
   onRecheck,
-  onRecordElectronic,
+  onReceiveElectronic,
 }: {
   /** 「山田 太郎 ほか 2 名」 */
   title: string;
@@ -34,9 +35,10 @@ export function PayQrPanel({
   partial: boolean;
   onBack: () => void;
   onRecheck: () => void;
-  onRecordElectronic: () => void;
+  onReceiveElectronic: () => void;
 }) {
   const image = useQrImage(exhausted ? null : url);
+  const [confirming, setConfirming] = useState(false);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -55,14 +57,26 @@ export function PayQrPanel({
           <Button size="lg" className="w-full" onClick={onRecheck}>
             もう一度確認
           </Button>
-          <Button
-            variant="outline"
-            className="w-full"
-            disabled={pending}
-            onClick={onRecordElectronic}
-          >
-            電子決済で受領を記録
-          </Button>
+          {confirming ? (
+            <ReceiveElectronicConfirm
+              amount={amount}
+              pending={pending}
+              onConfirm={() => {
+                setConfirming(false);
+                onReceiveElectronic();
+              }}
+              onCancel={() => setConfirming(false)}
+            />
+          ) : (
+            <Button
+              variant="outline"
+              className="w-full"
+              disabled={pending}
+              onClick={() => setConfirming(true)}
+            >
+              電子決済で受領を記録
+            </Button>
+          )}
           <Button variant="quiet" className="w-full" onClick={onBack}>
             あとで（未払いのまま戻る）
           </Button>

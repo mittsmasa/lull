@@ -4,9 +4,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatYenJa } from "@/lib/format";
 import { PAID_METHOD_LABELS, STRIPE_MIN_AMOUNT_JPY } from "@/lib/payment";
-import type { GroupPayment } from "@/lib/reception";
+import type { GroupPayment, PayQrState } from "@/lib/reception";
 import { linkClass } from "./reception-parts";
-import type { PayQrState } from "./use-payment-flow";
 
 /**
  * グループ表示の「お支払い」（.la-surface.is-tight）。
@@ -20,7 +19,7 @@ export function PaymentSection({
   qr,
   pending,
   onShowQr,
-  onRecordElectronic,
+  onReceiveElectronic,
 }: {
   payment: GroupPayment;
   /** 開催中だけ受け取れる（canReceivePayment） */
@@ -29,10 +28,10 @@ export function PaymentSection({
   qr: PayQrState;
   pending: boolean;
   onShowQr: () => void;
-  onRecordElectronic: () => void;
+  onReceiveElectronic: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
-  const { billing, record, paid, fullyPaid, due } = payment;
+  const { billing, received, paid, fullyPaid, due } = payment;
 
   // 請求も受領もなければ出さない（会費の無い会）
   if (billing.total <= 0 && !paid) return null;
@@ -81,12 +80,12 @@ export function PaymentSection({
             <dd>
               <span className="text-ink">
                 <span className="font-num">
-                  {(record.paidAmount ?? 0).toLocaleString("ja-JP")}
+                  {(received.paidAmount ?? 0).toLocaleString("ja-JP")}
                 </span>{" "}
                 円
               </span>
-              {record.paidMethod &&
-                `（${PAID_METHOD_LABELS[record.paidMethod]}）`}
+              {received.paidMethod &&
+                `（${PAID_METHOD_LABELS[received.paidMethod]}）`}
             </dd>
           </div>
         )}
@@ -101,31 +100,15 @@ export function PaymentSection({
           発表会は終了したため、会費は受け取れません。
         </p>
       ) : confirming ? (
-        <div className="flex flex-col gap-2 rounded-lg bg-paper px-3 py-2.5">
-          <p className="text-[13px]">
-            <span className="font-num">{formatYenJa(due)}</span>
-            を電子決済で受け取った記録にします。受付では取り消せません。
-          </p>
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              disabled={pending}
-              onClick={() => {
-                setConfirming(false);
-                onRecordElectronic();
-              }}
-            >
-              記録する
-            </Button>
-            <Button
-              size="sm"
-              variant="quiet"
-              onClick={() => setConfirming(false)}
-            >
-              やめる
-            </Button>
-          </div>
-        </div>
+        <ReceiveElectronicConfirm
+          amount={due}
+          pending={pending}
+          onConfirm={() => {
+            setConfirming(false);
+            onReceiveElectronic();
+          }}
+          onCancel={() => setConfirming(false)}
+        />
       ) : (
         <>
           {qr.mode === "error" && (
@@ -180,5 +163,39 @@ export function PaymentSection({
         </>
       )}
     </section>
+  );
+}
+
+/**
+ * 「電子決済で受領を記録」の確認。受付では取り消せないため、押す前に額を見せて確かめる。
+ * お支払い欄と、決済 QR で入金を確認できなかったときの両方で使う
+ */
+export function ReceiveElectronicConfirm({
+  amount,
+  pending,
+  onConfirm,
+  onCancel,
+}: {
+  /** 受け取った記録にする額（差額決済なら差額） */
+  amount: number;
+  pending: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-2 rounded-lg bg-paper px-3 py-2.5">
+      <p className="text-[13px]">
+        <span className="font-num">{formatYenJa(amount)}</span>
+        を電子決済で受け取った記録にします。受付では取り消せません。
+      </p>
+      <div className="flex gap-2">
+        <Button size="sm" disabled={pending} onClick={onConfirm}>
+          記録する
+        </Button>
+        <Button size="sm" variant="quiet" onClick={onCancel}>
+          やめる
+        </Button>
+      </div>
+    </div>
   );
 }

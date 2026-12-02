@@ -106,14 +106,18 @@ export function selectEventTabState(
     };
   }
   if (tab === "reception") {
-    if (status === "draft" || status === "published") {
+    // 受付の段階は canCheckIn / canReceivePayment だけで決める（受付の画面と同じ条件）
+    if (!canCheckIn(status)) {
       return {
         kind: "locked",
         hint: "当日",
         reason: "開催を始めると、受付を開けます。",
       };
     }
-    return { kind: "open", note: status === "ongoing" ? "開催中" : "後追い" };
+    return {
+      kind: "open",
+      note: canReceivePayment(status) ? "開催中" : "後追い",
+    };
   }
   return { kind: "open" };
 }

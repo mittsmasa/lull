@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import {
   lookupInvitationByToken,
-  recordOnsitePayment,
+  receiveOnsitePayment,
 } from "@/app/(main)/events/[eventId]/(fullscreen)/reception/_actions";
 import { db } from "@/db";
 import { invitations } from "@/db/schema";
@@ -37,7 +37,7 @@ async function setupMember(
   return { user, event, memberId };
 }
 
-describe("recordOnsitePayment", () => {
+describe("receiveOnsitePayment", () => {
   it("未払いの招待に電子決済の受領を記録できる（member 権限）", async () => {
     const { event, memberId } = await setupMember();
     const inv = await addInvitation({
@@ -49,8 +49,8 @@ describe("recordOnsitePayment", () => {
     });
     await addCompanion({ invitationId: inv.id, afterPartyAttending: true });
 
-    const result = await recordOnsitePayment(event.id, inv.id);
-    if ("error" in result) throw new Error(result.error);
+    const result = await receiveOnsitePayment(event.id, inv.id);
+    if (!result.ok) throw new Error(result.error);
     // 参加費 500×2 + 懇親会 1000×2 = 3000
     expect(result.payment.paidAmount).toBe(3000);
     // 現金は取り扱わないため、受領記録は常に電子決済
@@ -77,10 +77,8 @@ describe("recordOnsitePayment", () => {
       paidAmount: 500,
     });
 
-    const result = await recordOnsitePayment(event.id, inv.id);
-    expect(result).toEqual({
-      error: expect.stringContaining("全額受領済み"),
-    });
+    const result = await receiveOnsitePayment(event.id, inv.id);
+    expect(result).toMatchObject({ ok: false, code: "already_paid" });
   });
 
   it("差額あり（受領額 < 現請求額）なら受領でき、paid_method が stripe の場合は上書きしない", async () => {
@@ -98,8 +96,8 @@ describe("recordOnsitePayment", () => {
       stripeCheckoutSessionId: "cs_test_audit",
     });
 
-    const result = await recordOnsitePayment(event.id, inv.id);
-    if ("error" in result) throw new Error(result.error);
+    const result = await receiveOnsitePayment(event.id, inv.id);
+    if (!result.ok) throw new Error(result.error);
     expect(result.payment.paidAmount).toBe(1500);
     // 一部 Stripe 決済済みの事実を記録に残す
     expect(result.payment.paidMethod).toBe("stripe");
@@ -123,10 +121,8 @@ describe("recordOnsitePayment", () => {
       paymentMethod: "onsite",
     });
 
-    const result = await recordOnsitePayment(event.id, inv.id);
-    expect(result).toEqual({
-      error: expect.stringContaining("開催中のイベントでのみ"),
-    });
+    const result = await receiveOnsitePayment(event.id, inv.id);
+    expect(result).toMatchObject({ ok: false, code: "not_receivable" });
   });
 
   it("イベントメンバーでなければ拒否される", async () => {
@@ -142,8 +138,8 @@ describe("recordOnsitePayment", () => {
     const outsider = await createUser();
     loginAs(outsider);
 
-    const result = await recordOnsitePayment(event.id, inv.id);
-    expect(result).toEqual({ error: "権限がありません" });
+    const result = await receiveOnsitePayment(event.id, inv.id);
+    expect(result).toMatchObject({ ok: false, code: "forbidden" });
     logout();
   });
 
@@ -159,10 +155,8 @@ describe("recordOnsitePayment", () => {
       status: "accepted",
     });
 
-    const result = await recordOnsitePayment(event.id, inv.id);
-    expect(result).toEqual({
-      error: expect.stringContaining("受領する金額がありません"),
-    });
+    const result = await receiveOnsitePayment(event.id, inv.id);
+    expect(result).toMatchObject({ ok: false, code: "nothing_to_receive" });
   });
 });
 
@@ -181,7 +175,7 @@ describe("lookupInvitationByToken - 支払い情報", () => {
     await addCompanion({ invitationId: inv.id, afterPartyAttending: false });
 
     const result = await lookupInvitationByToken(event.id, "tok-payment");
-    if ("error" in result) throw new Error(result.error);
+    if (!result.ok) throw new Error(result.error);
     expect(result.invitation.afterPartyAttendance).toBe("attending");
     expect(result.invitation.afterPartyCount).toBe(2);
     // 参加費 500×3 + 懇親会 1000×2 = 3500

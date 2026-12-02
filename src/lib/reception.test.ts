@@ -1,23 +1,31 @@
 import { describe, expect, it } from "vitest";
 import type { ReceptionRosterItem } from "./queries/invitations";
 import {
+  alreadyCheckedInMessage,
   applyCheckIn,
-  buildGroup,
+  type CheckInTarget,
+  checkedInMessage,
+  checkInKey,
+  checkInLabel,
   classifyCameraError,
+  type DeviceCheckIn,
   extractInvitationToken,
   filterAttendees,
   flattenAttendees,
   groupTitle,
   initialUi,
   isCameraActive,
-  mobileView,
   passScanGate,
   type ReceptionUi,
-  recordedMessage,
-  recordLabel,
+  receptionRosterScope,
+  reducePay,
   reduceUi,
   rosterBlockCode,
   searchRoster,
+  selectDeviceCheckIns,
+  selectGroup,
+  selectMobileView,
+  selectReceptionMode,
   upsertRosterItem,
 } from "./reception";
 
@@ -96,16 +104,18 @@ describe("classifyCameraError", () => {
   });
 });
 
-describe("groupTitle / recordLabel", () => {
+describe("groupTitle / checkInLabel", () => {
   it("同伴者がいれば「ほか n 名」を付ける", () => {
     expect(groupTitle("山田 太郎", 2)).toBe("山田 太郎 ほか 2 名");
     expect(groupTitle(null, 0)).toBe("名前未登録");
-    expect(recordLabel(["山田 太郎", "山田 花子"])).toBe("山田 太郎 ほか 1 名");
-    expect(recordLabel(["佐藤 和子"])).toBe("佐藤 和子");
-    expect(recordedMessage(["山田 太郎"])).toBe(
+    expect(checkInLabel(["山田 太郎", "山田 花子"])).toBe(
+      "山田 太郎 ほか 1 名",
+    );
+    expect(checkInLabel(["佐藤 和子"])).toBe("佐藤 和子");
+    expect(checkedInMessage(["山田 太郎"])).toBe(
       "山田 太郎さんの来場を記録しました",
     );
-    expect(recordedMessage(["山田 太郎", "山田 花子", "山田 陽太"])).toBe(
+    expect(checkedInMessage(["山田 太郎", "山田 花子", "山田 陽太"])).toBe(
       "山田 太郎さんほか 2 名の来場を記録しました",
     );
   });
@@ -122,9 +132,9 @@ describe("rosterBlockCode", () => {
   });
 });
 
-describe("buildGroup", () => {
+describe("selectGroup", () => {
   it("本人と同伴者を 1 行ずつにし、懇親会・残り人数・未払いを出す", () => {
-    const g = buildGroup(
+    const g = selectGroup(
       item({
         afterPartyAttendance: "attending",
         checkedIn: true,
@@ -149,7 +159,7 @@ describe("buildGroup", () => {
   });
 
   it("懇親会の無い会では懇親会を出さない", () => {
-    const g = buildGroup(item({ afterPartyAttendance: "attending" }), {
+    const g = selectGroup(item({ afterPartyAttendance: "attending" }), {
       ...fees,
       afterPartyEnabled: false,
     });
@@ -158,12 +168,12 @@ describe("buildGroup", () => {
 
   it("一部受領なら差額を due に、過受領は 0 にする", () => {
     expect(
-      buildGroup(
+      selectGroup(
         item({ paidAt: 1, paidAmount: 400, paidMethod: "stripe" }),
         fees,
       ).payment.due,
     ).toBe(600);
-    const over = buildGroup(
+    const over = selectGroup(
       item({ paidAt: 1, paidAmount: 5000, paidMethod: "stripe" }),
       fees,
     ).payment;
@@ -309,9 +319,9 @@ describe("画面の出し分け", () => {
         isDesktop: false,
       },
     );
-    expect(mobileView(searching)).toBe("search");
+    expect(selectMobileView(searching)).toBe("search");
     const group = open(searching, false);
-    expect(mobileView(group)).toBe("group");
+    expect(selectMobileView(group)).toBe("group");
     expect(group.left).toBe("camera");
     expect(isCameraActive(group, false)).toBe(false);
     const next = reduceUi(
@@ -322,49 +332,167 @@ describe("画面の出し分け", () => {
         isDesktop: false,
       },
     );
-    expect([mobileView(next), isCameraActive(next, false)]).toEqual([
+    expect([selectMobileView(next), isCameraActive(next, false)]).toEqual([
       "scan",
       true,
     ]);
   });
 
+  const pay = (
+    ui: ReceptionUi,
+    event: Parameters<typeof reducePay>[1],
+    invitationId = "i",
+  ) =>
+    reduceUi(
+      ui,
+      { type: "pay", invitationId, event },
+      { ...live, isDesktop: true },
+    );
+  const shownQr = (ui: ReceptionUi) =>
+    pay(pay(ui, { type: "create" }), { type: "created", url: "u" });
+
   it("PC: 招待を開いてもカメラは読み続け、決済 QR の間だけ止める", () => {
     const group = open(initialUi("ongoing"), true);
     expect(isCameraActive(group, true)).toBe(true);
-    const payqr = reduceUi(
-      group,
-      { type: "setPayQr", open: true },
-      {
-        ...live,
-        isDesktop: true,
-      },
-    );
-    expect([mobileView(payqr), isCameraActive(payqr, true)]).toEqual([
+    const payqr = shownQr(group);
+    expect([selectMobileView(payqr), isCameraActive(payqr, true)]).toEqual([
       "payqr",
       false,
     ]);
     // 次の招待を開くと決済 QR は閉じる
-    expect(open(payqr, true).payQr).toBe(false);
+    expect(open(payqr, true).group?.pay).toEqual({ mode: "idle" });
   });
 
-  it("招待を開いていなければ決済 QR は開かない", () => {
-    expect(
-      reduceUi(
-        initialUi("ongoing"),
-        { type: "setPayQr", open: true },
-        {
-          ...live,
-          isDesktop: true,
-        },
-      ).payQr,
-    ).toBe(false);
+  it("別の招待の決済 QR の出来事や、招待を閉じたあとに届いた出来事は捨てる", () => {
+    const group = open(initialUi("ongoing"), true);
+    expect(shownQr(pay(group, { type: "create" }, "other"))).toEqual(
+      shownQr(group),
+    );
+    const closed = reduceUi(
+      pay(group, { type: "create" }),
+      { type: "nextPerson" },
+      { ...live, isDesktop: true },
+    );
+    expect(pay(closed, { type: "created", url: "u" })).toBe(closed);
   });
 
   it("終了後: QR で記録からカメラを開き、次の人で一覧に戻る", () => {
     const ctx = { status: "finished" as const, isDesktop: false };
     const camera = reduceUi(initialUi("finished"), { type: "openCamera" }, ctx);
-    expect(mobileView(camera)).toBe("scan");
+    expect(selectMobileView(camera)).toBe("scan");
     const back = reduceUi(camera, { type: "nextPerson" }, ctx);
-    expect(mobileView(back)).toBe("followup");
+    expect(selectMobileView(back)).toBe("followup");
+  });
+});
+
+describe("reducePay", () => {
+  const shown = { mode: "shown", url: "u", exhausted: false } as const;
+
+  it("作成中だけ QR を出し、閉じたあとに届いた結果では出し直さない", () => {
+    const creating = reducePay({ mode: "idle" }, { type: "create" });
+    expect(reducePay(creating, { type: "created", url: "u" })).toEqual(shown);
+    expect(reducePay({ mode: "idle" }, { type: "created", url: "u" })).toEqual({
+      mode: "idle",
+    });
+    expect(reducePay(creating, { type: "failed", message: "x" })).toEqual({
+      mode: "error",
+      message: "x",
+    });
+  });
+
+  it("確認を打ち切ってから、もう一度確認で再開する", () => {
+    const exhausted = reducePay(shown, { type: "giveUp" });
+    expect(exhausted).toEqual({ ...shown, exhausted: true });
+    expect(reducePay(exhausted, { type: "recheck" })).toEqual(shown);
+    // 閉じたあとの打ち切りは無視する
+    expect(reducePay({ mode: "idle" }, { type: "giveUp" })).toEqual({
+      mode: "idle",
+    });
+  });
+});
+
+describe("selectReceptionMode / receptionRosterScope", () => {
+  it("開催中は受付、終了後は後追い、開催前は閉じる", () => {
+    expect(selectReceptionMode("ongoing")).toBe("live");
+    expect(selectReceptionMode("finished")).toBe("followup");
+    expect(selectReceptionMode("published")).toBe("closed");
+    expect(selectReceptionMode("draft")).toBe("closed");
+  });
+
+  it("開催中は出演者も全員分、終了後は出演者だけ自分の発行分に絞る", () => {
+    expect(receptionRosterScope("organizer", "ongoing")).toBe("all");
+    expect(receptionRosterScope("performer", "ongoing")).toBe("all");
+    expect(receptionRosterScope("organizer", "finished")).toBe("all");
+    expect(receptionRosterScope("performer", "finished")).toBe("own");
+  });
+});
+
+describe("checkInKey", () => {
+  it("グループ表示と後追いの一覧で同じ人は同じキーになる", () => {
+    const roster = [item({ companions: [companion("c1", "山田 花子")] })];
+    const fromGroup = selectGroup(roster[0], fees).persons.map((p) => p.key);
+    const fromFollowup = flattenAttendees(roster).map((a) => a.key);
+    expect(fromGroup).toEqual(fromFollowup);
+    expect(fromGroup).toEqual([
+      checkInKey("inv-1", { type: "guest" }),
+      checkInKey("inv-1", { type: "companion", id: "c1" }),
+    ]);
+    // 別の招待の本人とは重ならない
+    expect(checkInKey("inv-2", { type: "guest" })).not.toBe(fromGroup[0]);
+  });
+});
+
+describe("selectDeviceCheckIns", () => {
+  const guest: CheckInTarget = { type: "guest" };
+  const c1: CheckInTarget = { type: "companion", id: "c1" };
+  const checkIn: DeviceCheckIn = {
+    id: "r1",
+    invitationId: "inv-1",
+    at: 100,
+    persons: [
+      { target: guest, name: "山田 太郎" },
+      { target: c1, name: "山田 花子" },
+    ],
+  };
+  const arrived = applyCheckIn(
+    [item({ companions: [companion("c1", "山田 花子")] })],
+    "inv-1",
+    [guest, c1],
+    true,
+    100,
+  );
+
+  it("一覧のとおり来場済みなら記録をそのまま出す", () => {
+    expect(selectDeviceCheckIns([checkIn], arrived)).toEqual([checkIn]);
+  });
+
+  it("グループ表示や後追いで取り消した人は記録から外し、全員取り消したら記録ごと消す", () => {
+    const one = applyCheckIn(arrived, "inv-1", [c1], false, null);
+    expect(
+      selectDeviceCheckIns([checkIn], one)[0].persons.map((p) => p.name),
+    ).toEqual(["山田 太郎"]);
+    const none = applyCheckIn(one, "inv-1", [guest], false, null);
+    expect(selectDeviceCheckIns([checkIn], none)).toEqual([]);
+  });
+
+  it("取り消したあと記録し直した人は、古い記録に含めない（新しい来場を消させない）", () => {
+    const redone = applyCheckIn(
+      applyCheckIn(arrived, "inv-1", [guest], false, null),
+      "inv-1",
+      [guest],
+      true,
+      200,
+    );
+    expect(
+      selectDeviceCheckIns([checkIn], redone)[0].persons.map((p) => p.name),
+    ).toEqual(["山田 花子"]);
+  });
+});
+
+describe("alreadyCheckedInMessage", () => {
+  it("記録済みの時刻を日本時間で添える", () => {
+    expect(
+      alreadyCheckedInMessage("山田 太郎", Date.UTC(2026, 11, 14, 9, 42)),
+    ).toBe("山田 太郎さんはすでに来場済みです（18:42）");
   });
 });

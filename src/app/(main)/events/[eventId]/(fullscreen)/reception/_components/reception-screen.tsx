@@ -3,17 +3,15 @@
 import { useRouter } from "next/navigation";
 import {
   useCallback,
-  useEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
   useTransition,
 } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { EventStatus } from "@/db/schema";
+import { eventPath } from "@/lib/event-routes";
 import { canReceivePayment } from "@/lib/event-status";
 import { formatEpochTime } from "@/lib/format";
 import type { FeeSettings } from "@/lib/payment";
@@ -22,37 +20,33 @@ import type {
   ReceptionRosterItem,
 } from "@/lib/queries/invitations";
 import {
-  type Attendee,
-  applyCheckIn,
-  buildGroup,
+  applyPayEvent,
+  bulkCheckInKey,
   type CameraErrorKind,
-  type CheckInTarget,
+  type CheckInPerson,
   cameraErrorCopy,
-  type DeviceRecord,
-  extractInvitationToken,
   filterAttendees,
   flattenAttendees,
   type GroupNotice,
-  type GroupPerson,
   initialUi,
   isCameraActive,
-  mobileView,
-  passScanGate,
-  type ReceptionErrorCode,
+  isPayQrShown,
+  networkErrorCopy,
+  type PayEvent,
+  type PayQrState,
+  type ReceptionMode,
   type ReceptionUi,
   receptionErrorCopy,
-  receptionMode,
-  recordedMessage,
-  recordLabel,
   reduceUi,
-  type ScanGate,
   type SearchHit,
   searchRoster,
+  selectGroup,
+  selectMobileView,
+  selectReceptionMode,
   type UiAction,
-  upsertRosterItem,
 } from "@/lib/reception";
 import { cn } from "@/lib/utils";
-import type { LookupInvitation, LookupPayment } from "../_actions";
+import type { LookupPayment } from "../_actions";
 import { FollowupList } from "./followup-list";
 import { GroupTicket } from "./group-ticket";
 import { NameSearch } from "./name-search";
@@ -63,9 +57,9 @@ import {
   ArrivalCount,
   BottomActions,
   CameraArea,
-  DeviceRecords,
+  DeviceCheckIns,
   eyebrow,
-  LastRecord,
+  LastCheckIn,
   linkClass,
   MobileTop,
   ScanAlert,
@@ -73,20 +67,14 @@ import {
   TopButton,
   TopLink,
 } from "./reception-parts";
-import { type PayQrState, usePaymentFlow } from "./use-payment-flow";
-import { vibrate } from "./vibrate";
+import { type ReceptionPreset, useReceptionPreset } from "./reception-preset";
+import { usePaymentFlow } from "./use-payment-flow";
+import { type ScanError, useReceptionCommands } from "./use-reception-commands";
 
 export type ReceptionEvent = FeeSettings & {
   id: string;
   name: string;
   status: EventStatus;
-};
-
-/** カメラの上に重ねる照会エラー */
-export type ScanError = {
-  code: ReceptionErrorCode;
-  guestName?: string | null;
-  inviterDisplayName?: string;
 };
 
 type CameraRenderer = (props: {
@@ -104,65 +92,73 @@ export type ReceptionScreenProps = {
   actions: ReceptionActions;
   /** カメラの映像。本番は QrScanner、Storybook では渡さない（暗い面だけ出す） */
   renderCamera?: CameraRenderer;
-  /** 以下は Storybook・動作確認で状態を作るための初期値 */
-  initial?: {
-    ui?: ReceptionUi;
-    records?: DeviceRecord[];
-    payQr?: PayQrState;
-    scanError?: ScanError | null;
-    cameraError?: CameraErrorKind | null;
-    query?: string;
-  };
 };
 
 /**
  * 受付（M9）の全画面。タブを隠し、モバイルは 1 画面ずつ、PC は左（カメラ・検索・後追い）と
  * 右（この端末の記録・グループ・決済 QR）の 2 カラムで出す。
- * 一覧（roster）を画面の正にし、記録・取り消し・受領の結果をそこへ反映する。
- * サーバーから新しい props が届いたら（最新にする・action の再検証）一覧を置き換える。
+ * 開催前はページ側で ReceptionClosed を出し、一覧も取らない（ここでも念のため閉じる）。
  */
 export function ReceptionScreen(props: ReceptionScreenProps) {
-  const { event } = props;
-  if (receptionMode(event.status) === "closed") {
-    return <ClosedView eventId={event.id} />;
+  const mode = selectReceptionMode(props.event.status);
+  if (mode === "closed") return <ReceptionClosed eventId={props.event.id} />;
+  return <OpenReception {...props} mode={mode} />;
+}
+
+/** プリセットから画面の初期状態を作る。開く招待が一覧に無ければ投げる（見本の作り間違い） */
+function presetUi(
+  preset: ReceptionPreset | null,
+  status: EventStatus,
+  roster: ReceptionRosterItem[],
+): ReceptionUi {
+  const base = initialUi(status);
+  if (!preset) return base;
+  const group = preset.group;
+  if (group && !roster.some((r) => r.id === group.invitationId)) {
+    throw new Error(
+      `ReceptionPreset: 招待 ${group.invitationId} が一覧にありません`,
+    );
   }
-  return <OpenReception {...props} />;
+  return {
+    left: preset.left ?? base.left,
+    group: group
+      ? {
+          invitationId: group.invitationId,
+          notice: group.notice ?? null,
+          pay: group.pay ?? { mode: "idle" },
+        }
+      : null,
+  };
 }
 
 function OpenReception({
   event,
+  mode,
   summary: serverSummary,
   roster: serverRoster,
   stripeEnabled,
   fetchedAt,
   actions,
   renderCamera,
-  initial,
-}: ReceptionScreenProps) {
+}: ReceptionScreenProps & { mode: Exclude<ReceptionMode, "closed"> }) {
   const router = useRouter();
   const isDesktop = useIsDesktop();
+  const preset = useReceptionPreset();
   const fees: FeeSettings = event;
-  const home = `/events/${event.id}`;
-  const mode = receptionMode(event.status);
+  const home = eventPath(event.id);
 
-  // サーバーの props が変わったら置き換える（最新にする・再検証のあと）
-  const [roster, setRoster] = useState(serverRoster);
-  const [summary, setSummary] = useState(serverSummary);
-  const [prevServer, setPrevServer] = useState({
+  const commands = useReceptionCommands({
+    actions,
     serverRoster,
     serverSummary,
+    clock: preset?.clock,
+    initialCheckIns: preset?.checkIns,
+    initialScanError: preset?.scanError,
   });
-  if (
-    prevServer.serverRoster !== serverRoster ||
-    prevServer.serverSummary !== serverSummary
-  ) {
-    setPrevServer({ serverRoster, serverSummary });
-    setRoster(serverRoster);
-    setSummary(serverSummary);
-  }
+  const { roster, summary, checkIns, pendingKeys, scanError } = commands;
 
-  const [ui, setUi] = useState<ReceptionUi>(
-    initial?.ui ?? initialUi(event.status),
+  const [ui, setUi] = useState<ReceptionUi>(() =>
+    presetUi(preset, event.status, serverRoster),
   );
   const dispatch = useCallback(
     (action: UiAction) =>
@@ -172,244 +168,41 @@ function OpenReception({
     [event.status, isDesktop],
   );
 
-  const setPayQr = useCallback(
-    (open: boolean) => dispatch({ type: "setPayQr", open }),
-    [dispatch],
-  );
-
-  /** 受領・入金確認の結果を一覧へ返す（ポーリングの effect が依存するので安定させる） */
-  const updatePayment = useCallback(
-    (invitationId: string, payment: LookupPayment) =>
-      setRoster((prev) =>
-        prev.map((r) =>
-          r.id === invitationId
-            ? {
-                ...r,
-                paymentMethod: payment.paymentMethod,
-                paidAt: payment.paidAt,
-                paidMethod: payment.paidMethod,
-                paidAmount: payment.paidAmount,
-              }
-            : r,
-        ),
-      ),
+  // 決済 QR の出来事。ポーリングの effect が依存するので、画面の幅に左右されず安定させる
+  const dispatchPay = useCallback(
+    (invitationId: string, payEvent: PayEvent) =>
+      setUi((prev) => applyPayEvent(prev, invitationId, payEvent)),
     [],
   );
 
-  const [records, setRecords] = useState<DeviceRecord[]>(
-    initial?.records ?? [],
-  );
-  const [pendingKeys, setPendingKeys] = useState<ReadonlySet<string>>(
-    new Set(),
-  );
-  const [query, setQuery] = useState(initial?.query ?? "");
+  const [query, setQuery] = useState(preset?.query ?? "");
   const [blocked, setBlocked] = useState<SearchHit | null>(null);
-  const [scanError, setScanError] = useState<ScanError | null>(
-    initial?.scanError ?? null,
-  );
   const [cameraError, setCameraError] = useState<CameraErrorKind | null>(
-    initial?.cameraError ?? null,
+    preset?.cameraError ?? null,
   );
   const [cameraKey, setCameraKey] = useState(0);
-  const [looking, setLooking] = useState(false);
-  const gateRef = useRef<ScanGate>(null);
   const [isRefreshing, startRefresh] = useTransition();
 
   const arrived = summary.checkedInGuests + summary.checkedInCompanions;
   const expected = summary.totalAccepted + summary.totalCompanions;
-  const view = mobileView(ui);
+  const payQrShown = isPayQrShown(ui);
+  const view = selectMobileView(ui);
   const cameraOn = isCameraActive(ui, isDesktop) && cameraError === null;
 
-  const withPending = async (key: string, run: () => Promise<void>) => {
-    setPendingKeys((prev) => new Set(prev).add(key));
-    try {
-      await run();
-    } finally {
-      setPendingKeys((prev) => {
-        const next = new Set(prev);
-        next.delete(key);
-        return next;
-      });
-    }
-  };
-
-  const showActionError = (code: ReceptionErrorCode) => {
-    const copy = receptionErrorCopy[code];
-    toast.error(copy.title, { description: copy.hint });
-  };
-
-  // ---------- 取り消し ----------
-  const undoTargets = async (
-    invitationId: string,
-    targets: CheckInTarget[],
-    recordId?: string,
-  ) => {
-    try {
-      for (const t of targets) {
-        const result = await actions.undo(
-          invitationId,
-          t.type,
-          t.type === "companion" ? t.id : undefined,
-        );
-        if ("error" in result) {
-          showActionError(result.code);
-          return;
-        }
-        setSummary(result.summary);
-        setRoster((prev) => applyCheckIn(prev, invitationId, [t], false, null));
-      }
-      if (recordId) {
-        setRecords((prev) => prev.filter((r) => r.id !== recordId));
-      }
-      toast("来場の記録を取り消しました", { position: "top-center" });
-    } catch {
-      toast.error("取り消せませんでした", {
-        description: "通信を確かめて、もう一度押してください。",
-      });
-    }
-  };
-
-  const undoRecord = (record: DeviceRecord) =>
-    withPending(`undo:${record.id}`, () =>
-      undoTargets(record.invitationId, record.targets, record.id),
-    );
-
-  // ---------- 記録 ----------
-  const afterRecorded = (
-    invitationId: string,
-    recorded: { target: CheckInTarget; name: string }[],
-    at: number,
-  ) => {
-    if (recorded.length === 0) return;
-    const targets = recorded.map((r) => r.target);
-    setRoster((prev) => applyCheckIn(prev, invitationId, targets, true, at));
-    const record: DeviceRecord = {
-      id: `${invitationId}:${at}:${Math.random().toString(36).slice(2, 8)}`,
-      invitationId,
-      label: recordLabel(recorded.map((r) => r.name)),
-      at,
-      targets,
-    };
-    setRecords((prev) => [record, ...prev].slice(0, 20));
-    vibrate(10);
-    toast.success(recordedMessage(recorded.map((r) => r.name)), {
-      position: "top-center",
-      duration: 6000,
-      action: { label: "取り消す", onClick: () => void undoRecord(record) },
-    });
-  };
-
-  const recordOne = (
-    invitationId: string,
-    key: string,
-    target: CheckInTarget,
-    name: string,
-  ) =>
-    withPending(key, async () => {
-      try {
-        const result = await actions.checkIn(
-          invitationId,
-          target.type,
-          target.type === "companion" ? target.id : undefined,
-        );
-        if ("error" in result) {
-          showActionError(result.code);
-          return;
-        }
-        setSummary(result.summary);
-        afterRecorded(invitationId, [{ target, name }], result.checkedInAt);
-      } catch {
-        toast.error("記録できませんでした", {
-          description: "通信を確かめて、もう一度押してください。",
-        });
-      }
-    });
-
-  const recordBulk = (item: ReceptionRosterItem) =>
-    withPending("bulk", async () => {
-      try {
-        const result = await actions.bulkCheckIn(item.id);
-        if ("error" in result) {
-          showActionError(result.code);
-          return;
-        }
-        setSummary(result.summary);
-        const recorded: { target: CheckInTarget; name: string }[] = [];
-        if (result.guest.updated) {
-          recorded.push({
-            target: { type: "guest" },
-            name: item.guestName ?? "名前未登録",
-          });
-        }
-        for (const c of result.companions) {
-          if (!c.updated) continue;
-          recorded.push({
-            target: { type: "companion", id: c.id },
-            name: item.companions.find((x) => x.id === c.id)?.name ?? "",
-          });
-        }
-        afterRecorded(item.id, recorded, result.checkedInAt);
-      } catch {
-        toast.error("記録できませんでした", {
-          description: "通信を確かめて、もう一度押してください。",
-        });
-      }
-    });
-
-  // ---------- QR の読み取り（止めずに読み続ける） ----------
   const handleScan = async (text: string) => {
-    const pass = passScanGate(gateRef.current, text, Date.now());
-    gateRef.current = pass.gate;
-    if (pass.ignore) return;
-    const token = extractInvitationToken(text);
-    if (!token) {
-      setScanError({ code: "invalid_qr" });
-      return;
-    }
-    setLooking(true);
-    try {
-      const result = await actions.lookup(token);
-      if ("error" in result) {
-        setScanError({
-          code: result.code,
-          guestName: result.guestName,
-          inviterDisplayName: result.inviterDisplayName,
-        });
-        return;
-      }
-      setScanError(null);
-      vibrate(10);
-      setRoster((prev) =>
-        upsertRosterItem(prev, rosterItemFromLookup(result.invitation)),
-      );
-      dispatch({
-        type: "openGroup",
-        invitationId: result.invitation.id,
-        notice:
-          result.code === "already_checked_in"
-            ? {
-                kind: "already",
-                name: result.invitation.guestName ?? "",
-                at: result.checkedInAt,
-              }
-            : null,
-      });
-    } catch {
-      setScanError({ code: "not_found" });
-    } finally {
-      setLooking(false);
-    }
+    const opened = await commands.lookupScanned(text);
+    if (opened) dispatch({ type: "openGroup", ...opened });
   };
 
   const restartCamera = () => {
     setCameraError(null);
-    setScanError(null);
+    commands.clearScanError();
     setCameraKey((k) => k + 1);
   };
 
   const openGroup = (invitationId: string) => {
     setBlocked(null);
-    setScanError(null);
+    commands.clearScanError();
     dispatch({ type: "openGroup", invitationId, notice: null });
   };
 
@@ -448,12 +241,8 @@ function OpenReception({
       {cameraErrorCopy[cameraError].hint}
     </ScanAlert>
   ) : scanError ? (
-    <ScanAlert title={receptionErrorCopy[scanError.code].title}>
-      {scanError.guestName !== undefined &&
-        `${scanError.guestName ?? "名前未登録"}さん ・ 招待: ${scanError.inviterDisplayName}。`}
-      {receptionErrorCopy[scanError.code].hint}
-    </ScanAlert>
-  ) : looking ? (
+    <ScanErrorAlert error={scanError} />
+  ) : commands.looking ? (
     <ScanBusy />
   ) : null;
 
@@ -487,12 +276,8 @@ function OpenReception({
           notCheckedInCount={attendees.filter((a) => !a.checkedIn).length}
           pendingKeys={pendingKeys}
           onQueryChange={setQuery}
-          onRecord={(p: Attendee) =>
-            recordOne(p.invitationId, p.key, p.target, p.name)
-          }
-          onUndo={(p: Attendee) =>
-            withPending(p.key, () => undoTargets(p.invitationId, [p.target]))
-          }
+          onCheckIn={(p) => commands.checkIn(p.invitationId, p)}
+          onUndo={(p) => commands.undoCheckIn(p.invitationId, p)}
           onScan={() => dispatch({ type: "openCamera" })}
         />
         <BottomActions>
@@ -521,11 +306,7 @@ function OpenReception({
           right={count}
         />
         <CameraArea
-          className={cn(
-            "flex-1 md:flex-none",
-            ui.group ? "md:h-[320px]" : "md:h-[440px]",
-          )}
-          dimmed={isDesktop && ui.payQr}
+          dimmed={isDesktop && payQrShown}
           compact={ui.group !== null}
           video={
             cameraOn && renderCamera ? (
@@ -537,17 +318,17 @@ function OpenReception({
               </div>
             ) : undefined
           }
-          overlay={isDesktop && ui.payQr ? undefined : cameraOverlay}
+          overlay={isDesktop && payQrShown ? undefined : cameraOverlay}
           caption={
-            isDesktop && ui.payQr
+            isDesktop && payQrShown
               ? "決済 QR を出している間は読み取りを止めています"
               : ui.group
                 ? undefined
                 : "招待状の QR を枠に入れてください"
           }
         />
-        <LastRecord
-          record={records[0] ?? null}
+        <LastCheckIn
+          checkIn={checkIns[0] ?? null}
           onOpen={(id) => openGroup(id)}
         />
         <div className="hidden items-center gap-2.5 md:flex">
@@ -601,7 +382,7 @@ function OpenReception({
       <DesktopHeader
         home={home}
         name={event.name}
-        followup={mode === "followup"}
+        mode={mode}
         arrived={arrived}
         expected={expected}
         fetchedAt={fetchedAt}
@@ -629,7 +410,7 @@ function OpenReception({
             aria-label={ui.group ? "招待" : "この端末の記録"}
             className={cn(
               "flex flex-col md:rounded-tl-xl",
-              ui.group && !ui.payQr ? "md:bg-paper" : "md:bg-ticket",
+              ui.group && !payQrShown ? "md:bg-paper" : "md:bg-ticket",
               leftVisibleOnMobile ? "max-md:hidden" : "max-md:flex-1",
             )}
           >
@@ -638,36 +419,30 @@ function OpenReception({
                 key={selectedItem.id}
                 item={selectedItem}
                 notice={ui.group.notice}
+                pay={ui.group.pay}
+                dispatchPay={dispatchPay}
                 fees={fees}
                 canReceive={canReceivePayment(event.status)}
                 stripeEnabled={stripeEnabled}
                 actions={actions}
                 pendingKeys={pendingKeys}
                 count={count}
-                initialPayQr={initial?.payQr}
-                onPayQrChange={setPayQr}
-                onPaid={updatePayment}
-                onRecord={(p) =>
-                  recordOne(selectedItem.id, p.key, p.target, p.name)
-                }
-                onUndo={(p) =>
-                  withPending(p.key, () =>
-                    undoTargets(selectedItem.id, [p.target]),
-                  )
-                }
-                onBulk={() => recordBulk(selectedItem)}
+                onPaid={commands.updatePayment}
+                onCheckIn={(p) => commands.checkIn(selectedItem.id, p)}
+                onUndo={(p) => commands.undoCheckIn(selectedItem.id, p)}
+                onCheckInAll={() => commands.checkInAll(selectedItem)}
                 onNext={() => {
-                  setScanError(null);
+                  commands.clearScanError();
                   dispatch({ type: "nextPerson" });
                 }}
                 onSearch={() => dispatch({ type: "openSearch" })}
               />
             ) : (
               <div className="max-md:hidden">
-                <DeviceRecords
-                  records={records}
-                  undoing={[...pendingKeys].some((k) => k.startsWith("undo:"))}
-                  onUndo={(r) => void undoRecord(r)}
+                <DeviceCheckIns
+                  checkIns={checkIns}
+                  undoing={commands.undoingDeviceCheckIn}
+                  onUndo={(c) => void commands.undoDeviceCheckIn(c)}
                 />
               </div>
             )}
@@ -678,6 +453,22 @@ function OpenReception({
   );
 }
 
+/** 照会のエラー（カメラの上）。誰の招待か分かるときは名前と招待者も出す */
+function ScanErrorAlert({ error }: { error: ScanError }) {
+  if (error.code === "network") {
+    const copy = networkErrorCopy.lookup;
+    return <ScanAlert title={copy.title}>{copy.hint}</ScanAlert>;
+  }
+  const copy = receptionErrorCopy[error.code];
+  return (
+    <ScanAlert title={copy.title}>
+      {error.who &&
+        `${error.who.guestName ?? "名前未登録"}さん ・ 招待: ${error.who.inviterDisplayName}。`}
+      {copy.hint}
+    </ScanAlert>
+  );
+}
+
 // ============================================================
 // グループ表示と決済 QR（右パネル / モバイルの 1 画面）
 // ============================================================
@@ -685,68 +476,69 @@ function OpenReception({
 function GroupPanel({
   item,
   notice,
+  pay,
+  dispatchPay,
   fees,
   canReceive,
   stripeEnabled,
   actions,
   pendingKeys,
   count,
-  initialPayQr,
-  onPayQrChange,
   onPaid,
-  onRecord,
+  onCheckIn,
   onUndo,
-  onBulk,
+  onCheckInAll,
   onNext,
   onSearch,
 }: {
   item: ReceptionRosterItem;
   notice: GroupNotice | null;
+  /** この招待の決済 QR（持ち主は画面の状態） */
+  pay: PayQrState;
+  dispatchPay: (invitationId: string, event: PayEvent) => void;
   fees: FeeSettings;
   canReceive: boolean;
   stripeEnabled: boolean;
   actions: ReceptionActions;
   pendingKeys: ReadonlySet<string>;
   count: React.ReactNode;
-  initialPayQr?: PayQrState;
-  onPayQrChange: (open: boolean) => void;
   onPaid: (invitationId: string, payment: LookupPayment) => void;
-  onRecord: (person: GroupPerson) => void;
-  onUndo: (person: GroupPerson) => void;
-  onBulk: () => void;
+  onCheckIn: (person: CheckInPerson) => void;
+  onUndo: (person: CheckInPerson) => void;
+  onCheckInAll: () => void;
   onNext: () => void;
   onSearch: () => void;
 }) {
-  const group = buildGroup(item, fees);
+  const group = selectGroup(item, fees);
   const handlePaid = useCallback(
     (payment: LookupPayment) => onPaid(item.id, payment),
     [onPaid, item.id],
   );
+  const onPayEvent = useCallback(
+    (event: PayEvent) => dispatchPay(item.id, event),
+    [dispatchPay, item.id],
+  );
   const flow = usePaymentFlow({
     invitationId: item.id,
+    pay,
+    onPayEvent,
     actions,
     onPaid: handlePaid,
-    initial: initialPayQr,
   });
+  const bulkPending = pendingKeys.has(bulkCheckInKey(item.id));
 
-  // 決済 QR を出している間を画面に伝える（PC はカメラを止める）
-  const payQrOpen = flow.qr.mode === "shown";
-  useEffect(() => {
-    onPayQrChange(payQrOpen);
-  }, [payQrOpen, onPayQrChange]);
-
-  if (flow.qr.mode === "shown") {
+  if (pay.mode === "shown") {
     return (
       <PayQrPanel
         title={group.title}
         amount={group.payment.due}
-        url={flow.qr.url}
-        exhausted={flow.qr.exhausted}
+        url={pay.url}
+        exhausted={pay.exhausted}
         pending={flow.isPending}
         partial={group.payment.paid}
         onBack={flow.close}
         onRecheck={flow.recheck}
-        onRecordElectronic={flow.recordElectronic}
+        onReceiveElectronic={flow.receiveElectronic}
       />
     );
   }
@@ -768,18 +560,18 @@ function GroupPanel({
           group={group}
           notice={notice}
           pendingKeys={pendingKeys}
-          onRecord={onRecord}
+          onCheckIn={onCheckIn}
           onUndo={onUndo}
         />
         {group.remaining >= 2 && (
           <Button
             size="lg"
             className="w-full"
-            disabled={pendingKeys.has("bulk")}
-            aria-busy={pendingKeys.has("bulk")}
-            onClick={onBulk}
+            disabled={bulkPending}
+            aria-busy={bulkPending}
+            onClick={onCheckInAll}
           >
-            {pendingKeys.has("bulk")
+            {bulkPending
               ? "記録しています…"
               : `残り ${group.remaining} 名の来場を記録`}
           </Button>
@@ -788,10 +580,10 @@ function GroupPanel({
           payment={group.payment}
           canReceive={canReceive}
           stripeEnabled={stripeEnabled}
-          qr={flow.qr}
+          qr={pay}
           pending={flow.isPending}
           onShowQr={flow.showQr}
-          onRecordElectronic={flow.recordElectronic}
+          onReceiveElectronic={flow.receiveElectronic}
         />
       </div>
       <div className="mt-auto">
@@ -820,7 +612,7 @@ function GroupPanel({
 function DesktopHeader({
   home,
   name,
-  followup,
+  mode,
   arrived,
   expected,
   fetchedAt,
@@ -829,13 +621,14 @@ function DesktopHeader({
 }: {
   home: string;
   name: string;
-  followup: boolean;
+  mode: Exclude<ReceptionMode, "closed">;
   arrived: number;
   expected: number;
   fetchedAt: number;
   refreshing: boolean;
   onRefresh: () => void;
 }) {
+  const followup = mode === "followup";
   return (
     <header className="hidden items-center gap-4 px-6 py-3.5 md:flex">
       <TopLink href={home}>{followup ? "戻る" : "受付を終える"}</TopLink>
@@ -873,16 +666,16 @@ function DesktopHeader({
 // 開催前（URL で直接来たとき。ナビでは押せない）
 // ============================================================
 
-function ClosedView({ eventId }: { eventId: string }) {
+export function ReceptionClosed({ eventId }: { eventId: string }) {
   const copy = receptionErrorCopy.not_started;
   return (
     <div className="flex min-h-dvh flex-col bg-paper text-ink">
       <MobileTop
-        left={<TopLink href={`/events/${eventId}`}>戻る</TopLink>}
+        left={<TopLink href={eventPath(eventId)}>戻る</TopLink>}
         title="受付"
       />
       <header className="hidden items-center gap-4 px-6 py-3.5 md:flex">
-        <TopLink href={`/events/${eventId}`}>戻る</TopLink>
+        <TopLink href={eventPath(eventId)}>戻る</TopLink>
         <span className={cn(eyebrow, "text-[20px]")}>Reception</span>
       </header>
       <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3 px-[18px] py-6">
@@ -895,25 +688,6 @@ function ClosedView({ eventId }: { eventId: string }) {
 // ============================================================
 // 補助
 // ============================================================
-
-/** 照会の結果を一覧の形にそろえる（QR 経由と名前検索経由で同じ画面にする） */
-function rosterItemFromLookup(inv: LookupInvitation): ReceptionRosterItem {
-  return {
-    id: inv.id,
-    guestName: inv.guestName,
-    inviterDisplayName: inv.inviterDisplayName,
-    status: "accepted",
-    invalidated: false,
-    checkedIn: inv.checkedIn,
-    checkedInAt: inv.checkedInAt,
-    afterPartyAttendance: inv.afterPartyAttendance,
-    paymentMethod: inv.payment.paymentMethod,
-    paidAt: inv.payment.paidAt,
-    paidMethod: inv.payment.paidMethod,
-    paidAmount: inv.payment.paidAmount,
-    companions: inv.companions,
-  };
-}
 
 const DESKTOP_QUERY = "(min-width: 768px)";
 

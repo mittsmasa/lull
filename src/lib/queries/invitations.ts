@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, eq, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   type AfterPartyAttendance,
@@ -353,14 +353,37 @@ export type ReceptionRosterItem = CheckInListItem & {
 };
 
 /**
+ * 受付の一覧を見る人。scope は lib/reception の receptionRosterScope で役割から決める。
+ * own は出席以外の招待を、memberId が発行したものに絞る
+ */
+export type ReceptionRosterViewer =
+  | { scope: "all" }
+  | { scope: "own"; memberId: string };
+
+/**
  * 受付の一覧。getCheckInList と違い、出席以外の招待も status 付きで返す（K7: 欠席・未回答も
- * 薄く出し、押すと理由を見せる）。来場の記録は出席の招待にしかできない
+ * 薄く出し、押すと理由を見せる）。来場の記録は出席の招待にしかできない。
+ * 出席の招待（無効化されていない）は誰の発行でも返し、それ以外は viewer の範囲だけ返す。
+ * own の「発行者が自分」は canViewInvitation と同じ規則。ほかの人の欠席・未回答を DB から
+ * 取り出さないよう、関数を呼ばず SQL の条件（memberId の一致）で書く
  */
 export async function getReceptionRoster(
   eventId: string,
+  viewer: ReceptionRosterViewer,
 ): Promise<ReceptionRosterItem[]> {
   const rows = await db.query.invitations.findMany({
-    where: eq(invitations.eventId, eventId),
+    where: and(
+      eq(invitations.eventId, eventId),
+      viewer.scope === "all"
+        ? undefined
+        : or(
+            and(
+              eq(invitations.status, "accepted"),
+              isNull(invitations.invalidatedAt),
+            ),
+            eq(invitations.memberId, viewer.memberId),
+          ),
+    ),
     columns: {
       id: true,
       guestName: true,

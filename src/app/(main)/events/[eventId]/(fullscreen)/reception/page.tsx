@@ -1,15 +1,18 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { canCheckIn } from "@/lib/event-status";
 import { getEventMembership } from "@/lib/queries/events";
 import {
   getCheckInSummary,
   getEventForInvitationManagement,
   getReceptionRoster,
 } from "@/lib/queries/invitations";
+import { receptionRosterScope } from "@/lib/reception";
 import { requireSessionForRender } from "@/lib/session";
 import { isStripeEnabled } from "@/lib/stripe";
 import { ReceptionClient } from "./_components/reception-client";
+import { ReceptionClosed } from "./_components/reception-screen";
 
 /**
  * 受付（M9）。タブとサイドバーを隠す全画面（(app) の layout の外）。
@@ -37,9 +40,17 @@ async function ReceptionContent({
   const event = await getEventForInvitationManagement(eventId);
   if (!event) notFound();
 
+  // 開催前は一覧を取らない（ゲストの名前や受領の状態を画面に送らない）
+  if (!canCheckIn(event.status)) return <ReceptionClosed eventId={event.id} />;
+
+  // 出席以外の招待をどこまで載せるかは役割と段階で決める（receptionRosterScope）
+  const scope = receptionRosterScope(membership.role, event.status);
   const [summary, roster] = await Promise.all([
     getCheckInSummary(eventId),
-    getReceptionRoster(eventId),
+    getReceptionRoster(
+      eventId,
+      scope === "all" ? { scope } : { scope, memberId: membership.id },
+    ),
   ]);
 
   // 一覧を取った時刻は「18:51 時点」として出す。要求ごとの時刻なので prerender から外す
