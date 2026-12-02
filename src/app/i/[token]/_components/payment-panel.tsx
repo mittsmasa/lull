@@ -8,10 +8,10 @@ import {
   createCheckoutSession,
 } from "@/app/i/[token]/_actions";
 import type { GuestPaymentState } from "@/lib/invitation-view";
-import { PaymentPanelView, type PaymentPhase } from "./payment-panel-view";
+import { PaymentPanelView } from "./payment-panel-view";
+import { POLL_MAX_COUNT, selectPaymentPhase } from "./payment-phase";
 
 const POLL_INTERVAL_MS = 3000;
-const POLL_MAX_COUNT = 20; // 約 1 分で打ち切り
 
 /**
  * お支払い欄の操作（決済画面を開く・戻った直後の確認）を持つ。
@@ -71,11 +71,13 @@ export function PaymentPanel({
     };
   }, [returned, settled, sessionId, token, router]);
 
-  let phase: PaymentPhase = "idle";
-  if (returned) {
-    if (settled) phase = "completed";
-    else phase = pollCount < POLL_MAX_COUNT ? "confirming" : "unconfirmed";
-  }
+  const phase = selectPaymentPhase({
+    state,
+    paymentQuery,
+    pollCount,
+    starting,
+    error,
+  });
 
   const handlePay = () => {
     setError(null);
@@ -100,9 +102,6 @@ export function PaymentPanel({
       state={state}
       phase={phase}
       tone={tone}
-      cancelled={paymentQuery === "cancelled"}
-      error={error}
-      starting={starting}
       onPay={handlePay}
       // 同じ URL（?payment=success&session_id=…）で開き直し、確認をやり直す
       onReload={() => window.location.reload()}

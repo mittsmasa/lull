@@ -12,34 +12,10 @@ import {
 import { useIsIos } from "@/hooks/use-is-ios";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { usePwaInstall } from "@/hooks/use-pwa-install";
+import { localStorageKeys, sessionStorageKeys } from "@/lib/hooks/storage-keys";
+import { useLocalStorage } from "@/lib/hooks/use-local-storage";
+import { useSessionStorage } from "@/lib/hooks/use-session-storage";
 import { InviteTab, inviteLinkClass } from "./invite-parts";
-
-/** 初回の回答直後かどうか（回答シートを閉じて招待状に戻ったあとに読む） */
-const JUST_ANSWERED_KEY = "lull-just-answered";
-/** 断ったら二度と自動では出さない（旧バナーと同じキー） */
-const DISMISS_KEY = "lull-pwa-dismissed-guest";
-
-function safeGet(storage: () => Storage, key: string): string | null {
-  try {
-    return storage().getItem(key);
-  } catch {
-    return null;
-  }
-}
-
-function safeSet(storage: () => Storage, key: string, value: string | null) {
-  try {
-    if (value === null) storage().removeItem(key);
-    else storage().setItem(key, value);
-  } catch {
-    // プライベートブラウズ等で保存できなくても、案内が出ないだけで済む
-  }
-}
-
-/** 初回の回答を送った直後であることを、次に描く招待状へ伝える */
-export function markJustAnswered(token: string) {
-  safeSet(() => sessionStorage, JUST_ANSWERED_KEY, token);
-}
 
 /** ホーム画面に追加できる端末か（PC では出さない） */
 function useCanSuggestInstall() {
@@ -72,7 +48,7 @@ function InstallSheetContent({
       </SheetTitle>
       <SheetDescription>当日、入場パスをすぐに開けます。</SheetDescription>
       {hasNativeInstall ? (
-        <Button size="invite" className="w-full" onClick={onInstall}>
+        <Button size="tall" className="w-full" onClick={onInstall}>
           ホーム画面に追加
         </Button>
       ) : isIos ? (
@@ -92,7 +68,7 @@ function InstallSheetContent({
         </p>
       )}
       <Button
-        size="invite"
+        size="tall"
         variant="outline"
         className="w-full"
         onClick={onLater}
@@ -112,17 +88,24 @@ export function InstallSheet({ token }: { token: string }) {
   const { canSuggest, hasNativeInstall, promptInstall } =
     useCanSuggestInstall();
   const [open, setOpen] = useState(false);
+  const [justAnswered, , clearJustAnswered] = useSessionStorage(
+    sessionStorageKeys.inviteJustAnswered(token),
+    "",
+  );
+  const [dismissed, setDismissed] = useLocalStorage(
+    localStorageKeys.guestInstallDismissed(),
+    "",
+  );
 
   useEffect(() => {
-    if (safeGet(() => sessionStorage, JUST_ANSWERED_KEY) !== token) return;
-    if (!canSuggest) return;
-    safeSet(() => sessionStorage, JUST_ANSWERED_KEY, null);
-    if (safeGet(() => localStorage, DISMISS_KEY) === "1") return;
+    if (justAnswered !== "1" || !canSuggest) return;
+    clearJustAnswered();
+    if (dismissed === "1") return;
     setOpen(true);
-  }, [token, canSuggest]);
+  }, [justAnswered, canSuggest, dismissed, clearJustAnswered]);
 
   const later = () => {
-    safeSet(() => localStorage, DISMISS_KEY, "1");
+    setDismissed("1");
     setOpen(false);
   };
 

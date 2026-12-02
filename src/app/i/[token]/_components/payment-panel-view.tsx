@@ -5,24 +5,15 @@ import type { GuestPaymentState } from "@/lib/invitation-view";
 import { cn } from "@/lib/utils";
 import { InviteTab } from "./invite-parts";
 
-/**
- * 招待状の「お支払い」欄。
- * - idle: いまの支払い状態（未払い・支払い済み・返金待ち）
- * - confirming / unconfirmed / completed: 決済画面から戻った直後（G3）
- */
-export type PaymentPhase = "idle" | "confirming" | "unconfirmed" | "completed";
+import type { PaymentPhase } from "./payment-phase";
+
+/** 招待状の「お支払い」欄。段階（phase）は selectPaymentPhase で決める */
 
 export type PaymentPanelViewProps = {
   state: GuestPaymentState;
   phase: PaymentPhase;
   /** 出席（公開中）と当日でボタンの強さを変える。当日は QR が主役 */
   tone: "accepted" | "dayof";
-  /** 決済画面で取り消して戻ってきた */
-  cancelled?: boolean;
-  /** 決済画面を開けなかった理由（前の手続きが残っている等） */
-  error?: string | null;
-  /** 決済画面を開いている途中 */
-  starting?: boolean;
   onPay?: () => void;
   onReload?: () => void;
 };
@@ -51,13 +42,10 @@ export function PaymentPanelView({
   state,
   phase,
   tone,
-  cancelled = false,
-  error,
-  starting = false,
   onPay,
   onReload,
 }: PaymentPanelViewProps) {
-  if (phase === "confirming") {
+  if (phase.kind === "confirming") {
     const amount = state.kind === "due" ? formatYenJa(state.due) : null;
     return (
       <div className="flex flex-col gap-2">
@@ -81,7 +69,7 @@ export function PaymentPanelView({
     );
   }
 
-  if (phase === "unconfirmed") {
+  if (phase.kind === "unconfirmed") {
     return (
       <section aria-label="お支払い" className={panel}>
         <Heading>
@@ -92,7 +80,7 @@ export function PaymentPanelView({
         </Notice>
         <Button
           type="button"
-          size="invite"
+          size="tall"
           variant="outline"
           className="w-full"
           onClick={onReload}
@@ -103,7 +91,11 @@ export function PaymentPanelView({
     );
   }
 
-  if (phase === "completed" && state.kind !== "none" && state.kind !== "due") {
+  if (
+    phase.kind === "completed" &&
+    state.kind !== "none" &&
+    state.kind !== "due"
+  ) {
     return (
       <section aria-label="お支払い" className={panel}>
         <Heading>
@@ -122,6 +114,12 @@ export function PaymentPanelView({
       </section>
     );
   }
+
+  // ここに来るのは idle。戻った直後の段階は上で返している
+  const cancelled = phase.kind === "idle" && phase.cancelled;
+  const checkout =
+    phase.kind === "idle" ? phase.checkout : ({ status: "ready" } as const);
+  const starting = checkout.status === "starting";
 
   switch (state.kind) {
     case "none":
@@ -197,7 +195,7 @@ export function PaymentPanelView({
             {state.online ? (
               <Button
                 type="button"
-                size="invite"
+                size="tall"
                 variant={tone === "dayof" ? "outline" : "default"}
                 className="lg:w-full"
                 disabled={starting}
@@ -226,9 +224,9 @@ export function PaymentPanelView({
               回答の変更でご請求が増えました。差額だけをお支払いください。
             </p>
           )}
-          {error && (
+          {checkout.status === "failed" && (
             <Notice title="決済画面を開けませんでした" live>
-              {error}
+              {checkout.message}
             </Notice>
           )}
         </section>

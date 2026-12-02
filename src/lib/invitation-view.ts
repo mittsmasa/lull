@@ -38,14 +38,22 @@ export type InvitationViewInput = {
   remainingSeats: number | null;
 };
 
-export type InvitationView = {
-  kind: InvitationViewKind;
-  /**
-   * 回答シート（?answer）を開けるか。回答 action の受け付け条件と同じ:
-   * 未回答は公開中・開催中、回答済みは公開中だけ
-   */
-  canAnswer: boolean;
-};
+/**
+ * 表示する画面と、回答シート（?answer）を開けるか。
+ * canAnswer は回答 action の受け付け条件と同じ（未回答は公開中・開催中、回答済みは公開中だけ）。
+ * 欠席だけは同じ画面のまま、公開中は変更でき開催中はできないので boolean になる。
+ * ほかの画面では kind から決まるので、型でリテラルに固定する
+ */
+export type InvitationView =
+  | { kind: "before" | "full" | "accepted"; canAnswer: true }
+  | { kind: "declined"; canAnswer: boolean }
+  | {
+      kind: Exclude<
+        InvitationViewKind,
+        "before" | "full" | "accepted" | "declined"
+      >;
+      canAnswer: false;
+    };
 
 export function selectInvitationView(
   input: InvitationViewInput,

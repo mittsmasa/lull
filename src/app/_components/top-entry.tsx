@@ -44,7 +44,7 @@ export function TopEntry({ callbackURL }: { callbackURL: string }) {
             </div>
             <TicketCut />
             <div className="px-4 py-3.5">
-              <Button asChild size="invite" className="w-full">
+              <Button asChild size="tall" className="w-full">
                 <Link href={`/i/${token}`}>招待状を開く</Link>
               </Button>
             </div>

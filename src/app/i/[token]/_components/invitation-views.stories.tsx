@@ -4,6 +4,7 @@ import type { InvitationForResponse } from "@/lib/queries/invitations";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
 import { InviteShell } from "./invite-parts";
 import { PaymentPanelView } from "./payment-panel-view";
+import type { PaymentPhase } from "./payment-phase";
 import { AcceptedView } from "./view-accepted";
 import { BeforeView, FullView } from "./view-before";
 import { DayofView } from "./view-dayof";
@@ -18,6 +19,12 @@ import {
 import { MemoryView } from "./view-memory";
 
 /** 招待状（G1）の画面ごとの見本。キャンバスの G1 / G3 シートと同じ並び */
+const idle: PaymentPhase = {
+  kind: "idle",
+  cancelled: false,
+  checkout: { status: "ready" },
+};
+
 const meta = {
   title: "Guest/Invitation",
   parameters: { layout: "fullscreen" },
@@ -227,7 +234,7 @@ export const Accepted: Story = {
       qrPath={qrPath}
       answerHref="?answer"
       payment={
-        <PaymentPanelView state={dueState} phase="idle" tone="accepted" />
+        <PaymentPanelView state={dueState} phase={idle} tone="accepted" />
       }
     />
   ),
@@ -243,7 +250,11 @@ export const PaymentConfirming: Story = {
       answerHref="?answer"
       paymentFirst
       payment={
-        <PaymentPanelView state={dueState} phase="confirming" tone="accepted" />
+        <PaymentPanelView
+          state={dueState}
+          phase={{ kind: "confirming" }}
+          tone="accepted"
+        />
       }
     />
   ),
@@ -251,7 +262,11 @@ export const PaymentConfirming: Story = {
 
 export const PaymentUnconfirmed: Story = {
   render: () => (
-    <PaymentPanelView state={dueState} phase="unconfirmed" tone="accepted" />
+    <PaymentPanelView
+      state={dueState}
+      phase={{ kind: "unconfirmed" }}
+      tone="accepted"
+    />
   ),
   decorators: [
     (S) => (
@@ -266,7 +281,7 @@ export const PaymentCompleted: Story = {
   render: () => (
     <PaymentPanelView
       state={{ kind: "paid", billingTotal: 6000, paidAmount: 6000 }}
-      phase="completed"
+      phase={{ kind: "completed" }}
       tone="accepted"
     />
   ),
@@ -284,9 +299,16 @@ export const PaymentError: Story = {
   render: () => (
     <PaymentPanelView
       state={dueState}
-      phase="idle"
+      phase={{
+        kind: "idle",
+        cancelled: false,
+        checkout: {
+          status: "failed",
+          message:
+            "お支払いの確認処理中です。しばらくしてから再読み込みしてください",
+        },
+      }}
       tone="accepted"
-      error="お支払いの確認処理中です。しばらくしてから再読み込みしてください"
     />
   ),
   decorators: [
@@ -331,7 +353,7 @@ export const Dayof: Story = {
       programs={programs}
       qrPath={qrPath}
       paymentState={dueState}
-      payment={<PaymentPanelView state={dueState} phase="idle" tone="dayof" />}
+      payment={<PaymentPanelView state={dueState} phase={idle} tone="dayof" />}
     />
   ),
 };

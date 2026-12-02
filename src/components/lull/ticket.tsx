@@ -58,22 +58,44 @@ export function TicketCut({
   );
 }
 
-/** 半券の中の小さな見出し付きの値（日時・会場など） */
+/**
+ * 半券の中の見出し付きの値（日時・会場など）。
+ * - plain: 見出しは小さな欧文、値は太字（.la。出演者の参加・管理画面）
+ * - pass: 見出しをワインの札（.lv-tab）にし、値は標準の太さ（招待状の入場パス）
+ *
+ * どちらも長い値（会場名・URL）は枠の中で折り返す
+ */
 export function TicketField({
   label,
+  variant = "plain",
   children,
   className,
 }: {
   label: string;
+  variant?: "plain" | "pass";
   children: React.ReactNode;
   className?: string;
 }) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1", className)}>
-      <span className="font-num text-[10px] text-ink2 uppercase tracking-[0.08em]">
+      <span
+        className={cn(
+          "font-num text-[10px] uppercase tracking-[0.08em]",
+          variant === "plain" && "text-ink2",
+          variant === "pass" &&
+            "inline-flex h-5 items-center self-start whitespace-nowrap bg-wine px-2 text-ticket",
+        )}
+      >
         {label}
       </span>
-      <span className="font-bold text-ink">{children}</span>
+      <span
+        className={cn(
+          "min-w-0 [overflow-wrap:anywhere]",
+          variant === "plain" && "font-bold text-ink",
+        )}
+      >
+        {children}
+      </span>
     </div>
   );
 }

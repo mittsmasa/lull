@@ -26,9 +26,10 @@ import {
 } from "@/components/ui/sheet";
 import type { AfterPartyAttendance, InvitationStatus } from "@/db/schema";
 import { formatYenJa } from "@/lib/format";
+import { sessionStorageKeys } from "@/lib/hooks/storage-keys";
+import { useSessionStorage } from "@/lib/hooks/use-session-storage";
 import { calcBilling } from "@/lib/payment";
 import { cn } from "@/lib/utils";
-import { markJustAnswered } from "./install-sheet";
 import { dottedTop, inviteLinkClass } from "./invite-parts";
 
 const MAX_COMPANIONS = 4;
@@ -187,6 +188,10 @@ function AnswerForm({
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [seatFull, setSeatFull] = useState(false);
+  const [, setJustAnswered] = useSessionStorage(
+    sessionStorageKeys.inviteJustAnswered(token),
+    "",
+  );
   const [isPending, startTransition] = useTransition();
 
   // 開いたときの値から変わったか（閉じるときの破棄確認に使う）
@@ -300,7 +305,7 @@ function AnswerForm({
       }
       toast.success("回答を受け取りました");
       // 初回の出席回答の直後だけ、ホーム画面への追加を一度すすめる（G4）
-      if (!isUpdate && accepted) markJustAnswered(token);
+      if (!isUpdate && accepted) setJustAnswered("1");
       onDirtyChange(false);
       onDone();
     });
@@ -495,7 +500,7 @@ function AnswerForm({
               <Button
                 type="button"
                 variant="outline"
-                size="invite"
+                size="tall"
                 className="w-full lg:w-auto lg:self-start"
                 onClick={addCompanion}
               >
@@ -547,7 +552,7 @@ function AnswerForm({
         {seatFull && !isUpdate ? (
           <Button
             type="button"
-            size="invite"
+            size="tall"
             className="w-full"
             onClick={() => {
               setAttendance("declined");
@@ -559,7 +564,7 @@ function AnswerForm({
         ) : (
           <Button
             type="submit"
-            size="invite"
+            size="tall"
             className="w-full"
             disabled={isPending || isReduction}
           >

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { QrCode } from "@/app/_components/qr-code";
-import { Ticket, TicketCut } from "@/components/lull/ticket";
-import { formatInviteDate } from "@/lib/format";
+import { Ticket, TicketCut, TicketField } from "@/components/lull/ticket";
+import { formatDateDotPadded, formatMonthDayDot } from "@/lib/format";
 import type { InvitationForResponse } from "@/lib/queries/invitations";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
 import { cn } from "@/lib/utils";
@@ -14,14 +14,13 @@ import {
   inviteLinkClass,
 } from "./invite-parts";
 import { ProgramSection } from "./program-section";
-import { PassField } from "./ticket-field";
 
 /** 出席・当日の帯: 日付を先に、会の名前を大きく */
 function DateBand({ invitation }: { invitation: InvitationForResponse }) {
   const { event } = invitation;
   return (
     <InviteBand
-      eyebrow={formatInviteDate(event.startDatetime, "padded")}
+      eyebrow={formatDateDotPadded(event.startDatetime)}
       title={event.name}
       sub={`${invitation.inviterDisplayName}さんからの招待状`}
     />
@@ -40,22 +39,22 @@ export function AdmissionPass({
   return (
     <Ticket tilt raised aria-label="入場パス">
       <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 px-4 py-3.5">
-        <PassField label="Guest" className="col-span-2">
+        <TicketField variant="pass" label="Guest" className="col-span-2">
           <span className="font-bold text-[15px] lg:text-base">
             {partyLabel(invitation)}
           </span>
-        </PassField>
-        <PassField label="Date">
+        </TicketField>
+        <TicketField variant="pass" label="Date">
           <span className="font-num text-sm">
-            {formatInviteDate(event.startDatetime, "short")}
+            {formatMonthDayDot(event.startDatetime)}
           </span>
-        </PassField>
-        <PassField label="Open / Start">
+        </TicketField>
+        <TicketField variant="pass" label="Open / Start">
           <span className="font-num text-sm">{openStartLabel(event)}</span>
-        </PassField>
-        <PassField label="Place" className="col-span-2">
+        </TicketField>
+        <TicketField variant="pass" label="Place" className="col-span-2">
           <span className="text-[13px]">{event.venue}</span>
-        </PassField>
+        </TicketField>
       </div>
       <TicketCut />
       <div className="flex items-center gap-3.5 px-4 py-3.5">
