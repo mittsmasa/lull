@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { FormField } from "@/app/(main)/_components/form-field";
 import {
@@ -95,7 +95,20 @@ export function SettingsForm({
     const seats = String(formData.get("totalSeats") ?? "").trim();
     formData.set("totalSeats", seats === "" ? "0" : seats);
     startTransition(async () => {
-      const result = await updateEvent(event.id, null, formData);
+      let result: Awaited<ReturnType<typeof updateEvent>>;
+      try {
+        result = await updateEvent(event.id, null, formData);
+      } catch (error) {
+        unstable_rethrow(error);
+        // 通信が切れても入力は残し、そのまま保存し直せるようにする
+        setState({
+          kind: "invalid",
+          message:
+            "通信できませんでした。電波のよい場所で、もう一度保存してください。",
+          fieldErrors: {},
+        });
+        return;
+      }
       if (result && "event" in result) {
         setDirty(false);
         setState({ kind: "saved" });

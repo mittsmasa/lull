@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "イベント一覧" };
 /** M1 イベント一覧 */
 export default function EventsPage() {
   return (
-    <div className="min-h-dvh md:bg-ticket">
+    <main className="min-h-dvh md:bg-ticket">
       <div className="mx-auto flex max-w-[1040px] flex-col gap-4 px-[18px] pb-10 md:gap-[18px] md:px-9 md:pt-7">
         <header className="flex min-h-14 items-center gap-2.5 md:min-h-0">
           <h1 className="flex-1 font-cond text-[28px] text-wine tracking-[0.04em] md:text-[40px]">
@@ -30,7 +30,7 @@ export default function EventsPage() {
           <EventListContent />
         </Suspense>
       </div>
-    </div>
+    </main>
   );
 }
 
