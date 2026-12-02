@@ -23,8 +23,8 @@ const badgeVariants = cva(
           "bg-wine-tint text-wine before:font-extrabold before:content-['!']",
         /** 無効になったもの */
         off: "font-medium text-ink2 line-through",
+        /** 線も塗りもない注記（状態ではなく補足。管理画面のタブ横の「開催前」など） */
         ghost: "font-medium text-ink2",
-        link: "text-wine underline underline-offset-[3px]",
       },
     },
     defaultVariants: {

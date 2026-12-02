@@ -64,8 +64,8 @@ export const InvitationSide: Story = {
         <Badge variant="no">Closed</Badge>
       </div>
       <div className="flex flex-col gap-2">
-        <Button size="invite">カードで支払う</Button>
-        <Button size="invite" variant="outline">
+        <Button size="tall">カードで支払う</Button>
+        <Button size="tall" variant="outline">
           回答を変更する
         </Button>
         <Button variant="link">地図を開く</Button>

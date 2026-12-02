@@ -17,8 +17,6 @@ const buttonVariants = cva(
         /** 副ボタン（.la-btn.is-sec） */
         outline:
           "bg-transparent text-ink shadow-[inset_0_0_0_1.5px_var(--l-ink)] hover:bg-ink/5",
-        secondary:
-          "bg-transparent text-ink shadow-[inset_0_0_0_1.5px_var(--l-ink)] hover:bg-ink/5",
         /** 控えめなボタン（.la-btn.is-ghost） */
         quiet:
           "bg-transparent font-medium text-ink2 shadow-[inset_0_0_0_1px_var(--l-line)] hover:text-ink",
@@ -32,8 +30,8 @@ const buttonVariants = cva(
         xs: "h-7 gap-1 px-2 text-xs [&_svg:not([class*='size-'])]:size-3",
         sm: "h-9 px-3 text-[13px]",
         lg: "h-14 px-6 text-base",
-        /** 招待状側（.lv-btn）: 少し大きく */
-        invite: "h-[46px] px-5 text-[15px]",
+        /** 高さ 46px・文字 15px。default（44px）より一段大きい（.lv-btn）。ゲスト向け画面の主操作で使う */
+        tall: "h-[46px] px-5 text-[15px]",
         icon: "size-11",
         "icon-xs": "size-7 [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-9",
