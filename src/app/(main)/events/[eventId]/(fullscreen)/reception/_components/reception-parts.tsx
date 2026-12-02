@@ -195,10 +195,15 @@ export function LastCheckIn({
 }) {
   if (!checkIn) return null;
   return (
-    <div className="px-[18px] pt-3.5 pb-1.5 md:hidden">
+    <section
+      aria-label="この端末で最後に記録"
+      className="px-[18px] pt-3.5 pb-1.5 md:hidden"
+    >
       <div className="flex flex-col gap-1 rounded-[10px] bg-ticket px-3.5 py-3">
         <div className="flex items-center justify-between gap-2.5">
-          <span className="text-[13px] text-ink2">この端末で最後に記録</span>
+          <span aria-hidden="true" className="text-[13px] text-ink2">
+            この端末で最後に記録
+          </span>
           <button
             type="button"
             className={linkClass}
@@ -214,7 +219,7 @@ export function LastCheckIn({
           </span>
         </span>
       </div>
-    </div>
+    </section>
   );
 }
 

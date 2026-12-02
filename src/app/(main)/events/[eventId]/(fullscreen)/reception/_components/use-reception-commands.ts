@@ -229,7 +229,7 @@ export function useReceptionCommands({
       }
     });
 
-  const checkInAll = (item: ReceptionRosterItem) =>
+  const bulkCheckIn = (item: ReceptionRosterItem) =>
     withPending(bulkCheckInKey(item.id), async () => {
       try {
         const result = await actions.bulkCheckIn(item.id);
@@ -353,7 +353,7 @@ export function useReceptionCommands({
     clearScanError: () => setScanError(null),
     lookupScanned,
     checkIn,
-    checkInAll,
+    bulkCheckIn,
     undoCheckIn,
     undoDeviceCheckIn,
     updatePayment,

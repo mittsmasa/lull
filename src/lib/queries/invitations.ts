@@ -304,47 +304,6 @@ export type CheckInListItem = {
   }[];
 };
 
-/** チェックイン来場者一覧取得 */
-export async function getCheckInList(
-  eventId: string,
-): Promise<CheckInListItem[]> {
-  const rows = await db.query.invitations.findMany({
-    where: and(
-      eq(invitations.eventId, eventId),
-      eq(invitations.status, "accepted"),
-    ),
-    columns: {
-      id: true,
-      guestName: true,
-      inviterDisplayName: true,
-      checkedIn: true,
-      checkedInAt: true,
-      afterPartyAttendance: true,
-      paymentMethod: true,
-      paidAt: true,
-      paidMethod: true,
-      paidAmount: true,
-    },
-    with: {
-      member: { columns: { displayName: true } },
-      companions: {
-        columns: {
-          id: true,
-          name: true,
-          checkedIn: true,
-          checkedInAt: true,
-          afterPartyAttending: true,
-        },
-      },
-    },
-  });
-
-  return rows.map(({ member, ...r }) => ({
-    ...r,
-    inviterDisplayName: resolveInviterDisplayName(member, r.inviterDisplayName),
-  }));
-}
-
 /** 受付の名前検索・後追い用の招待。出席以外（未回答・欠席・無効化）も含む */
 export type ReceptionRosterItem = CheckInListItem & {
   status: InvitationStatus;
@@ -361,7 +320,7 @@ export type ReceptionRosterViewer =
   | { scope: "own"; memberId: string };
 
 /**
- * 受付の一覧。getCheckInList と違い、出席以外の招待も status 付きで返す（K7: 欠席・未回答も
+ * 受付の一覧。出席以外の招待も status 付きで返す（K7: 欠席・未回答も
  * 薄く出し、押すと理由を見せる）。来場の記録は出席の招待にしかできない。
  * 出席の招待（無効化されていない）は誰の発行でも返し、それ以外は viewer の範囲だけ返す。
  * own の「発行者が自分」は canViewInvitation と同じ規則。ほかの人の欠席・未回答を DB から

@@ -1,4 +1,5 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
+import { type ComponentProps, useState } from "react";
 import { toast } from "sonner";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Toaster } from "@/components/ui/sonner";
@@ -136,9 +137,8 @@ const groupOpen = withPreset({
 
 const body = () => within(document.body);
 
-/** モバイルの「この端末で最後に記録」の欄 */
-const lastCheckIn = () =>
-  body().queryByText("この端末で最後に記録")?.closest("div")?.parentElement;
+/** モバイルの「この端末で最後に記録」の欄（aria-label 付きの section） */
+const lastCheckIn = () => body().queryByLabelText("この端末で最後に記録");
 
 /** 照会のエラーは、誰の招待かと受付がすることを出す */
 export const LookupError: Story = {
@@ -386,5 +386,36 @@ export const PartialUndoFailure: Story = {
     ).toBeInTheDocument();
     await waitFor(() => expect(lastCheckIn()).toHaveTextContent("山田 陽太"));
     await expect(lastCheckIn()).not.toHaveTextContent("ほか");
+  },
+};
+
+/** 再取得で roster が変わったことにするため、押すと一覧を空にするボタンを添える */
+function RosterShrinks(props: ComponentProps<typeof ReceptionScreen>) {
+  const [roster, setRoster] = useState(props.roster);
+  return (
+    <>
+      <button type="button" onClick={() => setRoster([])}>
+        一覧を取り直す（テスト）
+      </button>
+      <ReceptionScreen {...props} roster={roster} />
+    </>
+  );
+}
+
+/** 開いている招待が一覧から消えても空の画面にせず、次の人へ戻れる */
+export const GroupRemovedFromRoster: Story = {
+  args: { ...base, actions: actions() },
+  decorators: [groupOpen],
+  render: (args) => <RosterShrinks {...args} />,
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "一覧を取り直す（テスト）" }),
+    );
+    await expect(
+      await canvas.findByText("この招待は一覧から外れました"),
+    ).toBeInTheDocument();
+    const next = canvas.getAllByRole("button", { name: "次の人" });
+    await userEvent.click(next[next.length - 1]);
+    await expect(canvas.queryByText("この招待は一覧から外れました")).toBeNull();
   },
 };

@@ -8,7 +8,6 @@ import {
 } from "../../../tests/db/factories";
 import {
   countInvitationsIssuedBy,
-  getCheckInList,
   getCheckInSummary,
   getConsumedSeats,
   getInvitationByToken,
@@ -68,7 +67,7 @@ describe("getSeatSummary", () => {
   });
 });
 
-describe("getCheckInSummary / getCheckInList", () => {
+describe("getCheckInSummary", () => {
   it("accepted のみ集計、guest / companion の checkedIn を分けて返す", async () => {
     const event = await createEvent();
     const accepted1 = await addInvitation({
@@ -99,14 +98,10 @@ describe("getCheckInSummary / getCheckInList", () => {
       checkedInGuests: 1,
       checkedInCompanions: 1,
     });
-
-    const list = await getCheckInList(event.id);
-    expect(list).toHaveLength(2);
-    const a1 = list.find((r) => r.id === accepted1.id);
-    expect(a1?.checkedIn).toBe(true);
-    expect(a1?.companions).toHaveLength(2);
   });
+});
 
+describe("getReceptionRoster: 発行者名", () => {
   it("inviterDisplayName は現在のメンバー名、削除済みならスナップショット名 + サフィックス", async () => {
     const user = await createUser();
     const event = await createEvent();
@@ -128,7 +123,7 @@ describe("getCheckInSummary / getCheckInList", () => {
       inviterDisplayName: "削除された人",
     });
 
-    const list = await getCheckInList(event.id);
+    const list = await getReceptionRoster(event.id, { scope: "all" });
     expect(list.find((r) => r.id === active.id)?.inviterDisplayName).toBe(
       "現在の名前",
     );

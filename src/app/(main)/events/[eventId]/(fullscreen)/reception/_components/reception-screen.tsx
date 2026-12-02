@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
   useTransition,
 } from "react";
+import { Notice } from "@/components/lull/notice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { EventStatus } from "@/db/schema";
@@ -273,6 +274,7 @@ function OpenReception({
         <FollowupList
           query={query}
           people={followupPeople}
+          attendeeCount={attendees.length}
           notCheckedInCount={attendees.filter((a) => !a.checkedIn).length}
           pendingKeys={pendingKeys}
           onQueryChange={setQuery}
@@ -430,12 +432,21 @@ function OpenReception({
                 onPaid={commands.updatePayment}
                 onCheckIn={(p) => commands.checkIn(selectedItem.id, p)}
                 onUndo={(p) => commands.undoCheckIn(selectedItem.id, p)}
-                onCheckInAll={() => commands.checkInAll(selectedItem)}
+                onBulkCheckIn={() => commands.bulkCheckIn(selectedItem)}
                 onNext={() => {
                   commands.clearScanError();
                   dispatch({ type: "nextPerson" });
                 }}
                 onSearch={() => dispatch({ type: "openSearch" })}
+              />
+            ) : ui.group ? (
+              // 開いていた招待が再取得で一覧から消えた（無効化・削除など）
+              <GroupGone
+                count={count}
+                onNext={() => {
+                  commands.clearScanError();
+                  dispatch({ type: "nextPerson" });
+                }}
               />
             ) : (
               <div className="max-md:hidden">
@@ -448,6 +459,33 @@ function OpenReception({
             )}
           </aside>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** 開いていた招待が一覧から外れたとき。モバイルで空の画面にせず、次の人へ戻れるようにする */
+function GroupGone({
+  count,
+  onNext,
+}: {
+  count: React.ReactNode;
+  onNext: () => void;
+}) {
+  return (
+    <div className="flex flex-1 flex-col">
+      <MobileTop
+        left={<TopButton onClick={onNext}>次の人</TopButton>}
+        title="受付"
+        right={count}
+      />
+      <div className="flex flex-col gap-3.5 px-[18px] pt-1 pb-3.5 md:px-6 md:pt-6 md:pb-6">
+        <Notice live title="この招待は一覧から外れました">
+          無効にされたか、削除された可能性があります。次の人の受付に進んでください。
+        </Notice>
+        <Button size="lg" className="w-full" onClick={onNext}>
+          次の人
+        </Button>
       </div>
     </div>
   );
@@ -487,7 +525,7 @@ function GroupPanel({
   onPaid,
   onCheckIn,
   onUndo,
-  onCheckInAll,
+  onBulkCheckIn,
   onNext,
   onSearch,
 }: {
@@ -505,7 +543,7 @@ function GroupPanel({
   onPaid: (invitationId: string, payment: LookupPayment) => void;
   onCheckIn: (person: CheckInPerson) => void;
   onUndo: (person: CheckInPerson) => void;
-  onCheckInAll: () => void;
+  onBulkCheckIn: () => void;
   onNext: () => void;
   onSearch: () => void;
 }) {
@@ -569,7 +607,7 @@ function GroupPanel({
             className="w-full"
             disabled={bulkPending}
             aria-busy={bulkPending}
-            onClick={onCheckInAll}
+            onClick={onBulkCheckIn}
           >
             {bulkPending
               ? "記録しています…"

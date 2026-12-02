@@ -12,6 +12,7 @@ import { eyebrow, linkClass } from "./reception-parts";
 export function FollowupList({
   query,
   people,
+  attendeeCount,
   notCheckedInCount,
   pendingKeys,
   onQueryChange,
@@ -22,6 +23,8 @@ export function FollowupList({
   query: string;
   /** filterAttendees の結果 */
   people: Attendee[];
+  /** 出席の回答をした人（同伴者を含む）の数 */
+  attendeeCount: number;
   notCheckedInCount: number;
   pendingKeys: ReadonlySet<string>;
   onQueryChange: (q: string) => void;
@@ -55,12 +58,18 @@ export function FollowupList({
 
       {people.length === 0 ? (
         trimmed === "" ? (
-          <div className="flex flex-col gap-1 py-4">
-            <p className="font-bold">未来場の出席者はいません。</p>
-            <p className="text-[13px] text-ink2">
-              出席の全員について、来場を記録しました。
-            </p>
-          </div>
+          attendeeCount === 0 ? (
+            <div className="flex flex-col gap-1 py-4">
+              <p className="font-bold">出席の回答をした人はいません。</p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1 py-4">
+              <p className="font-bold">未来場の出席者はいません。</p>
+              <p className="text-[13px] text-ink2">
+                出席の全員について、来場を記録しました。
+              </p>
+            </div>
+          )
         ) : (
           <div className="flex flex-col gap-1 py-4">
             <p className="font-bold">
