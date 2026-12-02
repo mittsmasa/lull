@@ -11,6 +11,16 @@ export const NAV_FORWARD = "nav-forward";
 /** ホームから発表会の一覧へ戻る */
 export const NAV_BACK = "nav-back";
 
+/**
+ * 移り変わりのあいだ止めておく部品の名前（viewTransitionName）。
+ * globals.css の `::view-transition-*(lull-topbar)` などと同じ文字列にする
+ */
+export const ANCHOR = {
+  topBar: "lull-topbar",
+  tabBar: "lull-tabbar",
+  sideNav: "lull-sidenav",
+} as const;
+
 /** 骨格から中身への受け渡しのクラス（型ではなく Suspense が起こす） */
 const REVEAL = "lull-reveal";
 const REVEAL_OUT = "lull-reveal-out";

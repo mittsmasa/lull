@@ -208,7 +208,7 @@ body:has([data-event-tabbar]) [data-sonner-toaster] {
   --lull-slide-to: 0px;
 }
 
-/* 上のバー、タブ、サイドナビは動かさない。動くのは本文だけ */
+/* 上のバー、タブ、サイドナビは動かさない。動くのは本文だけ。名前は transitions.tsx の ANCHOR と同じ */
 ::view-transition-group(lull-topbar),
 ::view-transition-group(lull-tabbar),
 ::view-transition-group(lull-sidenav) {
