@@ -3,7 +3,6 @@ import type {
   EventStatus,
   InvitationStatus,
   MemberRole,
-  PaidMethod,
 } from "@/db/schema";
 import {
   type Billing,
@@ -12,6 +11,7 @@ import {
   type FeeSettings,
   isRefundPending,
   isUnderpaid,
+  type Receipt,
 } from "@/lib/payment";
 
 /**
@@ -33,9 +33,9 @@ export type AdminInvitationInput = {
   companionNames: string[];
   afterPartyAttendance: AfterPartyAttendance | null;
   afterPartyCompanionCount: number;
-  paidAt: number | null;
-  paidMethod: PaidMethod | null;
-  paidAmount: number | null;
+  paidAmount: number;
+  /** 取消されていない受領（古い順） */
+  receipts: Receipt[];
   createdAt: number;
 };
 
@@ -122,6 +122,8 @@ export type InvitationMoney = {
   billingTotal: number;
   /** 受領の累計（記録が無ければ 0） */
   paidAmount: number;
+  /** 受領 1 回ずつ（古い順） */
+  receipts: Receipt[];
   mark: MoneyMark | null;
   /** 未払いの残額（mark が unpaid のとき） */
   due: number;
@@ -134,21 +136,21 @@ export function selectInvitationMoney(
     | "companionCount"
     | "afterPartyAttendance"
     | "afterPartyCompanionCount"
-    | "paidAt"
-    | "paidMethod"
     | "paidAmount"
+    | "receipts"
   >,
   fees: FeeSettings,
 ): InvitationMoney {
   const billing = calcBilling(fees, invitation);
   const billingTotal = billing.total;
-  const paidAmount = invitation.paidAmount ?? 0;
+  const { paidAmount, receipts } = invitation;
   if (invitation.status === "accepted") {
     if (isUnderpaid(invitation, billingTotal)) {
       return {
         billing,
         billingTotal,
         paidAmount,
+        receipts,
         mark: "unpaid",
         due: calcDue(invitation, billingTotal),
       };
@@ -157,6 +159,7 @@ export function selectInvitationMoney(
       billing,
       billingTotal,
       paidAmount,
+      receipts,
       mark: billingTotal > 0 ? "paid" : null,
       due: 0,
     };
@@ -165,6 +168,7 @@ export function selectInvitationMoney(
     billing,
     billingTotal,
     paidAmount,
+    receipts,
     mark: isRefundPending(invitation.status, invitation) ? "refund" : null,
     due: 0,
   };

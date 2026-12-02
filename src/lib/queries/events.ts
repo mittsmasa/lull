@@ -272,14 +272,12 @@ export const getEventStats = cache(async function getEventStats(
         invalidatedAt: true,
         checkedIn: true,
         afterPartyAttendance: true,
-        paidAt: true,
-        paidMethod: true,
-        paidAmount: true,
       },
       with: {
         companions: {
           columns: { checkedIn: true, afterPartyAttending: true },
         },
+        payments: true,
       },
     }),
   ]);
