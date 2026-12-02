@@ -57,3 +57,80 @@ export function formatTime(datetime: string): string {
   if (!match) return datetime;
   return match[1];
 }
+
+/**
+ * 金額を「6,000 円」形式にフォーマット（ゲストに見せる画面・メール用）。
+ * 管理画面は formatYen（「¥6,000」）のまま
+ */
+export function formatYenJa(amount: number): string {
+  return `${amount.toLocaleString("ja-JP")} 円`;
+}
+
+const WEEKDAYS_EN = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"] as const;
+
+type DateParts = { year: number; month: number; day: number; week: string };
+
+/** "YYYY-MM-DD..." の日付部分を取り出す。タイムゾーンを経由しないので SSR でも日付がずれない */
+function parseDateParts(datetime: string): DateParts | null {
+  const match = datetime.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return null;
+  const [year, month, day] = [
+    Number(match[1]),
+    Number(match[2]),
+    Number(match[3]),
+  ];
+  const week =
+    WEEKDAYS_EN[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+  return { year, month, day, week };
+}
+
+/**
+ * 招待状の日付表記。
+ * - short: "2.13 SAT"
+ * - long: "2027.2.13 SAT"
+ * - padded: "2027.02.13 SAT"
+ * - ja: "2027年2月13日"
+ */
+export function formatInviteDate(
+  datetime: string,
+  style: "short" | "long" | "padded" | "ja",
+): string {
+  const p = parseDateParts(datetime);
+  if (!p) return datetime;
+  switch (style) {
+    case "short":
+      return `${p.month}.${p.day} ${p.week}`;
+    case "long":
+      return `${p.year}.${p.month}.${p.day} ${p.week}`;
+    case "padded":
+      return `${p.year}.${String(p.month).padStart(2, "0")}.${String(p.day).padStart(2, "0")} ${p.week}`;
+    case "ja":
+      return `${p.year}年${p.month}月${p.day}日`;
+  }
+}
+
+/**
+ * epoch ミリ秒を JST の時刻（"18:42"）にする。受付時刻の表示用
+ */
+export function formatEpochTime(ts: number): string {
+  return new Intl.DateTimeFormat("ja-JP", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Tokyo",
+  }).format(new Date(ts));
+}
+
+/**
+ * epoch ミリ秒を JST の月日（"12月1日"）にする。回答日・受領日の表示用
+ */
+export function formatEpochMonthDayJa(ts: number): string {
+  const parts = new Intl.DateTimeFormat("ja-JP", {
+    month: "numeric",
+    day: "numeric",
+    timeZone: "Asia/Tokyo",
+  }).formatToParts(new Date(ts));
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("month")}月${get("day")}日`;
+}

@@ -43,7 +43,7 @@ test("F3-1: 下書きに戻すとゲストページが準備中になる", async
   const guestPage = await context.newPage();
   await guestPage.goto(guestPath);
   await expect(
-    guestPage.getByRole("heading", { name: "現在準備中です" }),
+    guestPage.getByRole("heading", { name: "招待状を準備しています" }),
   ).toBeVisible();
   await context.close();
 });
@@ -54,8 +54,10 @@ test("F3-2: 再公開で回答内容ごと復活する", async ({ browser, page 
   const context = await newGuestContext(browser);
   const guestPage = await context.newPage();
   await guestPage.goto(guestPath);
-  await expect(guestPage.getByText("回答は送信済みです")).toBeVisible();
-  await expect(guestPage.getByText("現在の回答")).toBeVisible();
-  await expect(guestPage.getByText("出席", { exact: true })).toBeVisible();
+  // 出席の招待状（入場パスと人ごとの回答）に戻る
+  await expect(guestPage.getByText("Admit 1")).toBeVisible();
+  await expect(
+    guestPage.getByRole("region", { name: "あなたの回答" }),
+  ).toContainText("冬野ゆき");
   await context.close();
 });

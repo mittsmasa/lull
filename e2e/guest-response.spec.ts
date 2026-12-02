@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  answerSheet,
   changeEventStatus,
   createEvent,
   expectInvitationStat,
@@ -52,12 +53,18 @@ test("C2: 同伴者・懇親会つきの出席回答で金額内訳が計算さ�
     afterParty: true,
     afterPartyCompanions: ["佐藤良子"],
   });
-  // 参加費 ¥1,000×2 + 懇親会 ¥2,000×2 = ¥6,000
-  await expect(page.getByText("¥6,000").first()).toBeVisible();
+  // 参加費 1,000 円×2 + 懇親会 2,000 円×2 = 6,000 円
+  await expect(
+    answerSheet(page).getByRole("region", { name: "ご請求" }),
+  ).toContainText("6,000 円");
   await submitGuestResponse(page);
   await expectToast(page, "回答を受け取りました");
-  await expect(page.getByText("現在の回答")).toBeVisible();
-  await expect(page.getByText("佐藤良子").first()).toBeVisible();
+  // シートが閉じ、入場パスと人ごとの回答が出る
+  await expect(answerSheet(page)).toHaveCount(0);
+  await expect(page.getByText("Admit 2")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "あなたの回答" }),
+  ).toContainText("佐藤太郎（懇親会）・佐藤良子（懇親会）");
   await context.close();
 });
 
@@ -78,7 +85,7 @@ test("C3: 有料イベントの減額変更はゲスト自身では行えず、�
   await page.goto(`/events/${eventId}/invitations`);
   await expectInvitationStat(page, "残り", "0");
 
-  // 辞退（= 請求額が減る変更）は送信自体できない
+  // 欠席（= 請求額が減る変更）は送信自体できない
   await guestPage.goto(suzukiPath);
   await fillGuestResponse(guestPage, {
     name: "鈴木一郎",
@@ -86,10 +93,10 @@ test("C3: 有料イベントの減額変更はゲスト自身では行えず、�
     attendance: "decline",
   });
   await expect(
-    guestPage.getByText("ご請求額が減る変更は").first(),
+    answerSheet(guestPage).getByText("ご請求額が減る変更は").first(),
   ).toBeVisible();
   await expect(
-    guestPage.getByRole("button", { name: "回答を変更する" }).last(),
+    answerSheet(guestPage).getByRole("button", { name: "この内容で変更する" }),
   ).toBeDisabled();
   await context.close();
 
@@ -100,7 +107,7 @@ test("C3: 有料イベントの減額変更はゲスト自身では行えず、�
   await expectInvitationStat(page, "残り", "1");
 });
 
-test("C4: 満席でも辞退回答は受理される", async ({ browser, page }) => {
+test("C4: 満席でも欠席回答は受理される", async ({ browser, page }) => {
   fullEventId = await createEvent(page, { name: FULL_EVENT_NAME, seats: 1 });
   await changeEventStatus(page, fullEventId, "公開する");
   const firstPath = await inviteGuest(page, fullEventId, "先着ゲスト");
@@ -114,7 +121,7 @@ test("C4: 満席でも辞退回答は受理される", async ({ browser, page })
     email: "first@example.com",
     attendance: "accept",
   });
-  // 満席でも辞退は受理される
+  // 満席でも欠席は受理される（満席の招待状から「欠席を伝える」で回答する）
   await respondAsGuest(guestPage, declinePath, {
     name: "辞退ゲスト",
     email: "decline@example.com",
@@ -137,7 +144,14 @@ test("C5: 満席時の出席回答はサーバー側で拒否される", async (
     attendance: "accept",
   });
   await submitGuestResponse(guestPage);
-  await expectToast(guestPage, "満席のため出席回答を受け付けられません");
+  // 送信時に満席なら、入力を残したままシートに理由と欠席への切り替えを出す
+  const sheet = answerSheet(guestPage);
+  await expect(
+    sheet.getByText("満席のため、出席の回答を受け付けられませんでした"),
+  ).toBeVisible();
+  await expect(sheet.getByLabel(/^お名前/)).toHaveValue("あふれゲスト");
+  await sheet.getByRole("button", { name: "欠席に切り替える" }).click();
+  await expect(sheet.getByRole("radio", { name: "欠席" })).toBeChecked();
   await context.close();
 });
 

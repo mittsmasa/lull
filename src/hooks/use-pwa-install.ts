@@ -75,7 +75,9 @@ export function usePwaInstall() {
     } as const;
   }
 
-  const supportsInstallPrompt = "onbeforeinstallprompt" in window;
+  // サーバー描画では window が無い。案内の要否はブラウザで決まる
+  const supportsInstallPrompt =
+    typeof window === "undefined" || "onbeforeinstallprompt" in window;
 
   return {
     hasNativeInstall,

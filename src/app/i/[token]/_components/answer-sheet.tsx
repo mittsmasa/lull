@@ -1,0 +1,727 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { toast } from "sonner";
+import { respondToInvitation } from "@/app/i/[token]/_actions";
+import { FieldError, Notice } from "@/components/lull/notice";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import type { AfterPartyAttendance, InvitationStatus } from "@/db/schema";
+import { formatYenJa } from "@/lib/format";
+import { calcBilling } from "@/lib/payment";
+import { cn } from "@/lib/utils";
+import { markJustAnswered } from "./install-sheet";
+import { dottedTop, inviteLinkClass } from "./invite-parts";
+
+const MAX_COMPANIONS = 4;
+
+export type AnswerSheetProps = {
+  token: string;
+  invitation: {
+    guestName: string | null;
+    guestEmail: string | null;
+    status: InvitationStatus;
+    afterPartyAttendance: AfterPartyAttendance | null;
+    companions: { id: string; name: string; afterPartyAttending: boolean }[];
+  };
+  event: {
+    attendanceFee: number;
+    afterPartyEnabled: boolean;
+    afterPartyFee: number;
+  };
+  inviterName: string;
+  stripeEnabled: boolean;
+  /** 開いたときの出欠（「欠席を伝える」「出席に変更する」から来たとき） */
+  initialAttendance: "accepted" | "declined";
+  /**
+   * 変更後の請求額がこれを下回る変更は受け付けない（サーバー側と同じ下限）。
+   * 増額は差額決済で解消できるが、減額は返金対応が要るため主催者へ回す
+   */
+  changeFloor: number;
+  /** 変更前のご請求 */
+  currentBillingTotal: number;
+  /** 受領済みの額 */
+  paidAmount: number;
+};
+
+type CompanionEntry = {
+  key: string;
+  name: string;
+  afterPartyAttending: boolean;
+  /** 削除した行。送らないが「元に戻す」まで残す */
+  removed: boolean;
+};
+
+let companionKeyCounter = 0;
+function nextCompanionKey() {
+  companionKeyCounter += 1;
+  return `companion-${companionKeyCounter}`;
+}
+
+/**
+ * G2 出欠の回答（?answer）。モバイルは全画面、PC は右のパネルで開く。
+ * 初回と変更で同じ部品を使い、変更時はメールアドレスを読み取り専用にする
+ */
+export function AnswerSheet(props: AnswerSheetProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [confirmingClose, setConfirmingClose] = useState(false);
+  const dirtyRef = useRef(false);
+
+  const close = () => router.replace(pathname, { scroll: false });
+  const requestClose = () => {
+    if (dirtyRef.current) setConfirmingClose(true);
+    else close();
+  };
+
+  const isUpdate = props.invitation.status !== "pending";
+  const title = isUpdate ? "回答の変更" : "出欠の回答";
+
+  return (
+    <>
+      <Sheet open onOpenChange={(open) => !open && requestClose()}>
+        <SheetContent
+          side="right"
+          showCloseButton={false}
+          className="w-full gap-0 overflow-y-auto border-0 bg-paper p-0 shadow-[-1px_0_0_var(--l-rule)] sm:max-w-[470px]"
+        >
+          <div className="sticky top-0 z-[1] flex items-center gap-2.5 border-rule border-b-[1.5px] border-dotted bg-paper px-[22px] py-4">
+            <SheetTitle className="flex-1 text-base text-ink">
+              {title}
+            </SheetTitle>
+            <button
+              type="button"
+              className={inviteLinkClass}
+              onClick={requestClose}
+            >
+              閉じる
+            </button>
+          </div>
+          <SheetDescription className="sr-only">
+            {isUpdate
+              ? "出欠と同伴者、懇親会の参加を変更します"
+              : "出欠と同伴者、懇親会の参加を回答します"}
+          </SheetDescription>
+          <AnswerForm
+            {...props}
+            onDirtyChange={(dirty) => {
+              dirtyRef.current = dirty;
+            }}
+            onDone={close}
+          />
+        </SheetContent>
+      </Sheet>
+      <AlertDialog open={confirmingClose} onOpenChange={setConfirmingClose}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>入力内容の破棄</AlertDialogTitle>
+            <AlertDialogDescription>
+              入力した内容は送られていません。閉じると入力が消えます。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>入力を続ける</AlertDialogCancel>
+            <AlertDialogAction onClick={close}>
+              破棄して閉じる
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+function AnswerForm({
+  token,
+  invitation,
+  event,
+  inviterName,
+  stripeEnabled,
+  initialAttendance,
+  changeFloor,
+  currentBillingTotal,
+  paidAmount,
+  onDirtyChange,
+  onDone,
+}: AnswerSheetProps & {
+  onDirtyChange: (dirty: boolean) => void;
+  onDone: () => void;
+}) {
+  const isUpdate = invitation.status !== "pending";
+  const formId = useId();
+  const fieldId = (name: string) => `${formId}-${name}`;
+
+  const [guestName, setGuestName] = useState(invitation.guestName ?? "");
+  const [guestEmail, setGuestEmail] = useState(invitation.guestEmail ?? "");
+  const [attendance, setAttendance] = useState(initialAttendance);
+  const [companions, setCompanions] = useState<CompanionEntry[]>(() =>
+    invitation.companions.map((c) => ({
+      key: nextCompanionKey(),
+      name: c.name,
+      afterPartyAttending: c.afterPartyAttending,
+      removed: false,
+    })),
+  );
+  // K8: 本人の懇親会はチェック 1 つ。チェックしなければ「不参加」で送る
+  const [selfAfterParty, setSelfAfterParty] = useState(
+    invitation.afterPartyAttendance === "attending",
+  );
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [seatFull, setSeatFull] = useState(false);
+  const [isPending, startTransition] = useTransition();
+
+  // 開いたときの値から変わったか（閉じるときの破棄確認に使う）
+  const initialSnapshot = useRef<string | null>(null);
+  const snapshot = JSON.stringify([
+    guestName,
+    guestEmail,
+    attendance,
+    selfAfterParty,
+    companions.map((c) => [c.name, c.afterPartyAttending, c.removed]),
+  ]);
+  if (initialSnapshot.current === null) initialSnapshot.current = snapshot;
+  const dirty = snapshot !== initialSnapshot.current;
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
+
+  // 送信時のエラーは、最初の欄に移動して直す場所を示す
+  useEffect(() => {
+    const first = Object.keys(fieldErrors)[0];
+    if (first) document.getElementById(`${formId}-${first}`)?.focus();
+  }, [fieldErrors, formId]);
+
+  const accepted = attendance === "accepted";
+  const active = companions.filter((c) => !c.removed);
+  const named = active.filter((c) => c.name.trim());
+  const afterPartyOn = accepted && event.afterPartyEnabled;
+
+  // 請求額のライブ表示（サーバーと同じ算出ロジックを共有）
+  const billing = calcBilling(
+    {
+      attendanceFee: event.attendanceFee,
+      afterPartyEnabled: event.afterPartyEnabled,
+      afterPartyFee: event.afterPartyFee,
+    },
+    {
+      status: attendance,
+      companionCount: named.length,
+      afterPartyAttendance: afterPartyOn
+        ? selfAfterParty
+          ? "attending"
+          : "declined"
+        : null,
+      afterPartyCompanionCount: selfAfterParty
+        ? named.filter((c) => c.afterPartyAttending).length
+        : 0,
+    },
+  );
+  // 減額方向の変更。送信前に止めて理由を出す（サーバー側でも同じ判定で弾く）
+  const isReduction = isUpdate && billing.total < changeFloor;
+  const showSummary = billing.total > 0 || (isUpdate && changeFloor > 0);
+
+  const updateCompanion = (key: string, patch: Partial<CompanionEntry>) =>
+    setCompanions((list) =>
+      list.map((c) => (c.key === key ? { ...c, ...patch } : c)),
+    );
+
+  const removeCompanion = (entry: CompanionEntry) =>
+    setCompanions((list) =>
+      // 名前の無い行はそのまま消す。名前のある行は取り消せるよう残す
+      entry.name.trim()
+        ? list.map((c) => (c.key === entry.key ? { ...c, removed: true } : c))
+        : list.filter((c) => c.key !== entry.key),
+    );
+
+  const addCompanion = () => {
+    if (active.length >= MAX_COMPANIONS) return;
+    setCompanions((list) => [
+      ...list,
+      {
+        key: nextCompanionKey(),
+        name: "",
+        afterPartyAttending: false,
+        removed: false,
+      },
+    ]);
+  };
+
+  const submit = () => {
+    setFieldErrors({});
+    setFormError(null);
+    setSeatFull(false);
+
+    startTransition(async () => {
+      const result = await respondToInvitation(token, {
+        guestName,
+        guestEmail,
+        attendance,
+        companions: accepted
+          ? named.map((c) => ({
+              name: c.name,
+              afterPartyAttending: selfAfterParty && c.afterPartyAttending,
+            }))
+          : [],
+        afterPartyAttendance: afterPartyOn
+          ? selfAfterParty
+            ? "attending"
+            : "declined"
+          : null,
+        // Stripe が使えない環境では当日受付での支払いになる
+        paymentMethod:
+          billing.total > 0 ? (stripeEnabled ? "prepaid" : "onsite") : null,
+      });
+
+      if (result) {
+        if (result.code === "seat_full") {
+          setSeatFull(true);
+          return;
+        }
+        if (result.fieldErrors) setFieldErrors(result.fieldErrors);
+        if (result.error && !result.fieldErrors) setFormError(result.error);
+        return;
+      }
+      toast.success("回答を受け取りました");
+      // 初回の出席回答の直後だけ、ホーム画面への追加を一度すすめる（G4）
+      if (!isUpdate && accepted) markJustAnswered(token);
+      onDirtyChange(false);
+      onDone();
+    });
+  };
+
+  const submitLabel = isPending
+    ? "送信中…"
+    : isUpdate
+      ? "この内容で変更する"
+      : accepted
+        ? "この内容で回答する"
+        : "欠席で回答する";
+
+  return (
+    <form
+      noValidate
+      className="flex min-h-0 flex-1 flex-col"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <fieldset
+        disabled={isPending}
+        className="flex flex-col disabled:opacity-70"
+      >
+        <div className="flex flex-col gap-3 px-[22px] py-4">
+          {seatFull && (
+            <Notice
+              live
+              title="満席のため、出席の回答を受け付けられませんでした"
+            >
+              {isUpdate
+                ? `回答の途中で席が埋まりました。入力した内容は残っています。同伴者を減らすか、招待者の${inviterName}さんにご相談ください。`
+                : `回答の途中で席が埋まりました。入力した内容は残っています。欠席に切り替えて送るか、招待者の${inviterName}さんにご相談ください。`}
+            </Notice>
+          )}
+          <AttendanceSegment
+            value={attendance}
+            onChange={(v) => {
+              setAttendance(v);
+              setSeatFull(false);
+            }}
+          />
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+            <div className="flex flex-1 flex-col gap-1">
+              <label
+                htmlFor={fieldId("guestName")}
+                className="font-bold text-[13px]"
+              >
+                お名前
+                {!isUpdate && (
+                  <span className="ml-1 font-medium text-wine text-xs">
+                    ※必須
+                  </span>
+                )}
+              </label>
+              <Input
+                id={fieldId("guestName")}
+                className="h-[46px]"
+                value={guestName}
+                autoComplete="name"
+                onChange={(e) => setGuestName(e.target.value)}
+                aria-invalid={!!fieldErrors.guestName || undefined}
+                aria-describedby={
+                  fieldErrors.guestName ? fieldId("guestName-err") : undefined
+                }
+              />
+              {fieldErrors.guestName && (
+                <FieldError id={fieldId("guestName-err")}>
+                  お名前を入力してください。
+                </FieldError>
+              )}
+            </div>
+            <div className="flex flex-[1.4] flex-col gap-1">
+              <label
+                htmlFor={fieldId("guestEmail")}
+                className="font-bold text-[13px]"
+              >
+                メールアドレス
+                {!isUpdate && (
+                  <span className="ml-1 font-medium text-wine text-xs">
+                    ※必須
+                  </span>
+                )}
+              </label>
+              <Input
+                id={fieldId("guestEmail")}
+                type="email"
+                className="h-[46px]"
+                value={guestEmail}
+                autoComplete="email"
+                readOnly={isUpdate}
+                onChange={(e) => setGuestEmail(e.target.value)}
+                aria-invalid={!!fieldErrors.guestEmail || undefined}
+                aria-describedby={fieldId("guestEmail-help")}
+              />
+              {fieldErrors.guestEmail ? (
+                <FieldError id={fieldId("guestEmail-help")}>
+                  {isUpdate
+                    ? fieldErrors.guestEmail
+                    : "メールアドレスを name@example.com の形で入力してください。"}
+                </FieldError>
+              ) : (
+                <span
+                  id={fieldId("guestEmail-help")}
+                  className="text-ink2 text-xs"
+                >
+                  {isUpdate
+                    ? "メールアドレスは変更できません。"
+                    : "確認メールを送ります。回答後は変えられません。"}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {accepted && (
+          <section
+            aria-labelledby={fieldId("party-title")}
+            className={cn(dottedTop, "flex flex-col gap-3 px-[22px] pt-4 pb-4")}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <h3 id={fieldId("party-title")} className="font-bold">
+                出席する人
+              </h3>
+              <span className="text-ink2 text-xs">本人を含めて 5 名まで</span>
+            </div>
+            <div className="flex min-h-[46px] items-center justify-between gap-3">
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {guestName.trim() || "あなた"}（本人）
+              </span>
+              {event.afterPartyEnabled && (
+                <AfterPartyCheck
+                  id={fieldId("self-after-party")}
+                  label="本人の懇親会"
+                  checked={selfAfterParty}
+                  onChange={setSelfAfterParty}
+                />
+              )}
+            </div>
+            {companions.map((c, index) =>
+              c.removed ? (
+                <div key={c.key} className="flex items-center gap-2.5">
+                  <div className="flex h-[46px] min-w-0 flex-1 items-center rounded-md border-[1.5px] border-line border-dashed px-3 text-ink2 line-through">
+                    <span className="truncate">{c.name}</span>
+                  </div>
+                  {active.length < MAX_COMPANIONS && (
+                    <button
+                      type="button"
+                      className={inviteLinkClass}
+                      onClick={() => updateCompanion(c.key, { removed: false })}
+                    >
+                      元に戻す
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div key={c.key} className="flex items-center gap-2.5">
+                  <Input
+                    className="h-[46px] flex-1"
+                    value={c.name}
+                    placeholder="お名前"
+                    aria-label={`同伴者 ${index + 1} のお名前`}
+                    onChange={(e) =>
+                      updateCompanion(c.key, { name: e.target.value })
+                    }
+                  />
+                  {event.afterPartyEnabled && (
+                    <AfterPartyCheck
+                      id={fieldId(`${c.key}-after-party`)}
+                      label={`${c.name.trim() || `同伴者 ${index + 1}`}の懇親会`}
+                      checked={selfAfterParty && c.afterPartyAttending}
+                      disabled={!selfAfterParty}
+                      onChange={(checked) =>
+                        updateCompanion(c.key, { afterPartyAttending: checked })
+                      }
+                    />
+                  )}
+                  <button
+                    type="button"
+                    className={inviteLinkClass}
+                    aria-label={`同伴者 ${index + 1} を削除`}
+                    onClick={() => removeCompanion(c)}
+                  >
+                    削除
+                  </button>
+                </div>
+              ),
+            )}
+            {active.length < MAX_COMPANIONS && (
+              <Button
+                type="button"
+                variant="outline"
+                size="invite"
+                className="w-full lg:w-auto lg:self-start"
+                onClick={addCompanion}
+              >
+                同伴者を追加（あと {MAX_COMPANIONS - active.length} 名）
+              </Button>
+            )}
+            {fieldErrors.companions && (
+              <FieldError>同伴者のお名前を確かめてください。</FieldError>
+            )}
+            {event.afterPartyEnabled && (
+              <p className="text-ink2 text-xs">
+                本人が懇親会に出ない場合、同伴者も参加できません。
+              </p>
+            )}
+            {fieldErrors.afterPartyAttendance && (
+              <FieldError>{fieldErrors.afterPartyAttendance}</FieldError>
+            )}
+          </section>
+        )}
+
+        {showSummary && (
+          <BillingSummary
+            isUpdate={isUpdate}
+            billing={billing}
+            currentBillingTotal={currentBillingTotal}
+            paidAmount={paidAmount}
+            isReduction={isReduction}
+            stripeEnabled={stripeEnabled}
+          />
+        )}
+      </fieldset>
+
+      <div className="mt-auto flex flex-col gap-3 px-[22px] pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+        {isReduction && (
+          <Notice title="ご請求額が減る変更は、この画面では承れません">
+            招待者・主催者へお問い合わせいただくか、当日受付でご相談ください。
+          </Notice>
+        )}
+        {fieldErrors.paymentMethod && (
+          <Notice live title="お支払いの方法を受け付けられませんでした">
+            {fieldErrors.paymentMethod}
+          </Notice>
+        )}
+        {formError && (
+          <Notice live title="回答を送れませんでした">
+            {formError}
+          </Notice>
+        )}
+        {seatFull && !isUpdate ? (
+          <Button
+            type="button"
+            size="invite"
+            className="w-full"
+            onClick={() => {
+              setAttendance("declined");
+              setSeatFull(false);
+            }}
+          >
+            欠席に切り替える
+          </Button>
+        ) : (
+          <Button
+            type="submit"
+            size="invite"
+            className="w-full"
+            disabled={isPending || isReduction}
+          >
+            {submitLabel}
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+/** 出席 / 欠席の切り替え（.lv-seg）。中身はラジオボタン */
+function AttendanceSegment({
+  value,
+  onChange,
+}: {
+  value: "accepted" | "declined";
+  onChange: (value: "accepted" | "declined") => void;
+}) {
+  const name = useId();
+  const options = [
+    { value: "accepted", label: "出席" },
+    { value: "declined", label: "欠席" },
+  ] as const;
+  return (
+    <fieldset className="grid grid-cols-2 overflow-hidden rounded-md shadow-[inset_0_0_0_1.5px_var(--l-wine)]">
+      <legend className="sr-only">出欠</legend>
+      {options.map((o) => (
+        <label
+          key={o.value}
+          className="flex min-h-[46px] cursor-pointer items-center justify-center font-bold text-wine has-[:checked]:bg-wine has-[:checked]:text-ticket has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-wine has-[:focus-visible]:ring-inset"
+        >
+          <input
+            type="radio"
+            name={name}
+            value={o.value}
+            checked={value === o.value}
+            onChange={() => onChange(o.value)}
+            className="sr-only"
+          />
+          {o.label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function AfterPartyCheck({
+  id,
+  label,
+  checked,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  /** 読み上げ用の名前（「本人の懇親会」など） */
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <span className="flex shrink-0 items-center gap-1.5">
+      <Checkbox
+        id={id}
+        aria-label={label}
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={(v) => onChange(v === true)}
+        className="size-6"
+      />
+      <label htmlFor={id} className="text-ink2 text-xs" aria-hidden="true">
+        懇親会
+      </label>
+    </span>
+  );
+}
+
+function BillingSummary({
+  isUpdate,
+  billing,
+  currentBillingTotal,
+  paidAmount,
+  isReduction,
+  stripeEnabled,
+}: {
+  isUpdate: boolean;
+  billing: ReturnType<typeof calcBilling>;
+  currentBillingTotal: number;
+  paidAmount: number;
+  isReduction: boolean;
+  stripeEnabled: boolean;
+}) {
+  const toPay = billing.total - paidAmount;
+  const line = "flex justify-between gap-3 text-[13px] text-ink2";
+  return (
+    <section
+      aria-label="ご請求"
+      aria-live="polite"
+      className="flex flex-col gap-1 bg-ticket px-[22px] py-3.5"
+    >
+      {billing.attendanceSubtotal > 0 && (
+        <div className={line}>
+          <span>
+            参加費 {formatYenJa(billing.attendanceFee)} ×{" "}
+            {billing.attendeeCount} 名
+          </span>
+          <span className="font-num">
+            {formatYenJa(billing.attendanceSubtotal)}
+          </span>
+        </div>
+      )}
+      {billing.afterPartySubtotal > 0 && (
+        <div className={line}>
+          <span>
+            懇親会 {formatYenJa(billing.afterPartyFee)} ×{" "}
+            {billing.afterPartyCount} 名
+          </span>
+          <span className="font-num">
+            {formatYenJa(billing.afterPartySubtotal)}
+          </span>
+        </div>
+      )}
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="font-bold">
+          {isUpdate ? "変更後のご請求" : "ご請求"}
+        </span>
+        <span className="font-bold font-num text-lg">
+          {formatYenJa(billing.total)}
+        </span>
+      </div>
+      {isUpdate && isReduction && (
+        <div className="flex justify-between gap-3 text-ink2 text-xs">
+          <span>変更前のご請求 / 受領済み</span>
+          <span className="font-num">
+            {formatYenJa(currentBillingTotal)} / {formatYenJa(paidAmount)}
+          </span>
+        </div>
+      )}
+      {isUpdate && !isReduction && paidAmount > 0 && (
+        <>
+          <div className={line}>
+            <span>受領済み</span>
+            <span className="font-num">{formatYenJa(paidAmount)}</span>
+          </div>
+          {toPay > 0 && (
+            <div className="flex items-baseline justify-between gap-3 text-wine">
+              <span className="font-bold">変更後に支払う額</span>
+              <span className="font-bold font-num text-lg">
+                {formatYenJa(toPay)}
+              </span>
+            </div>
+          )}
+        </>
+      )}
+      {billing.total > 0 && !isReduction && (
+        <span className="text-ink2 text-xs">
+          {stripeEnabled
+            ? "回答のあと、この招待状からカードで支払えます。"
+            : "会費は当日、受付でお支払いください。"}
+        </span>
+      )}
+    </section>
+  );
+}

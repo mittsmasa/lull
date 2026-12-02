@@ -83,7 +83,7 @@ test("F2-3: 出席済み招待の無効化で座席が解放される", async ({
   const guestPage = await context.newPage();
   await guestPage.goto(acceptedPath);
   await expect(
-    guestPage.getByRole("heading", { name: "招待リンクは無効です" }),
+    guestPage.getByRole("heading", { name: "この招待リンクは無効です" }),
   ).toBeVisible();
   await context.close();
 });

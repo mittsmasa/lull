@@ -176,59 +176,58 @@ export type GuestResponse = {
   afterPartyCompanions?: string[];
 };
 
-// 招待ページの回答フォームを入力する（送信はしない）。
-// 出欠・懇親会・支払い方法の radio は sr-only input でアクセシブルネームを
-// 持たないため、ラベルテキストのクリックで選択する
+// 招待状の回答シート（?answer で開く）を返す。初回は「出欠の回答」、変更は「回答の変更」
+export function answerSheet(page: Page) {
+  return page.getByRole("dialog", { name: /出欠の回答|回答の変更/ });
+}
+
+// 招待状の回答シートを開いて入力する（送信はしない）。
+// 招待状の状態ごとに入口の文言が違う（回答前・満席・出席・欠席）ので、出ているものを押す
 export async function fillGuestResponse(page: Page, response: GuestResponse) {
-  const form = page.locator("form").filter({ hasText: "発表会の出欠" });
-  const toggle = page.getByRole("button", { name: "回答を変更する" });
-  // 招待ページは静的シェルを先に返し、本体は後から流れてくる。`isVisible()` は
-  // 待たない即時判定なので、先にどちらかが現れるまで待ってから分岐する
-  await form.or(toggle).first().waitFor();
-  if (await toggle.isVisible().catch(() => false)) {
-    await toggle.click();
+  const sheet = answerSheet(page);
+  const entry = page.getByRole("link", {
+    name: /^(出欠を回答する|欠席を伝える|変更する|出席に変更する)$/,
+  });
+  // 招待ページは静的シェルを先に返し、本体は後から流れてくる。
+  // `isVisible()` は待たない即時判定なので、先にどちらかが現れるまで待つ
+  await sheet.or(entry).first().waitFor();
+  if (!(await sheet.isVisible().catch(() => false))) {
+    await entry.click();
   }
-  await form.getByLabel("お名前").fill(response.name);
-  await form.getByLabel("メールアドレス").fill(response.email);
-  await form
-    .getByText(response.attendance === "accept" ? "出席します" : "辞退します", {
-      exact: true,
-    })
+  await sheet.waitFor();
+  // 出欠はラジオを見た目のボタン（label）で包んでいる。押すのは label
+  const attendance = response.attendance === "accept" ? "出席" : "欠席";
+  await sheet
+    .locator("label")
+    .filter({ hasText: new RegExp(`^${attendance}$`) })
     .click();
-  for (const [index, companion] of (response.companions ?? []).entries()) {
-    await form.getByRole("button", { name: "同伴者を追加" }).click();
-    await form.getByPlaceholder(`同伴者 ${index + 1} のお名前`).fill(companion);
+  await expect(sheet.getByRole("radio", { name: attendance })).toBeChecked();
+  await sheet.getByLabel(/^お名前/).fill(response.name);
+  // 変更時はメールアドレスが読み取り専用（回答後は変えられない）
+  const email = sheet.getByLabel("メールアドレス");
+  if (!(await email.getAttribute("readonly").then((v) => v !== null))) {
+    await email.fill(response.email);
   }
+  for (const [index, companion] of (response.companions ?? []).entries()) {
+    await sheet.getByRole("button", { name: /^同伴者を追加/ }).click();
+    await sheet.getByLabel(`同伴者 ${index + 1} のお名前`).fill(companion);
+  }
+  // 本人の懇親会はチェック 1 つ。チェックしなければ不参加で送られる
   if (response.afterParty !== undefined) {
-    await form
-      .getByText(response.afterParty ? "参加します" : "参加しません", {
-        exact: true,
-      })
-      .click();
+    await sheet
+      .getByRole("checkbox", { name: "本人の懇親会" })
+      .setChecked(response.afterParty);
   }
   for (const companion of response.afterPartyCompanions ?? []) {
-    await form.getByLabel(companion).check();
-  }
-  // 支払い方法は選択制が廃止され（#334）、Stripe 有効時は自動で
-  // オンライン決済になる。Stripe 無効環境でのみ残る「当日支払い」radio は
-  // required なので、存在するときだけクリックする（キーがあれば radio は
-  // 出ないため確認自体を省く）
-  if (!process.env.STRIPE_SECRET_KEY) {
-    const onsiteRadio = form.getByText("当日支払い", { exact: true });
-    const visible = await onsiteRadio
-      .waitFor({ state: "visible", timeout: 2_000 })
-      .then(() => true)
-      .catch(() => false);
-    if (visible) {
-      await onsiteRadio.click();
-    }
+    await sheet.getByRole("checkbox", { name: `${companion}の懇親会` }).check();
   }
 }
 
 export async function submitGuestResponse(page: Page) {
-  await page
-    .getByRole("button", { name: /回答を(送信|変更)する/ })
-    .last()
+  await answerSheet(page)
+    .getByRole("button", {
+      name: /^(この内容で回答する|この内容で変更する|欠席で回答する)$/,
+    })
     .click();
 }
 
@@ -241,14 +240,8 @@ export async function respondAsGuest(
   await fillGuestResponse(page, response);
   await submitGuestResponse(page);
   await expectToast(page, "回答を受け取りました");
-}
-
-// 初回回答後に出る PWA インストールバナーが操作を遮らないよう閉じる
-export async function dismissPwaBanner(page: Page) {
-  const banner = page.getByTestId("pwa-install-banner");
-  if (await banner.isVisible().catch(() => false)) {
-    await banner.getByRole("button", { name: "あとで" }).click();
-  }
+  // 回答を送るとシートが閉じて招待状に戻る
+  await expect(answerSheet(page)).toHaveCount(0);
 }
 
 // ゲスト管理ページ上段のサマリセル（値が上・ラベルが下の DOM 順）を検証する。

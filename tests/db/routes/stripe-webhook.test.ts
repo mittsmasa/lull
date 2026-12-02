@@ -305,7 +305,7 @@ describe("stripe webhook", () => {
     const mail = sentMails()[0];
     expect(mail.to).toBe("hanako@example.com");
     expect(mail.subject).toContain("お支払いを承りました");
-    expect(mail.text).toContain("- 受領額: ¥3,000");
+    expect(mail.text).toContain("- 受領額: 3,000 円");
     expect(mail.text).toContain("- お支払い方法: オンライン決済");
     expect(mail.text).toContain("■ 内訳");
   });

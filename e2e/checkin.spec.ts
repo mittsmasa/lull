@@ -74,12 +74,15 @@ test("E4: ゲスト側に受付状況が表示される", async ({ browser }) =>
   const context = await newGuestContext(browser);
   const guestPage = await context.newPage();
   await guestPage.goto(guestPath);
-  await expect(guestPage.getByText("受付状況")).toBeVisible();
-  await expect(guestPage.getByText(/受付済み/)).toHaveCount(2);
+  const records = guestPage.getByRole("list", { name: "受付の記録" });
+  await expect(records.getByText(/受付済み/)).toHaveCount(2);
   // ongoing 中は回答変更不可
   await expect(
-    guestPage.getByText("回答の変更期間は終了しました"),
+    guestPage.getByText(/回答の変更期間は終わりました/),
   ).toBeVisible();
+  await expect(guestPage.getByRole("link", { name: "変更する" })).toHaveCount(
+    0,
+  );
   await context.close();
 });
 
@@ -93,12 +96,13 @@ test("E5: 終了後はゲストページが読み取り専用になる", async (
   const guestPage = await context.newPage();
   await guestPage.goto(guestPath);
   await expect(
-    guestPage.getByText(
-      /このイベントは終了しました。お越しいただきありがとうございました/,
-    ),
+    guestPage.getByText(/ご来場ありがとうございました/),
   ).toBeVisible();
   await expect(
-    guestPage.getByRole("button", { name: "回答を変更する" }),
-  ).toHaveCount(0);
+    guestPage.getByRole("region", { name: "あなたの記録" }),
+  ).toContainText("田中二");
+  await expect(guestPage.getByRole("link", { name: "変更する" })).toHaveCount(
+    0,
+  );
   await context.close();
 });

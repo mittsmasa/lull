@@ -11,7 +11,7 @@ async function loginViaEmulator(
   statePath: string,
 ) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Google でサインイン" }).click();
+  await page.getByRole("button", { name: "Google でログイン" }).click();
   await page.getByRole("button", { name: new RegExp(email) }).click();
   await expect(
     page.getByRole("heading", { name: "マイイベント" }),

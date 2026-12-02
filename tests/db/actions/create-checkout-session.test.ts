@@ -111,7 +111,7 @@ describe("createCheckoutSession - ガード条件", () => {
       invitationOverrides: { afterPartyAttendance: null },
     });
     const res = await createCheckoutSession(inv.token);
-    expect(res).toEqual({ error: expect.stringContaining("¥50") });
+    expect(res).toEqual({ error: expect.stringContaining("50 円") });
     expect(mock.checkout.sessions.create).not.toHaveBeenCalled();
   });
 
@@ -259,7 +259,7 @@ describe("createCheckoutSession - 正常系と金額", () => {
       },
     });
     const res = await createCheckoutSession(inv.token);
-    expect(res).toEqual({ error: expect.stringContaining("¥50") });
+    expect(res).toEqual({ error: expect.stringContaining("50 円") });
     expect(mock.checkout.sessions.create).not.toHaveBeenCalled();
   });
 
