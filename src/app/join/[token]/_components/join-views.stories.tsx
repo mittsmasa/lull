@@ -1,7 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
 import { JoinFormView, type JoinFormViewProps } from "./join-form-view";
-import { JoinBand, JoinShell, JoinUnavailable } from "./join-parts";
+import {
+  JoinBand,
+  JoinExpired,
+  JoinInvalid,
+  JoinShell,
+  JoinUsed,
+} from "./join-parts";
 
 /** P1 出演者の参加（P1-signedout / P1-states） */
 const meta = {
@@ -86,13 +92,7 @@ export const NameMissing: Story = {
 export const Used: Story = {
   render: () => (
     <JoinShell>
-      <JoinUnavailable
-        tab="Already used"
-        title="この招待リンクはすでに使われています"
-      >
-        招待リンクは 1 人につき 1
-        本です。参加したい場合は、主催者に新しいリンクを頼んでください。
-      </JoinUnavailable>
+      <JoinUsed />
     </JoinShell>
   ),
 };
@@ -100,10 +100,18 @@ export const Used: Story = {
 export const Expired: Story = {
   render: () => (
     <JoinShell>
-      <JoinBand variant="closed" eyebrow="CLOSED" eventName={EVENT_NAME} />
-      <JoinUnavailable title="この招待リンクは期限切れです" afterBand>
-        発表会は 2027年2月13日 に終わりました。
-      </JoinUnavailable>
+      <JoinExpired
+        eventName={EVENT_NAME}
+        startDatetime={baseForm.event.startDatetime}
+      />
+    </JoinShell>
+  ),
+};
+
+export const Invalid: Story = {
+  render: () => (
+    <JoinShell>
+      <JoinInvalid />
     </JoinShell>
   ),
 };

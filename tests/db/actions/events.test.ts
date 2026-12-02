@@ -321,8 +321,8 @@ describe("updateEvent", () => {
     expect(ng).toMatchObject({
       error: "入力内容を確認してください",
       fieldErrors: {
-        startTime: expect.any(String),
-        totalSeats: expect.any(String),
+        startTime: "開演時刻を「19:00」の形で入力してください。",
+        totalSeats: "座席数は 0 以上にしてください。空欄なら無制限です。",
       },
     });
     expect(ng && "fieldErrors" in ng ? ng.fieldErrors : {}).not.toHaveProperty(

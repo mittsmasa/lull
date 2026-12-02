@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Notice } from "@/components/lull/notice";
 import { Button } from "@/components/ui/button";
 import { formatEpochMonthDayJa, formatYenJa } from "@/lib/format";
-import type { GuestPaymentState } from "@/lib/invitation-view";
+import { type GuestPaymentState, isSeatFull } from "@/lib/invitation-view";
 import type { InvitationForResponse } from "@/lib/queries/invitations";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
 import { EventDetailsWide } from "./event-details";
@@ -27,7 +27,7 @@ export function DeclinedView({
   paymentState: GuestPaymentState;
 }) {
   const { event } = invitation;
-  const isFull = remainingSeats !== null && remainingSeats <= 0;
+  const isFull = isSeatFull(remainingSeats);
   return (
     <>
       <InviterBand invitation={invitation} />

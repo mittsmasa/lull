@@ -50,34 +50,73 @@ const createEventSchema = z.object({
     .max(9999, "座席数は 9999 席までにしてください。"),
 });
 
+// 欄のエラー文は createEventSchema と同じく直し方まで書く
 const updateEventSchema = z.object({
-  name: z.string().min(1).max(100).optional(),
+  name: z
+    .string()
+    .min(1, "発表会の名前を入力してください。")
+    .max(100, "発表会の名前は 100 文字までにしてください。")
+    .optional(),
   date: z
     .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "開催日を選んでください。")
     .optional(),
   startTime: z
     .string()
-    .regex(/^\d{2}:\d{2}$/)
+    .regex(/^\d{2}:\d{2}$/, "開演時刻を「19:00」の形で入力してください。")
     .optional(),
   openTime: z
     .string()
-    .regex(/^\d{2}:\d{2}$/)
+    .regex(/^\d{2}:\d{2}$/, "開場時刻を「18:30」の形で入力してください。")
     .nullable()
     .optional(),
-  venue: z.string().min(1).max(200).optional(),
-  address: z.string().max(300).nullable().optional(),
-  totalSeats: z.number().int().min(0).max(9999).optional(),
-  attendanceFee: z.number().int().min(0).max(1000000).optional(),
+  venue: z
+    .string()
+    .min(1, "会場を入力してください。")
+    .max(200, "会場は 200 文字までにしてください。")
+    .optional(),
+  address: z
+    .string()
+    .max(300, "住所は 300 文字までにしてください。")
+    .nullable()
+    .optional(),
+  totalSeats: z
+    .number("座席数は数字で入力してください。")
+    .int("座席数は整数で入力してください。")
+    .min(0, "座席数は 0 以上にしてください。空欄なら無制限です。")
+    .max(9999, "座席数は 9999 席までにしてください。")
+    .optional(),
+  attendanceFee: z
+    .number("参加費は数字で入力してください。")
+    .int("参加費は整数で入力してください。")
+    .min(0, "参加費は 0 円以上にしてください。")
+    .max(1000000, "参加費は 1,000,000 円までにしてください。")
+    .optional(),
   afterPartyEnabled: z.boolean().optional(),
-  afterPartyVenue: z.string().max(200).nullable().optional(),
+  afterPartyVenue: z
+    .string()
+    .max(200, "懇親会の会場は 200 文字までにしてください。")
+    .nullable()
+    .optional(),
   afterPartyStartTime: z
     .string()
-    .regex(/^\d{2}:\d{2}$/)
+    .regex(
+      /^\d{2}:\d{2}$/,
+      "懇親会の開始時刻を「21:00」の形で入力してください。",
+    )
     .nullable()
     .optional(),
-  afterPartyFee: z.number().int().min(0).max(1000000).optional(),
-  paymentNote: z.string().max(500).nullable().optional(),
+  afterPartyFee: z
+    .number("懇親会費は数字で入力してください。")
+    .int("懇親会費は整数で入力してください。")
+    .min(0, "懇親会費は 0 円以上にしてください。")
+    .max(1000000, "懇親会費は 1,000,000 円までにしてください。")
+    .optional(),
+  paymentNote: z
+    .string()
+    .max(500, "支払いの案内は 500 文字までにしてください。")
+    .nullable()
+    .optional(),
 });
 
 // ============================================================
@@ -309,8 +348,7 @@ export async function updateEvent(
     const fieldErrors: UpdateEventFieldErrors = {};
     for (const [key, messages] of Object.entries(flat)) {
       if (messages && messages.length > 0) {
-        fieldErrors[key as keyof UpdateEventFieldErrors] =
-          "入力内容を確認してください";
+        fieldErrors[key as keyof UpdateEventFieldErrors] = messages[0];
       }
     }
     return invalid(fieldErrors);
