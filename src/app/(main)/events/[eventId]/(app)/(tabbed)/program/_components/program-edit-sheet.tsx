@@ -1,5 +1,6 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { SidePanel } from "@/app/(main)/events/[eventId]/_components/side-panel";
@@ -159,9 +160,19 @@ export function ProgramEditSheet({
     };
     setFormError(null);
     startTransition(async () => {
-      const result = program
-        ? await updateProgram(eventId, program.id, data)
-        : await createProgram(eventId, data);
+      let result: Awaited<ReturnType<typeof createProgram>>;
+      try {
+        result = program
+          ? await updateProgram(eventId, program.id, data)
+          : await createProgram(eventId, data);
+      } catch (e) {
+        unstable_rethrow(e);
+        setErrors({});
+        setFormError(
+          "通信できませんでした。電波のよい場所で、もう一度保存してください。",
+        );
+        return;
+      }
       if (result === null) {
         setErrors({});
         toast.success(isNew ? "演目を追加しました" : "演目を保存しました");

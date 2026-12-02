@@ -1,5 +1,6 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Notice } from "@/components/lull/notice";
@@ -48,7 +49,16 @@ export function ConfirmDialog({
   const handleConfirm = () => {
     setError(null);
     startTransition(async () => {
-      const result = await onConfirm();
+      let result: ConfirmResult;
+      try {
+        result = await onConfirm();
+      } catch (e) {
+        unstable_rethrow(e);
+        setError(
+          "通信できませんでした。電波のよい場所で、もう一度お試しください。",
+        );
+        return;
+      }
       if (result?.error) {
         setError(result.error);
         return;
