@@ -167,7 +167,106 @@ body:has([data-event-tabbar]) [data-sonner-toaster] {
   }
 }
 
+@keyframes lull-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes lull-slide {
+  from {
+    translate: var(--lull-slide-from) 0;
+  }
+  to {
+    translate: var(--lull-slide-to) 0;
+  }
+}
+
 .lull-skeleton-in {
   animation: lull-fade-in 150ms ease-out 200ms both;
 }
 
+/*
+ * ページの移り変わり（React の ViewTransition）。名前は src/components/lull/transitions.tsx の定数と同じ。
+ * 消えるほうを短く先に、現れるほうをあとにする。どれも 300ms 未満の ease-out
+ */
+
+/* A. 骨格から中身への受け渡し */
+::view-transition-old(.lull-reveal-out) {
+  animation: lull-fade-out 120ms ease-out both;
+}
+::view-transition-new(.lull-reveal) {
+  animation: lull-fade-in 180ms ease-out both;
+}
+
+/* B. 管理のタブとサイドナビ。本文だけ crossfade する */
+::view-transition-old(.swap) {
+  animation: lull-fade-out 150ms ease-out both;
+}
+::view-transition-new(.swap) {
+  animation: lull-fade-in 150ms ease-out both;
+}
+
+/* C. 発表会の一覧からホームへ進む・戻る。60px ずらして向きを伝える */
+::view-transition-old(.nav-forward),
+::view-transition-old(.nav-back) {
+  animation:
+    lull-fade-out 150ms ease-out both,
+    lull-slide 250ms ease-out both;
+}
+::view-transition-new(.nav-forward),
+::view-transition-new(.nav-back) {
+  animation:
+    lull-fade-in 200ms ease-out 50ms both,
+    lull-slide 250ms ease-out both;
+}
+::view-transition-old(.nav-forward) {
+  --lull-slide-from: 0px;
+  --lull-slide-to: -60px;
+}
+::view-transition-new(.nav-forward) {
+  --lull-slide-from: 60px;
+  --lull-slide-to: 0px;
+}
+::view-transition-old(.nav-back) {
+  --lull-slide-from: 0px;
+  --lull-slide-to: 60px;
+}
+::view-transition-new(.nav-back) {
+  --lull-slide-from: -60px;
+  --lull-slide-to: 0px;
+}
+
+/* 上のバー、タブ、サイドナビは動かさない。動くのは本文だけ */
+::view-transition-group(lull-topbar),
+::view-transition-group(lull-tabbar),
+::view-transition-group(lull-sidenav) {
+  animation: none;
+}
+::view-transition-old(lull-topbar),
+::view-transition-old(lull-tabbar),
+::view-transition-old(lull-sidenav) {
+  display: none;
+}
+::view-transition-new(lull-topbar),
+::view-transition-new(lull-tabbar),
+::view-transition-new(lull-sidenav) {
+  animation: none;
+}
+
+/* 動いているあいだも押下を下のページへ通す */
+::view-transition {
+  pointer-events: none;
+}
+
+/* reduced-motion では位置の移動を外し、opacity だけ残す */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.nav-forward),
+  ::view-transition-old(.nav-back) {
+    animation: lull-fade-out 150ms ease-out both;
+  }
+  ::view-transition-new(.nav-forward),
+  ::view-transition-new(.nav-back) {
+    animation: lull-fade-in 200ms ease-out 50ms both;
+  }
+}

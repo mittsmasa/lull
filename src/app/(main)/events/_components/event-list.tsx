@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Meter } from "@/components/lull/meter";
+import { NAV_FORWARD } from "@/components/lull/transitions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { EventStatus, MemberRole } from "@/db/schema";
@@ -91,6 +92,7 @@ function EventCard({ event }: { event: EventListItem }) {
   return (
     <Link
       href={eventPath(event.id)}
+      transitionTypes={[NAV_FORWARD]}
       className="flex h-full flex-col gap-2.5 rounded-[10px] bg-ticket p-4 transition-shadow hover:shadow-[inset_0_0_0_1.5px_var(--l-line)] md:bg-paper"
     >
       <div className="flex items-center justify-between gap-2.5">

@@ -59,8 +59,10 @@ function TopEntrySkeleton() {
       <div className="mt-auto flex flex-col gap-2 lg:mt-0 lg:gap-3.5 lg:rounded-[10px] lg:bg-ticket lg:p-7">
         <Bone className="hidden h-7 w-40 lg:block" />
         <Bone className="h-14 w-full rounded-md" />
-        <Bone className="h-3 w-full" />
-        <Bone className="h-3 w-1/3" />
+        <div className="flex flex-col gap-2">
+          <Bone className="h-3 w-full" />
+          <Bone className="h-3 w-1/3" />
+        </div>
       </div>
     </LoadingRegion>
   );

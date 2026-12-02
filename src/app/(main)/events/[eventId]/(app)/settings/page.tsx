@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { Bone, LoadingRegion } from "@/components/lull/skeleton";
+import { PageReveal } from "@/components/lull/transitions";
 import { canDeleteEvent, canEditEvent } from "@/lib/event-status";
 import { getEventDetail, getEventMembership } from "@/lib/queries/events";
 import { requireSessionForRender } from "@/lib/session";
 import { isStripeEnabled } from "@/lib/stripe";
+import { cn } from "@/lib/utils";
 import { DeleteEventSection } from "./_components/delete-event";
 import { SettingsForm } from "./_components/settings-form";
 import type { SettingsEvent } from "./_components/settings-parts";
@@ -19,9 +20,9 @@ export default function EventSettingsPage(
 ) {
   return (
     <main className="flex-1">
-      <Suspense fallback={<SettingsSkeleton />}>
+      <PageReveal fallback={<SettingsSkeleton />}>
         <SettingsContent params={props.params} />
-      </Suspense>
+      </PageReveal>
     </main>
   );
 }
@@ -106,10 +107,14 @@ function SettingsSkeleton() {
           <Bone className="h-11 w-24 rounded-md" />
         </div>
         <div className="md:hidden" />
-        {["basics", "seats", "fee"].map((key) => (
+        {["basics", "seats", "fee"].map((key, i) => (
           <div
             key={key}
-            className="flex flex-col gap-2.5 border-rule border-t px-[18px] pt-3.5 first-of-type:border-t-0 md:gap-3 md:rounded-[10px] md:border-t-0 md:bg-paper md:p-4"
+            className={cn(
+              "flex flex-col gap-2.5 border-rule px-[18px] pt-3.5 md:gap-3 md:rounded-[10px] md:border-t-0 md:bg-paper md:p-4",
+              // 実物と同じく、最初の欄だけ上の区切り線を持たない
+              i > 0 && "border-t",
+            )}
           >
             <Bone className="w-20" />
             <Bone className="h-3 w-24" />

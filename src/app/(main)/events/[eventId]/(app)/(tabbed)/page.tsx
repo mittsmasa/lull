@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { Bone, LoadingRegion } from "@/components/lull/skeleton";
+import { PageReveal, PageTransition } from "@/components/lull/transitions";
 import { type RecentReply, selectRecentReplies } from "@/lib/event-home";
 import {
   getEventDetail,
@@ -15,9 +15,11 @@ import { EventHome } from "../../_components/event-home";
 /** M3 ホーム（段階ごと） */
 export default function EventHomePage(props: PageProps<"/events/[eventId]">) {
   return (
-    <Suspense fallback={<HomeSkeleton />}>
-      <EventHomeContent params={props.params} />
-    </Suspense>
+    <PageTransition>
+      <PageReveal fallback={<HomeSkeleton />}>
+        <EventHomeContent params={props.params} />
+      </PageReveal>
+    </PageTransition>
   );
 }
 

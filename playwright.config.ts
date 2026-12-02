@@ -26,6 +26,8 @@ export default defineConfig({
     timezoneId: "Asia/Tokyo",
     // 招待リンク発行はクリップボード経由で URL を受け取るため
     permissions: ["clipboard-read", "clipboard-write"],
+    // ページの移り変わりの位置の動きを外し、クリックの位置をぶらさない
+    reducedMotion: "reduce",
   },
   projects: [
     {

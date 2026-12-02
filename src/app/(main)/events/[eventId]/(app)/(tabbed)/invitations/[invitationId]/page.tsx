@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { PageSkeletonBody } from "@/app/(main)/events/[eventId]/_components/page-parts";
+import { PageReveal, PageTransition } from "@/components/lull/transitions";
 import { getInvitationForAdmin } from "@/lib/queries/invitations";
 import { InvitationDetailSheet } from "../_components/invitation-detail";
 import { InvitationsView } from "../_components/invitations-view";
@@ -17,9 +17,11 @@ export default function InvitationDetailPage(
   props: PageProps<"/events/[eventId]/invitations/[invitationId]">,
 ) {
   return (
-    <Suspense fallback={<PageSkeletonBody subject="招待" rows={6} />}>
-      <DetailContent params={props.params} />
-    </Suspense>
+    <PageTransition>
+      <PageReveal fallback={<PageSkeletonBody subject="招待" rows={6} />}>
+        <DetailContent params={props.params} />
+      </PageReveal>
+    </PageTransition>
   );
 }
 

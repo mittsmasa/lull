@@ -5,6 +5,7 @@ import { useSelectedLayoutSegments } from "next/navigation";
 import { toast } from "sonner";
 import { AccountMenu } from "@/app/(main)/_components/account-menu";
 import { signOutAndReload } from "@/app/(main)/_components/sign-out";
+import { NAV_BACK, SWAP } from "@/components/lull/transitions";
 import { Badge } from "@/components/ui/badge";
 import { eventPath, eventTabOfSegment } from "@/lib/event-routes";
 import {
@@ -50,11 +51,13 @@ export function SideNav({ nav }: { nav: EventNavData }) {
   return (
     <nav
       aria-label="発表会のメニュー"
+      style={{ viewTransitionName: "lull-sidenav" }}
       className="flex min-h-full flex-col gap-0.5 px-3 py-5"
     >
       <div className="flex flex-col gap-1 px-2.5 pt-1 pb-4">
         <Link
           href="/events"
+          transitionTypes={[NAV_BACK]}
           className="w-fit font-cond text-[22px] text-wine tracking-[0.04em]"
         >
           Lull
@@ -100,6 +103,7 @@ export function SideNav({ nav }: { nav: EventNavData }) {
           <Link
             key={tab}
             href={eventPath(nav.eventId, tab)}
+            transitionTypes={[SWAP]}
             aria-current={active === tab ? "page" : undefined}
             className={cn(
               sideItem,
@@ -135,7 +139,7 @@ export function SideNav({ nav }: { nav: EventNavData }) {
             設定
           </Link>
         )}
-        <Link href="/events" className={sideItem}>
+        <Link href="/events" transitionTypes={[NAV_BACK]} className={sideItem}>
           イベント一覧へ
         </Link>
         <button
@@ -173,7 +177,10 @@ export function TopBar({ nav }: { nav: EventNavData }) {
     isOrganizer && segment === null && nav.status !== "ongoing";
 
   return (
-    <header className="flex min-h-14 items-center gap-2.5 py-2 pr-2 pl-[18px]">
+    <header
+      style={{ viewTransitionName: "lull-topbar" }}
+      className="flex min-h-14 items-center gap-2.5 py-2 pr-2 pl-[18px]"
+    >
       <p className="line-clamp-2 flex-1 font-bold text-[15px] leading-snug [overflow-wrap:anywhere]">
         {nav.name}
       </p>
@@ -187,7 +194,11 @@ export function TopBar({ nav }: { nav: EventNavData }) {
       )}
       <AccountMenu
         links={[
-          { href: "/events", label: "イベント一覧へ" },
+          {
+            href: "/events",
+            label: "イベント一覧へ",
+            transitionTypes: [NAV_BACK],
+          },
           ...(isOrganizer ? [{ href: settingsHref, label: "設定" }] : []),
         ]}
       />
@@ -225,6 +236,7 @@ export function TabBar({ nav }: { nav: EventNavData }) {
     <nav
       aria-label="発表会のタブ"
       data-event-tabbar=""
+      style={{ viewTransitionName: "lull-tabbar" }}
       className="fixed inset-x-0 bottom-0 z-40 grid h-[calc(68px+env(safe-area-inset-bottom))] grid-cols-5 border-rule border-t bg-paper pb-[env(safe-area-inset-bottom)]"
     >
       {EVENT_TABS.map((tab) => {
@@ -250,6 +262,7 @@ export function TabBar({ nav }: { nav: EventNavData }) {
           <Link
             key={tab}
             href={eventPath(nav.eventId, tab)}
+            transitionTypes={[SWAP]}
             aria-current={on ? "page" : undefined}
             className={cn(tabItem, on && "font-bold text-wine")}
           >

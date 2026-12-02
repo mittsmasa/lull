@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { PageReveal } from "@/components/lull/transitions";
 import { needsMembership, selectJoinView } from "@/lib/join-view";
 import { getEventMembership } from "@/lib/queries/events";
 import { getPerformerInvitationByToken } from "@/lib/queries/members";
@@ -17,9 +17,9 @@ import {
 export default function JoinPage(props: PageProps<"/join/[token]">) {
   return (
     <JoinShell>
-      <Suspense fallback={<JoinSkeleton />}>
+      <PageReveal fallback={<JoinSkeleton />}>
         <JoinContent params={props.params} />
-      </Suspense>
+      </PageReveal>
     </JoinShell>
   );
 }

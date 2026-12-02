@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { PageSkeletonBody } from "@/app/(main)/events/[eventId]/_components/page-parts";
+import { PageReveal, PageTransition } from "@/components/lull/transitions";
 import { getEventMembership } from "@/lib/queries/events";
 import {
   getEventForMemberManagement,
@@ -18,9 +18,11 @@ export default function PerformersPage(
   props: PageProps<"/events/[eventId]/performers">,
 ) {
   return (
-    <Suspense fallback={<PageSkeletonBody subject="出演者" rows={5} />}>
-      <PerformersContent params={props.params} />
-    </Suspense>
+    <PageTransition>
+      <PageReveal fallback={<PageSkeletonBody subject="出演者" rows={5} />}>
+        <PerformersContent params={props.params} />
+      </PageReveal>
+    </PageTransition>
   );
 }
 

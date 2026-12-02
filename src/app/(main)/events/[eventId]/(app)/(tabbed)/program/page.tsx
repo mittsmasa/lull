@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { PageSkeletonBody } from "@/app/(main)/events/[eventId]/_components/page-parts";
+import { PageReveal, PageTransition } from "@/components/lull/transitions";
 import { getEventMembership } from "@/lib/queries/events";
 import {
   getEventForProgramManagement,
@@ -21,9 +21,11 @@ export default function ProgramPage(
   props: PageProps<"/events/[eventId]/program">,
 ) {
   return (
-    <Suspense fallback={<PageSkeletonBody subject="演目" rows={6} />}>
-      <ProgramContent params={props.params} />
-    </Suspense>
+    <PageTransition>
+      <PageReveal fallback={<PageSkeletonBody subject="演目" rows={6} />}>
+        <ProgramContent params={props.params} />
+      </PageReveal>
+    </PageTransition>
   );
 }
 

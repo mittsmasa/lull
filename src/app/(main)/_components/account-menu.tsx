@@ -20,7 +20,12 @@ export function AccountMenu({
   links = [],
 }: {
   /** ログアウトの上に並べる移動先 */
-  links?: { href: string; label: string }[];
+  links?: {
+    href: string;
+    label: string;
+    /** ページの移り変わりの型（src/components/lull/transitions.tsx） */
+    transitionTypes?: string[];
+  }[];
 }) {
   return (
     <DropdownMenu>
@@ -32,7 +37,9 @@ export function AccountMenu({
       <DropdownMenuContent align="end" className="min-w-44">
         {links.map((link) => (
           <DropdownMenuItem key={link.href} asChild>
-            <Link href={link.href}>{link.label}</Link>
+            <Link href={link.href} transitionTypes={link.transitionTypes}>
+              {link.label}
+            </Link>
           </DropdownMenuItem>
         ))}
         {links.length > 0 && <DropdownMenuSeparator />}

@@ -1,5 +1,5 @@
-import { Suspense } from "react";
 import { SaveGuestToken } from "@/components/guest-token-store";
+import { PageReveal } from "@/components/lull/transitions";
 import {
   selectInvitationView,
   summarizeGuestPayment,
@@ -33,12 +33,12 @@ import { MemoryView } from "./_components/view-memory";
 export default function InvitationResponsePage(props: PageProps<"/i/[token]">) {
   return (
     <InviteShell>
-      <Suspense fallback={<InvitationSkeleton />}>
+      <PageReveal fallback={<InvitationSkeleton />}>
         <InvitationResponseContent
           params={props.params}
           searchParams={props.searchParams}
         />
-      </Suspense>
+      </PageReveal>
     </InviteShell>
   );
 }
