@@ -167,6 +167,8 @@ export const LookupError: Story = {
 };
 
 /** 照会が通信できなかったら「見つからない」ではなく通信のエラーとして出す */
+/** LookupNetworkError で進める時刻（ms） */
+let lookupElapsed = 0;
 export const LookupNetworkError: Story = {
   args: {
     ...base,
@@ -176,14 +178,24 @@ export const LookupNetworkError: Story = {
       }),
     }),
   },
-  decorators: [withPreset()],
+  decorators: [
+    withPreset({
+      clock: { now: () => at(50) + lookupElapsed, newId: () => `c${++ids}` },
+    }),
+  ],
   play: async ({ args, canvas }) => {
+    lookupElapsed = 0;
     await userEvent.click(canvas.getByRole("button", { name: /QR を読む/ }));
     await expect(
       await canvas.findByText("照会できませんでした"),
     ).toBeInTheDocument();
     await expect(canvas.queryByText("招待が見つかりません")).toBeNull();
-    // 同じ QR を見せたまま（時刻は進まない）でも、通信が戻れば照会し直せる
+    // 失敗の直後に同じ QR を読んでも、すぐには照会し直さない
+    lookupElapsed = 1000;
+    await userEvent.click(canvas.getByRole("button", { name: /QR を読む/ }));
+    await expect(args.actions.lookup).toHaveBeenCalledTimes(1);
+    // 同じ QR を見せたままでも、3 秒たてば照会し直す
+    lookupElapsed = 3000;
     await userEvent.click(canvas.getByRole("button", { name: /QR を読む/ }));
     await waitFor(() => expect(args.actions.lookup).toHaveBeenCalledTimes(2));
   },
