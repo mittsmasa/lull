@@ -82,7 +82,8 @@ export function InvitationDetailSheet({
     copy: !invalid,
     proxy: isOrganizer && open && !invalid && attendance !== "pending",
     invalidate: open && !invalid,
-    remove: invalid && status !== "finished",
+    // 返金待ちの受領が残る招待は、記録ごと消えないよう一覧と同じく削除を出さない
+    remove: invalid && status !== "finished" && money.mark !== "refund",
     mark: isOrganizer && money.mark === "unpaid",
     unmark: isOrganizer && invitation.paidAt !== null,
   };

@@ -8,12 +8,12 @@ export const metadata: Metadata = { title: "発表会を作る" };
 /** M2 イベント作成（作った人が主催者になり、下書きで始まる） */
 export default function NewEventPage() {
   return (
-    <div className="min-h-dvh md:bg-ticket md:pb-10">
+    <main className="min-h-dvh md:bg-ticket md:pb-10">
       <Suspense fallback={null}>
         <SignInGate />
       </Suspense>
       <CreateEventForm />
-    </div>
+    </main>
   );
 }
 
