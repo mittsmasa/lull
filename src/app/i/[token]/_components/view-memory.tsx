@@ -1,4 +1,10 @@
-import { formatEpochTime, formatInviteDate, formatYenJa } from "@/lib/format";
+import {
+  formatDateDot,
+  formatDateDotPadded,
+  formatDateJa,
+  formatEpochTime,
+  formatYenJa,
+} from "@/lib/format";
 import type { GuestPaymentState } from "@/lib/invitation-view";
 import type { InvitationForResponse } from "@/lib/queries/invitations";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
@@ -72,7 +78,7 @@ export function MemoryView({
     <>
       <InviteBand
         height="short"
-        eyebrow={`${formatInviteDate(event.startDatetime, "padded")} ・ CLOSED`}
+        eyebrow={`${formatDateDotPadded(event.startDatetime)} ・ CLOSED`}
         title="Thank you"
         scale="small"
         sub={`ご来場ありがとうございました ・ ${event.name}`}
@@ -125,11 +131,11 @@ export function MemoryView({
             <ProgramSection
               programs={programs}
               art={false}
-              caption={`${formatInviteDate(event.startDatetime, "long").replace(/ \w+$/, "")} ・ ${event.venue}`}
+              caption={`${formatDateDot(event.startDatetime).replace(/ \w+$/, "")} ・ ${event.venue}`}
             />
           ) : (
             <p className="text-[13px] text-ink2">
-              {formatInviteDate(event.startDatetime, "ja")} ・ {event.venue}
+              {formatDateJa(event.startDatetime)} ・ {event.venue}
             </p>
           )
         }

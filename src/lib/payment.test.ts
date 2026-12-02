@@ -5,7 +5,6 @@ import {
   calcChangeFloor,
   calcDue,
   calcShortfall,
-  formatYen,
   isFullyPaid,
   isPaid,
   isUnderpaid,
@@ -260,14 +259,5 @@ describe("summarizeBilling", () => {
       billingTotal: 0,
       paidTotal: 0,
     });
-  });
-});
-
-describe("formatYen", () => {
-  it("3 桁区切りで ¥ を付ける", () => {
-    expect(formatYen(0)).toBe("¥0");
-    expect(formatYen(500)).toBe("¥500");
-    expect(formatYen(3000)).toBe("¥3,000");
-    expect(formatYen(1234567)).toBe("¥1,234,567");
   });
 });

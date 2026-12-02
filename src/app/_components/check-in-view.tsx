@@ -49,9 +49,9 @@ import {
   statusLabels,
   statusVariants,
 } from "@/lib/event-status";
+import { formatYen } from "@/lib/format";
 import {
   calcBilling,
-  formatYen,
   PAID_METHOD_LABELS,
   STRIPE_MIN_AMOUNT_JPY,
 } from "@/lib/payment";

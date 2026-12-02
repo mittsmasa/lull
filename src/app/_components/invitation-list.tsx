@@ -41,11 +41,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import type { EventStatus } from "@/db/schema";
 import { copyText } from "@/lib/clipboard";
+import { formatYen } from "@/lib/format";
 import { formatGuestInvitationCopy } from "@/lib/invitation-copy";
 import {
   calcBilling,
   type FeeSettings,
-  formatYen,
   isUnderpaid,
   PAID_METHOD_LABELS,
 } from "@/lib/payment";

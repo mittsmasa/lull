@@ -61,7 +61,7 @@ export function DeclinedView({
                 <>
                   <Button
                     asChild
-                    size="invite"
+                    size="tall"
                     variant="outline"
                     className="w-full"
                   >

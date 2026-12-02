@@ -227,8 +227,3 @@ export const PAID_METHOD_LABELS: Record<PaidMethod, string> = {
   electronic: "電子決済",
   manual: "手動記録",
 };
-
-/** 金額を「¥1,000」形式にフォーマット */
-export function formatYen(amount: number): string {
-  return `¥${amount.toLocaleString("ja-JP")}`;
-}

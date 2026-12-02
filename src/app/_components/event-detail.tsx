@@ -48,12 +48,8 @@ import {
   statusVariants,
   transitionLabels,
 } from "@/lib/event-status";
-import { formatDatetime } from "@/lib/format";
-import {
-  formatYen,
-  isValidOnlineFee,
-  STRIPE_MIN_AMOUNT_JPY,
-} from "@/lib/payment";
+import { formatDatetime, formatYen } from "@/lib/format";
+import { isValidOnlineFee, STRIPE_MIN_AMOUNT_JPY } from "@/lib/payment";
 import type { EventStats } from "@/lib/queries/events";
 import { VenueField } from "./venue-field";
 import { VenueLink } from "./venue-link";

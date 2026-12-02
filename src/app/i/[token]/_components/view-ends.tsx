@@ -1,6 +1,6 @@
 import { HandArt } from "@/components/lull/hand-art";
 import { Notice } from "@/components/lull/notice";
-import { formatInviteDate } from "@/lib/format";
+import { formatDateDotPadded, formatDateJa } from "@/lib/format";
 import { InviteBand, InviteTab } from "./invite-parts";
 
 /**
@@ -60,8 +60,7 @@ export function ExpiredView({ event }: { event: EndsEvent }) {
         <HandArt art="moon" size="large" tone="wine" width={104} />
         <EndsTitle>招待リンクの期限が切れました</EndsTitle>
         <p className="text-[13px] text-ink2">
-          この発表会は {formatInviteDate(event.startDatetime, "ja")}{" "}
-          に終わりました。
+          この発表会は {formatDateJa(event.startDatetime)} に終わりました。
         </p>
       </EndsBody>
     </>
@@ -75,7 +74,7 @@ export function RestrictedView({ event }: { event: EndsEvent }) {
       <InviteBand
         height="short"
         scale="small"
-        eyebrow={formatInviteDate(event.startDatetime, "padded")}
+        eyebrow={formatDateDotPadded(event.startDatetime)}
         title={event.name}
         art={false}
       />

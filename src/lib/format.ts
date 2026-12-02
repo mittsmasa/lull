@@ -1,4 +1,35 @@
 /**
+ * 日時と金額の表示用フォーマット。1 関数 1 表記で、名前は下の語から組み立てる。
+ *
+ * | 語 | 意味 |
+ * |---|---|
+ * | （接頭なし） | 入力は "YYYY-MM-DDTHH:mm..." の文字列。書かれた日付をそのまま使い、タイムゾーンを経由しない |
+ * | `Epoch` | 入力は epoch ミリ秒。JST で表示する |
+ * | `Date` / `MonthDay` / `Time` / `Datetime` | 年月日 / 月日 / 時:分 / 年月日と時:分 |
+ * | （接尾なし） | 区切りは記号（"/" ":" "¥"） |
+ * | `Dot` | "." 区切りに英字の曜日（"2.13 SAT"）。招待状・半券の欧文表記 |
+ * | `Weekday` | 和文の曜日（"（土）"）を付ける |
+ * | `Ja` | 単位を漢字で書く（"年月日"、"円"） |
+ * | `Padded` | 月日を 2 桁にそろえる |
+ * | `Yen` | 金額（円の整数）。`formatYen` は "¥1,000"、`formatYenJa` は "1,000 円" |
+ *
+ * | 関数 | 例 |
+ * |---|---|
+ * | formatDatetime | 2026/03/15 14:00 |
+ * | formatDate | 2026/03/15 |
+ * | formatTime | 14:00 |
+ * | formatDateJa | 2027年2月13日 |
+ * | formatMonthDayDot | 2.13 SAT |
+ * | formatDateDot | 2027.2.13 SAT |
+ * | formatDateDotPadded | 2027.02.13 SAT |
+ * | formatEpochDatetime | 2026/03/15 14:00 |
+ * | formatEpochTime | 18:42 |
+ * | formatEpochMonthDayJa | 12月1日 |
+ * | formatYen | ¥1,000 |
+ * | formatYenJa | 1,000 円 |
+ */
+
+/**
  * datetime 文字列を表示用にフォーマット
  * "2026-03-15T14:00" → "2026/03/15 14:00"
  * ISO 8601 タイムゾーン付き ("2026-03-15T14:00:00+09:00") にも対応
@@ -58,10 +89,12 @@ export function formatTime(datetime: string): string {
   return match[1];
 }
 
-/**
- * 金額を「6,000 円」形式にフォーマット（ゲストに見せる画面・メール用）。
- * 管理画面は formatYen（「¥6,000」）のまま
- */
+/** 金額を "¥1,000" にする。記号で詰めて見せる管理画面の旧表記 */
+export function formatYen(amount: number): string {
+  return `¥${amount.toLocaleString("ja-JP")}`;
+}
+
+/** 金額を "6,000 円" にする。ゲストに見せる画面・メール用 */
 export function formatYenJa(amount: number): string {
   return `${amount.toLocaleString("ja-JP")} 円`;
 }
@@ -84,29 +117,32 @@ function parseDateParts(datetime: string): DateParts | null {
   return { year, month, day, week };
 }
 
-/**
- * 招待状の日付表記。
- * - short: "2.13 SAT"
- * - long: "2027.2.13 SAT"
- * - padded: "2027.02.13 SAT"
- * - ja: "2027年2月13日"
- */
-export function formatInviteDate(
-  datetime: string,
-  style: "short" | "long" | "padded" | "ja",
-): string {
+/** "2027年2月13日"。和文の本文で使う */
+export function formatDateJa(datetime: string): string {
   const p = parseDateParts(datetime);
   if (!p) return datetime;
-  switch (style) {
-    case "short":
-      return `${p.month}.${p.day} ${p.week}`;
-    case "long":
-      return `${p.year}.${p.month}.${p.day} ${p.week}`;
-    case "padded":
-      return `${p.year}.${String(p.month).padStart(2, "0")}.${String(p.day).padStart(2, "0")} ${p.week}`;
-    case "ja":
-      return `${p.year}年${p.month}月${p.day}日`;
-  }
+  return `${p.year}年${p.month}月${p.day}日`;
+}
+
+/** "2.13 SAT"。半券の Date 欄など、年を省く欧文表記 */
+export function formatMonthDayDot(datetime: string): string {
+  const p = parseDateParts(datetime);
+  if (!p) return datetime;
+  return `${p.month}.${p.day} ${p.week}`;
+}
+
+/** "2027.2.13 SAT"。年つきの欧文表記 */
+export function formatDateDot(datetime: string): string {
+  const p = parseDateParts(datetime);
+  if (!p) return datetime;
+  return `${p.year}.${p.month}.${p.day} ${p.week}`;
+}
+
+/** "2027.02.13 SAT"。見出しの上の小さな欧文表記。桁をそろえる */
+export function formatDateDotPadded(datetime: string): string {
+  const p = parseDateParts(datetime);
+  if (!p) return datetime;
+  return `${p.year}.${String(p.month).padStart(2, "0")}.${String(p.day).padStart(2, "0")} ${p.week}`;
 }
 
 /**

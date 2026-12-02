@@ -1,4 +1,9 @@
-import { formatInviteDate, formatTime, formatYenJa } from "@/lib/format";
+import {
+  formatDateDot,
+  formatMonthDayDot,
+  formatTime,
+  formatYenJa,
+} from "@/lib/format";
 import type { InvitationForResponse } from "@/lib/queries/invitations";
 import { InviteRow, InviteTab, MapLink } from "./invite-parts";
 
@@ -45,8 +50,7 @@ export function EventRows({
     <div className="flex flex-col gap-1">
       <InviteRow label="日時">
         <span className="font-num">
-          {formatInviteDate(event.startDatetime, "short")} ・{" "}
-          {openStartJa(event)}
+          {formatMonthDayDot(event.startDatetime)} ・ {openStartJa(event)}
         </span>
       </InviteRow>
       <InviteRow label="会場">
@@ -103,7 +107,7 @@ export function EventDetailsWide({
             <InviteTab>Date</InviteTab>
           </dt>
           <dd className="font-num text-base">
-            {formatInviteDate(event.startDatetime, "long")}
+            {formatDateDot(event.startDatetime)}
           </dd>
         </div>
       )}

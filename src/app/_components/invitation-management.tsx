@@ -5,7 +5,8 @@ import { CreateInvitationDialog } from "@/app/_components/create-invitation-dial
 import { InvitationList } from "@/app/_components/invitation-list";
 import type { EventStatus, MemberRole } from "@/db/schema";
 import { statusDotClass, statusLabels } from "@/lib/event-status";
-import { type BillingTotals, formatYen } from "@/lib/payment";
+import { formatYen } from "@/lib/format";
+import type { BillingTotals } from "@/lib/payment";
 import type {
   InvitationItem,
   PaymentSummary,

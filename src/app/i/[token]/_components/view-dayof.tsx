@@ -1,6 +1,6 @@
 import { QrCode } from "@/app/_components/qr-code";
 import { Ticket, TicketCut } from "@/components/lull/ticket";
-import { formatEpochTime, formatInviteDate, formatTime } from "@/lib/format";
+import { formatEpochTime, formatMonthDayDot, formatTime } from "@/lib/format";
 import type { GuestPaymentState } from "@/lib/invitation-view";
 import type { InvitationForResponse } from "@/lib/queries/invitations";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
@@ -32,7 +32,7 @@ export function DayofView({
           <span className="flex items-center justify-between gap-3 lg:justify-start">
             <InviteTab tone="card">Tonight</InviteTab>
             <span>
-              {formatInviteDate(event.startDatetime, "short")} ・{" "}
+              {formatMonthDayDot(event.startDatetime)} ・{" "}
               <span className="hidden lg:inline">START </span>
               {formatTime(event.startDatetime)}
             </span>

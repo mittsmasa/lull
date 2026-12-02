@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDate,
+  formatDateDot,
+  formatDateDotPadded,
+  formatDateJa,
   formatDatetime,
   formatEpochDatetime,
   formatEpochMonthDayJa,
   formatEpochTime,
-  formatInviteDate,
+  formatMonthDayDot,
   formatTime,
+  formatYen,
   formatYenJa,
 } from "./format";
 
@@ -71,6 +75,15 @@ describe("formatTime", () => {
   });
 });
 
+describe("formatYen", () => {
+  it("3 桁区切りで ¥ を付ける", () => {
+    expect(formatYen(0)).toBe("¥0");
+    expect(formatYen(500)).toBe("¥500");
+    expect(formatYen(3000)).toBe("¥3,000");
+    expect(formatYen(1234567)).toBe("¥1,234,567");
+  });
+});
+
 describe("formatYenJa", () => {
   it("桁区切りと「円」を付ける", () => {
     expect(formatYenJa(6000)).toBe("6,000 円");
@@ -86,35 +99,34 @@ describe("formatYenJa", () => {
   });
 });
 
-describe("formatInviteDate", () => {
+describe("日付の欧文・和文表記", () => {
   // 2027-02-13 は土曜日
   const dt = "2027-02-13T19:00";
 
-  it("short は「月.日 曜日」", () => {
-    expect(formatInviteDate(dt, "short")).toBe("2.13 SAT");
+  it("formatMonthDayDot は「月.日 曜日」", () => {
+    expect(formatMonthDayDot(dt)).toBe("2.13 SAT");
   });
 
-  it("long は年を付ける", () => {
-    expect(formatInviteDate(dt, "long")).toBe("2027.2.13 SAT");
+  it("formatDateDot は年を付ける", () => {
+    expect(formatDateDot(dt)).toBe("2027.2.13 SAT");
   });
 
-  it("padded は月日を 2 桁にそろえる", () => {
-    expect(formatInviteDate(dt, "padded")).toBe("2027.02.13 SAT");
+  it("formatDateDotPadded は月日を 2 桁にそろえる", () => {
+    expect(formatDateDotPadded(dt)).toBe("2027.02.13 SAT");
   });
 
-  it("ja は和文の年月日", () => {
-    expect(formatInviteDate(dt, "ja")).toBe("2027年2月13日");
+  it("formatDateJa は和文の年月日", () => {
+    expect(formatDateJa(dt)).toBe("2027年2月13日");
   });
 
   it("タイムゾーン付きでも書かれた日付のまま曜日を出す", () => {
     // 2026-03-15 は日曜日。UTC に直すと前日になる時刻でも日付を変えない
-    expect(formatInviteDate("2026-03-15T01:00:00+09:00", "short")).toBe(
-      "3.15 SUN",
-    );
+    expect(formatMonthDayDot("2026-03-15T01:00:00+09:00")).toBe("3.15 SUN");
   });
 
   it("日付として読めない文字列はそのまま返す", () => {
-    expect(formatInviteDate("未定", "short")).toBe("未定");
+    expect(formatMonthDayDot("未定")).toBe("未定");
+    expect(formatDateJa("未定")).toBe("未定");
   });
 });
 
