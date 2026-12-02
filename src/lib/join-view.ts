@@ -34,7 +34,7 @@ export type JoinView =
   /** 表示名を入れて参加する */
   | { kind: "form"; signedIn: boolean };
 
-export function resolveJoinView({
+export function selectJoinView({
   invitation,
   userId,
   isMember,

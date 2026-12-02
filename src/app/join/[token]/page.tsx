@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { needsMembership, resolveJoinView } from "@/lib/join-view";
+import { formatDateJa } from "@/lib/format";
+import { needsMembership, selectJoinView } from "@/lib/join-view";
 import { getEventMembership } from "@/lib/queries/events";
 import { getPerformerInvitationByToken } from "@/lib/queries/members";
 import { getSessionForRender } from "@/lib/session";
-import { formatJoinDate } from "./_components/join-date";
 import { JoinForm } from "./_components/join-form";
 import {
   JoinBand,
@@ -45,7 +45,7 @@ async function JoinContent({
       ? !!(await getEventMembership(invitation.event.id, userId))
       : false;
 
-  const view = resolveJoinView({ invitation: input, userId, isMember });
+  const view = selectJoinView({ invitation: input, userId, isMember });
 
   switch (view.kind) {
     case "home":
@@ -70,7 +70,7 @@ async function JoinContent({
         </JoinUnavailable>
       );
     case "expired":
-      // invitation は expired のとき必ずある（resolveJoinView の判定順）
+      // invitation は expired のとき必ずある（selectJoinView の判定順）
       if (!invitation) return null;
       return (
         <>
@@ -80,7 +80,7 @@ async function JoinContent({
             eventName={invitation.event.name}
           />
           <JoinUnavailable title="この招待リンクは期限切れです" afterBand>
-            発表会は {formatJoinDate(invitation.event.startDatetime, "ja")}{" "}
+            発表会は {formatDateJa(invitation.event.startDatetime)}{" "}
             に終わりました。
           </JoinUnavailable>
         </>

@@ -3,7 +3,7 @@ import {
   type JoinView,
   type JoinViewInput,
   needsMembership,
-  resolveJoinView,
+  selectJoinView,
 } from "./join-view";
 
 const ME = "user-me";
@@ -17,7 +17,7 @@ function inv(
   return { status, eventStatus, acceptedByUserId };
 }
 
-describe("resolveJoinView", () => {
+describe("selectJoinView", () => {
   it.each<[string, JoinViewInput, JoinView]>([
     [
       "存在しないリンクは無効",
@@ -104,7 +104,7 @@ describe("resolveJoinView", () => {
       { kind: "home" },
     ],
   ])("%s", (_, input, expected) => {
-    expect(resolveJoinView(input)).toEqual(expected);
+    expect(selectJoinView(input)).toEqual(expected);
   });
 });
 

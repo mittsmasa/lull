@@ -6,8 +6,7 @@ import { FieldError, Notice } from "@/components/lull/notice";
 import { Ticket, TicketCut } from "@/components/lull/ticket";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatTime } from "@/lib/format";
-import { formatJoinDate } from "./join-date";
+import { formatMonthDayDot, formatTime } from "@/lib/format";
 import { JoinOver, JoinTicketField } from "./join-parts";
 
 export type JoinFormStatus = "idle" | "joining" | "failed";
@@ -104,7 +103,7 @@ export function JoinFormView({
   const button = (
     <Button
       type="submit"
-      size="invite"
+      size="tall"
       className="w-full"
       disabled={joining}
       aria-busy={joining || undefined}
@@ -153,7 +152,7 @@ export function JoinFormView({
           <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 px-4 py-3.5 lg:grid-cols-3">
             <JoinTicketField label="Date">
               <span className="font-num text-sm">
-                {formatJoinDate(event.startDatetime, "short")}
+                {formatMonthDayDot(event.startDatetime)}
               </span>
             </JoinTicketField>
             <JoinTicketField
