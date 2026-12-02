@@ -30,7 +30,7 @@ test("B2: 招待リンクから出演者として参加できる", async ({ brow
   const context = await newPerformerContext(browser);
   const page = await context.newPage();
   await page.goto(joinPath);
-  await page.getByLabel("Display Name").fill("山田花子");
+  await page.getByLabel("表示名").fill("山田花子");
   await page.getByRole("button", { name: "参加する", exact: true }).click();
   await page.waitForURL(new RegExp(`/events/${eventId}`));
   await expect(page.getByRole("heading", { name: EVENT_NAME })).toBeVisible();
@@ -39,12 +39,24 @@ test("B2: 招待リンクから出演者として参加できる", async ({ brow
 
 test("B3: 使用済みトークンは第三者に使えない", async ({ browser }) => {
   const context = await newGuestContext(browser);
+  // browser.newContext は test.use の storageState（主催者）を引き継ぐ。
+  // 主催者はメンバーなのでホームへ移されるため、未ログインの第三者にする
+  await context.clearCookies();
   const page = await context.newPage();
   await page.goto(joinPath);
   await expect(
-    page.getByRole("heading", { name: "この招待リンクは既に使用済みです" }),
+    page.getByRole("heading", { name: "この招待リンクはすでに使われています" }),
   ).toBeVisible();
   await context.close();
+});
+
+test("B3b: 使用済みリンクをすでにメンバーの人が開くとイベントへ移る", async ({
+  page,
+}) => {
+  // 主催者はこのイベントのメンバー。他人が使ったリンクでもエラーにせずホームへ
+  await page.goto(joinPath);
+  await page.waitForURL(new RegExp(`/events/${eventId}`));
+  await expect(page.getByRole("heading", { name: EVENT_NAME })).toBeVisible();
 });
 
 test("B4: プログラムを追加できる", async ({ page }) => {
