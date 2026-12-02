@@ -10,6 +10,7 @@ import {
   classifyCameraError,
   type DeviceCheckIn,
   extractInvitationToken,
+  failScanGate,
   filterAttendees,
   flattenAttendees,
   groupTitle,
@@ -88,6 +89,19 @@ describe("passScanGate", () => {
   it("別の QR はすぐ通す", () => {
     const first = passScanGate(null, "t1", 0);
     expect(passScanGate(first.gate, "t2", 100).ignore).toBe(false);
+  });
+
+  it("照会に失敗した QR は、見せ続けても 3 秒たてば読み直す", () => {
+    const failed = failScanGate("t1", 1000);
+    const held = passScanGate(failed, "t1", 2000);
+    expect(held.ignore).toBe(true);
+    expect(passScanGate(held.gate, "t1", 3900).ignore).toBe(true);
+    expect(passScanGate(held.gate, "t1", 4000).ignore).toBe(false);
+  });
+
+  it("照会に失敗したあとでも、別の QR はすぐ通す", () => {
+    const failed = failScanGate("t1", 1000);
+    expect(passScanGate(failed, "t2", 1100).ignore).toBe(false);
   });
 });
 

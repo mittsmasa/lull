@@ -340,7 +340,16 @@ function OpenReception({
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
-              if (e.target.value.trim() !== "") {
+              // 変換中に検索の画面へ切り替えると入力欄が替わって変換が切れるので、確定を待つ
+              if (
+                !(e.nativeEvent as InputEvent).isComposing &&
+                e.target.value.trim() !== ""
+              ) {
+                dispatch({ type: "openSearch" });
+              }
+            }}
+            onCompositionEnd={(e) => {
+              if (e.currentTarget.value.trim() !== "") {
                 dispatch({ type: "openSearch" });
               }
             }}

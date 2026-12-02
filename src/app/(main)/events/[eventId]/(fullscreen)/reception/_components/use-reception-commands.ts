@@ -15,6 +15,7 @@ import {
   checkedInMessage,
   type DeviceCheckIn,
   extractInvitationToken,
+  failScanGate,
   type GroupNotice,
   networkErrorCopy,
   passScanGate,
@@ -311,9 +312,9 @@ export function useReceptionCommands({
             : null,
       };
     } catch {
-      // 通信が戻れば同じ QR を見せたまま照会し直せるよう、読み取りの記憶を消す
-      // （記憶が残ると、見続けている間ずっと同じ QR を無視する）
-      gateRef.current = null;
+      // 通信が戻れば同じ QR を見せたまま照会し直せるよう、少し待ってから読み直す
+      // （すぐ読み直すと、切れている間は毎フレーム照会が飛ぶ）
+      gateRef.current = failScanGate(text, clock.now());
       setScanError({ code: "network" });
       return null;
     } finally {

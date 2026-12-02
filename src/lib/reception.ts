@@ -207,8 +207,9 @@ export function extractInvitationToken(scanned: string): string | null {
 /**
  * 連続読み取りの二重記録よけ。カメラは同じ QR を毎フレーム読むため、直前と同じものを
  * 見続けている間（最後に見てから windowMs 未満）は無視する。見るたびに時刻を更新する。
+ * 照会に失敗した QR は retryAt まで無視し、その後は見せたままでも照会し直す。
  */
-export type ScanGate = { key: string; at: number } | null;
+export type ScanGate = { key: string; at: number; retryAt?: number } | null;
 
 export function passScanGate(
   prev: ScanGate,
@@ -216,8 +217,23 @@ export function passScanGate(
   now: number,
   windowMs = 3000,
 ): { ignore: boolean; gate: ScanGate } {
+  if (prev?.retryAt !== undefined && prev.key === key) {
+    // 失敗のあとは見続けても待ち時間を延ばさない
+    return now < prev.retryAt
+      ? { ignore: true, gate: prev }
+      : { ignore: false, gate: { key, at: now } };
+  }
   const ignore = prev !== null && prev.key === key && now - prev.at < windowMs;
   return { ignore, gate: { key, at: now } };
+}
+
+/** 照会に失敗した QR を、retryMs たってから読み直せるようにする */
+export function failScanGate(
+  key: string,
+  now: number,
+  retryMs = 3000,
+): ScanGate {
+  return { key, at: now, retryAt: now + retryMs };
 }
 
 // ============================================================
