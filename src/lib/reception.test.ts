@@ -15,7 +15,9 @@ import {
   groupTitle,
   initialUi,
   isCameraActive,
+  networkErrorCopy,
   passScanGate,
+  payErrorHint,
   type ReceptionUi,
   receptionRosterScope,
   reducePay,
@@ -394,10 +396,13 @@ describe("reducePay", () => {
     expect(reducePay({ mode: "idle" }, { type: "created", url: "u" })).toEqual({
       mode: "idle",
     });
-    expect(reducePay(creating, { type: "failed", message: "x" })).toEqual({
-      mode: "error",
-      message: "x",
-    });
+    expect(
+      reducePay(creating, {
+        type: "failed",
+        message: "x",
+        code: "checkout_unavailable",
+      }),
+    ).toEqual({ mode: "error", message: "x", code: "checkout_unavailable" });
   });
 
   it("確認を打ち切ってから、もう一度確認で再開する", () => {
@@ -408,6 +413,27 @@ describe("reducePay", () => {
     expect(reducePay({ mode: "idle" }, { type: "giveUp" })).toEqual({
       mode: "idle",
     });
+  });
+});
+
+describe("payErrorHint", () => {
+  it("電子決済での受領を勧めるのは、決済側の理由で作れなかったときだけ", () => {
+    expect(payErrorHint("checkout_unavailable")).toContain("電子決済");
+    // 受領も同じ理由で失敗する
+    for (const code of [
+      "invalidated",
+      "not_receivable",
+      "not_accepted",
+      "not_found",
+      "forbidden",
+      "network",
+    ] as const) {
+      expect(payErrorHint(code)).not.toContain("電子決済");
+    }
+  });
+
+  it("通信できなかったときは通信を確かめるよう出す", () => {
+    expect(payErrorHint("network")).toBe(networkErrorCopy.checkout.hint);
   });
 });
 

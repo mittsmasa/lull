@@ -311,6 +311,9 @@ export function useReceptionCommands({
             : null,
       };
     } catch {
+      // 通信が戻れば同じ QR を見せたまま照会し直せるよう、読み取りの記憶を消す
+      // （記憶が残ると、見続けている間ずっと同じ QR を無視する）
+      gateRef.current = null;
       setScanError({ code: "network" });
       return null;
     } finally {
@@ -351,6 +354,11 @@ export function useReceptionCommands({
     scanError,
     looking,
     clearScanError: () => setScanError(null),
+    /** 読み取りをやり直す。エラーを消し、直前に読んだ QR も読み直せるようにする */
+    restartScan: () => {
+      gateRef.current = null;
+      setScanError(null);
+    },
     lookupScanned,
     checkIn,
     bulkCheckIn,

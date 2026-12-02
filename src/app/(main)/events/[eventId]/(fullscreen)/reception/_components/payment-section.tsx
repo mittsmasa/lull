@@ -4,7 +4,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatYenJa } from "@/lib/format";
 import { PAID_METHOD_LABELS, STRIPE_MIN_AMOUNT_JPY } from "@/lib/payment";
-import type { GroupPayment, PayQrState } from "@/lib/reception";
+import {
+  type GroupPayment,
+  type PayQrState,
+  payErrorHint,
+} from "@/lib/reception";
 import { linkClass } from "./reception-parts";
 
 /**
@@ -113,7 +117,7 @@ export function PaymentSection({
         <>
           {qr.mode === "error" && (
             <Notice title={qr.message} live>
-              もう一度試すか、電子決済で受け取った記録にしてください。
+              {payErrorHint(qr.code)}
             </Notice>
           )}
           {canUseCheckout ? (

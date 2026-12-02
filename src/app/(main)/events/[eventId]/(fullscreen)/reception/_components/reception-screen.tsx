@@ -197,7 +197,7 @@ function OpenReception({
 
   const restartCamera = () => {
     setCameraError(null);
-    commands.clearScanError();
+    commands.restartScan();
     setCameraKey((k) => k + 1);
   };
 

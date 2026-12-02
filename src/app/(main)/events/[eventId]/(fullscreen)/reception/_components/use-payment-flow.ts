@@ -76,7 +76,11 @@ export function usePaymentFlow({
       try {
         const result = await actions.createCheckout(invitationId);
         if (!result.ok) {
-          onPayEvent({ type: "failed", message: result.error });
+          onPayEvent({
+            type: "failed",
+            message: result.error,
+            code: result.code,
+          });
           return;
         }
         if (result.status === "paid") {
@@ -92,6 +96,7 @@ export function usePaymentFlow({
         onPayEvent({
           type: "failed",
           message: networkErrorCopy.checkout.title,
+          code: "network",
         });
       }
     });

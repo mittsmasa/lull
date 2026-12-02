@@ -149,7 +149,7 @@ export const receptionErrorCopy: Record<
     hint: "出席したい場合は主催者が出欠を変更できます。",
   },
   companion_required: {
-    title: "同伴者IDが必要です",
+    title: "同伴者を特定できませんでした",
     hint: "画面を最新にしてから、もう一度記録してください。",
   },
   companion_not_found: {
@@ -649,13 +649,28 @@ export type PayQrState =
   | { mode: "creating" }
   /** QR 提示中。exhausted は確認を打ち切ったあと（Checkout の URL 自体はまだ有効） */
   | { mode: "shown"; url: string; exhausted: boolean }
-  | { mode: "error"; message: string };
+  /** code は決済 QR を作れなかった理由。2 行目（payErrorHint）を引く */
+  | { mode: "error"; message: string; code: PayErrorCode };
+
+/** 決済 QR を作れなかった理由。network は action に届かなかった */
+export type PayErrorCode = ReceptionErrorCode | "network";
+
+/**
+ * 決済 QR を作れなかったときの 2 行目。電子決済での受領を勧めるのは、決済側の理由で
+ * 作れなかった（checkout_unavailable）ときだけ。無効化・終了後などは受領も同じ理由で
+ * 失敗するため、その理由ごとの受付がすることを出す
+ */
+export function payErrorHint(code: PayErrorCode): string {
+  return code === "network"
+    ? networkErrorCopy.checkout.hint
+    : receptionErrorCopy[code].hint;
+}
 
 export type PayEvent =
   /** 決済 QR を作り始めた */
   | { type: "create" }
   | { type: "created"; url: string }
-  | { type: "failed"; message: string }
+  | { type: "failed"; message: string; code: PayErrorCode }
   /** 入金確認を打ち切った */
   | { type: "giveUp" }
   /** 打ち切った確認をもう一度始める */
@@ -679,7 +694,7 @@ export function reducePay(pay: PayQrState, event: PayEvent): PayQrState {
         : pay;
     case "failed":
       return pay.mode === "creating"
-        ? { mode: "error", message: event.message }
+        ? { mode: "error", message: event.message, code: event.code }
         : pay;
     case "giveUp":
       return pay.mode === "shown" && !pay.exhausted

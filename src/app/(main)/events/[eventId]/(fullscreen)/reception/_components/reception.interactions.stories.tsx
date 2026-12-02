@@ -177,12 +177,15 @@ export const LookupNetworkError: Story = {
     }),
   },
   decorators: [withPreset()],
-  play: async ({ canvas }) => {
+  play: async ({ args, canvas }) => {
     await userEvent.click(canvas.getByRole("button", { name: /QR を読む/ }));
     await expect(
       await canvas.findByText("照会できませんでした"),
     ).toBeInTheDocument();
     await expect(canvas.queryByText("招待が見つかりません")).toBeNull();
+    // 同じ QR を見せたまま（時刻は進まない）でも、通信が戻れば照会し直せる
+    await userEvent.click(canvas.getByRole("button", { name: /QR を読む/ }));
+    await waitFor(() => expect(args.actions.lookup).toHaveBeenCalledTimes(2));
   },
 };
 
