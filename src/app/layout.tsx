@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppSplash } from "@/app/_components/app-splash";
+import { SPLASH_GATE_SCRIPT } from "@/app/_components/splash-gate";
 import { SerwistProvider } from "@/components/register-sw";
 import { Toaster } from "@/components/ui/sonner";
 import { fontVariables } from "@/lib/fonts";
@@ -41,7 +42,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ja" className={fontVariables.join(" ")}>
+    // <head> のスクリプトが描画の前に data-splash を付けるので、html の属性の食い違いは許す
+    <html
+      lang="ja"
+      className={fontVariables.join(" ")}
+      suppressHydrationWarning
+    >
+      <head>
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: 固定の文字列で、外から値を受け取らない
+          dangerouslySetInnerHTML={{ __html: SPLASH_GATE_SCRIPT }}
+        />
+      </head>
       <body className="font-sans antialiased">
         <SerwistProvider swUrl="/sw.js">
           {children}

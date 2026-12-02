@@ -1,23 +1,27 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SPLASH_ATTR } from "./splash-gate";
 
 /**
  * 起動時のスプラッシュ。トップや一覧の見出しと同じ欧文の書体（font-cond）で「Lull」を出し、
- * 下から浮かせてから全体を消す。reduced-motion では出さない
+ * 下から浮かせてから全体を消す。
+ * 出すかどうかは splash-gate の `<head>` のスクリプトが決め、`<html data-splash>` のときだけ見える。
+ * 見えないときはすぐ外す
  */
 export function AppSplash() {
   const [removed, setRemoved] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-      if (mq.matches) {
-        setRemoved(true);
-        return;
-      }
+    const root = document.documentElement;
+    if (!root.hasAttribute(SPLASH_ATTR)) {
+      setRemoved(true);
+      return;
     }
-    const t = setTimeout(() => setRemoved(true), 1100);
+    const t = setTimeout(() => {
+      root.removeAttribute(SPLASH_ATTR);
+      setRemoved(true);
+    }, 1100);
     return () => clearTimeout(t);
   }, []);
 
@@ -26,7 +30,7 @@ export function AppSplash() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center bg-background"
+      className="pointer-events-none fixed inset-0 z-[100] hidden items-center justify-center bg-background [html[data-splash]_&]:flex"
       style={{
         animation: "lull-splash-fade 320ms ease-out 720ms forwards",
       }}
