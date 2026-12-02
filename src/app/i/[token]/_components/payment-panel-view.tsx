@@ -14,6 +14,8 @@ export type PaymentPanelViewProps = {
   phase: PaymentPhase;
   /** 出席（公開中）と当日でボタンの強さを変える。当日は QR が主役 */
   tone: "accepted" | "dayof";
+  /** 決済から戻った直後に、今回受け取った額。分からなければ額を出さない */
+  receivedAmount?: number;
   onPay?: () => void;
   onReload?: () => void;
 };
@@ -42,6 +44,7 @@ export function PaymentPanelView({
   state,
   phase,
   tone,
+  receivedAmount,
   onPay,
   onReload,
 }: PaymentPanelViewProps) {
@@ -102,7 +105,9 @@ export function PaymentPanelView({
           <InviteTab>支払い済み</InviteTab>
         </Heading>
         <p role="status" className="text-[13px] text-ink2">
-          お支払いを受け取りました。
+          {receivedAmount !== undefined
+            ? `${formatYenJa(receivedAmount)}を受け取りました。`
+            : "お支払いを受け取りました。"}
         </p>
         <div className="flex justify-between gap-3 text-ink2 text-xs">
           <span>受領済み / ご請求</span>

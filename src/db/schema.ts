@@ -249,19 +249,9 @@ export const invitations = sqliteTable(
     }),
     // 支払いは参加費+懇親会費を合算し招待単位で一括管理（ゲストがまとめて支払う）
     paymentMethod: text("payment_method", { enum: PAYMENT_METHODS }),
-    // 初回受領日時（差額を追加受領しても更新しない）
-    paidAt: integer("paid_at"),
-    paidMethod: text("paid_method", { enum: PAID_METHODS }),
-    // 受領額の累計。差額決済・差額の受領記録のたびに積み上がる。
-    // 請求額は常に動的算出のため、この値との差が「差額」になる
-    paidAmount: integer("paid_amount"),
-    // 最新の Checkout セッション ID。未払い段階でも生成時に保存（失効管理用）、
-    // 支払済み後は決済に使われたセッション ID（監査用）
+    // 最新の Checkout セッション ID。未払い段階でも生成時に保存する（失効管理用）。
+    // 受領の記録は payments に 1 回ずつ持つ
     stripeCheckoutSessionId: text("stripe_checkout_session_id"),
-    // 入金記録済みの Checkout セッション ID を ",cs_a,cs_b," 形式で連結したもの。
-    // 差額決済で 1 招待に複数セッションがぶら下がるため、webhook 再送・
-    // 成功ページからの確認との二重記録はこのリストで防ぐ（冪等性キー）
-    settledCheckoutSessionIds: text("settled_checkout_session_ids"),
     invalidatedAt: integer("invalidated_at"),
     respondedAt: integer("responded_at"),
     createdAt: integer("created_at")
@@ -276,6 +266,38 @@ export const invitations = sqliteTable(
     index("invitations_event_id_idx").on(t.eventId),
     index("invitations_member_id_idx").on(t.memberId),
     uniqueIndex("invitations_token_idx").on(t.token),
+  ],
+);
+
+/**
+ * payments — 受領の記録（招待に 0..n）。
+ * 受領額の累計・受領日・方法は、取消されていない行から集計する（lib/payment の toPaymentRecord）
+ */
+export const payments = sqliteTable(
+  "payments",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    invitationId: text("invitation_id")
+      .notNull()
+      .references(() => invitations.id, { onDelete: "cascade" }),
+    // 円の整数
+    amount: integer("amount").notNull(),
+    method: text("method", { enum: PAID_METHODS }).notNull(),
+    receivedAt: integer("received_at").notNull(),
+    // method = stripe のときの冪等性キー。webhook 再送・成功ページからの確認との
+    // 二重記録を一意制約で防ぐ。取消済みの行にも残し、解除後の再送で復活させない
+    checkoutSessionId: text("checkout_session_id"),
+    // 主催者が記録を解除した日時（null = 有効）。返金は決済サービス側で行う
+    voidedAt: integer("voided_at"),
+    createdAt: integer("created_at")
+      .notNull()
+      .$defaultFn(() => Date.now()),
+  },
+  (t) => [
+    index("payments_invitation_id_idx").on(t.invitationId),
+    uniqueIndex("payments_checkout_session_id_idx").on(t.checkoutSessionId),
   ],
 );
 
@@ -481,6 +503,7 @@ export const invitationsRelations = relations(invitations, ({ one, many }) => ({
     references: [eventMembers.id],
   }),
   companions: many(companions),
+  payments: many(payments),
 }));
 
 export const programsRelations = relations(programs, ({ one, many }) => ({
@@ -517,6 +540,13 @@ export const programPiecesRelations = relations(programPieces, ({ one }) => ({
 export const companionsRelations = relations(companions, ({ one }) => ({
   invitation: one(invitations, {
     fields: [companions.invitationId],
+    references: [invitations.id],
+  }),
+}));
+
+export const paymentsRelations = relations(payments, ({ one }) => ({
+  invitation: one(invitations, {
+    fields: [payments.invitationId],
     references: [invitations.id],
   }),
 }));

@@ -25,12 +25,15 @@ export function PaymentPanel({
   tone,
   paymentQuery,
   sessionId,
+  receivedAmount,
 }: {
   token: string;
   state: GuestPaymentState;
   tone: "accepted" | "dayof";
   paymentQuery: "success" | "cancelled" | null;
   sessionId: string | null;
+  /** session_id のセッションで受け取った額（findReceivedAmount） */
+  receivedAmount?: number;
 }) {
   const router = useRouter();
   const [starting, startTransition] = useTransition();
@@ -102,6 +105,7 @@ export function PaymentPanel({
       state={state}
       phase={phase}
       tone={tone}
+      receivedAmount={receivedAmount}
       onPay={handlePay}
       // 同じ URL（?payment=success&session_id=…）で開き直し、確認をやり直す
       onReload={() => window.location.reload()}

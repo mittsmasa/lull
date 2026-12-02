@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { MemberRole } from "@/db/schema";
+import type { MemberRole, PaidMethod } from "@/db/schema";
 import {
   type AdminInvitationInput,
   canDeleteInvitation,
@@ -23,6 +23,20 @@ const fees = {
   afterPartyFee: 3000,
 };
 
+/** 受領 1 回分（取消されていない）を持つ招待の受領 */
+const received = (amount: number, method: PaidMethod = "stripe") => ({
+  paidAmount: amount,
+  receipts: [
+    {
+      id: `r-${amount}`,
+      amount,
+      method,
+      receivedAt: 1,
+      checkoutSessionId: null,
+    },
+  ],
+});
+
 let seq = 0;
 function inv(
   overrides: Partial<AdminInvitationInput> = {},
@@ -41,9 +55,8 @@ function inv(
     companionNames: [],
     afterPartyAttendance: null,
     afterPartyCompanionCount: 0,
-    paidAt: null,
-    paidMethod: null,
-    paidAmount: null,
+    paidAmount: 0,
+    receipts: [],
     createdAt: seq,
     ...overrides,
   };
@@ -90,7 +103,7 @@ describe("canDeleteInvitation", () => {
   const invalidated = {
     status: "declined",
     invalidatedAt: 1,
-    paidAmount: null,
+    paidAmount: 0,
   } as const;
 
   it("無効化済みで、終わっていない発表会なら削除できる", () => {
@@ -158,9 +171,7 @@ describe("selectInvitationMoney", () => {
         status: "accepted",
         companionCount: 2,
         afterPartyAttendance: "attending",
-        paidAt: 1,
-        paidMethod: "stripe",
-        paidAmount: 3000,
+        ...received(3000, "stripe"),
       }),
       fees,
     );
@@ -171,7 +182,7 @@ describe("selectInvitationMoney", () => {
         total: 6000,
       }),
       billingTotal: 6000,
-      paidAmount: 3000,
+      ...received(3000),
       mark: "unpaid",
       due: 3000,
     });
@@ -180,7 +191,7 @@ describe("selectInvitationMoney", () => {
   it("欠席で受領が残れば返金待ち", () => {
     expect(
       selectInvitationMoney(
-        inv({ status: "declined", paidAt: 1, paidAmount: 1000 }),
+        inv({ status: "declined", ...received(1000) }),
         fees,
       ).mark,
     ).toBe("refund");
@@ -189,7 +200,7 @@ describe("selectInvitationMoney", () => {
   it("全額受領なら支払い済み、無料なら印なし", () => {
     expect(
       selectInvitationMoney(
-        inv({ status: "accepted", paidAt: 1, paidAmount: 1000 }),
+        inv({ status: "accepted", ...received(1000) }),
         fees,
       ).mark,
     ).toBe("paid");
@@ -259,8 +270,7 @@ describe("filterInvitations / countInvitationFilters", () => {
     inv({
       guestName: "鈴木 恵",
       status: "declined",
-      paidAt: 1,
-      paidAmount: 1000,
+      ...received(1000),
     }),
     inv({
       guestName: "おばあちゃん",
@@ -273,8 +283,7 @@ describe("filterInvitations / countInvitationFilters", () => {
       status: "accepted",
       companionNames: ["井上 ゆか"],
       companionCount: 1,
-      paidAt: 1,
-      paidAmount: 2000,
+      ...received(2000),
     }),
   ];
 

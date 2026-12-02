@@ -184,9 +184,7 @@ describe("getPaymentSummary", () => {
       eventId: event.id,
       status: "accepted",
       afterPartyAttendance: "attending",
-      paidAt: 1000,
-      paidMethod: "stripe",
-      paidAmount: 3000,
+      payments: [{ amount: 3000, receivedAt: 1000 }],
     });
     await addCompanion({ invitationId: inv1.id, afterPartyAttending: true });
     await addCompanion({ invitationId: inv1.id, afterPartyAttending: false });
@@ -195,9 +193,7 @@ describe("getPaymentSummary", () => {
       eventId: event.id,
       status: "accepted",
       afterPartyAttendance: "declined",
-      paidAt: 2000,
-      paidMethod: "cash",
-      paidAmount: 500,
+      payments: [{ amount: 500, method: "cash", receivedAt: 2000 }],
     });
     await addCompanion({ invitationId: inv2.id, afterPartyAttending: true });
     // 未回答・未払い

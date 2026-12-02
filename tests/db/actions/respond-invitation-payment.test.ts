@@ -9,6 +9,8 @@ import {
   addInvitation,
   createEvent,
   createUser,
+  getPaymentRecord,
+  listPayments,
 } from "../factories";
 
 const baseGuestInfo = {
@@ -177,7 +179,7 @@ describe("respondToInvitation - 懇親会・支払いバリデーション", () 
 });
 
 describe("respondToInvitation - 入金記録の保全とリセット", () => {
-  it("入金済み招待の回答変更でも paid_at / paid_method / paid_amount は変化しない", async () => {
+  it("入金済み招待の回答変更でも受領の行（payments）は変化しない", async () => {
     const { event, memberId } = await setupEvent();
     const inv = await addInvitation({
       eventId: event.id,
@@ -186,10 +188,9 @@ describe("respondToInvitation - 入金記録の保全とリセット", () => {
       guestEmail: baseGuestInfo.guestEmail,
       afterPartyAttendance: "attending",
       paymentMethod: "onsite",
-      paidAt: 12345,
-      paidMethod: "cash",
-      paidAmount: 1500,
+      payments: [{ amount: 1500, method: "cash", receivedAt: 12345 }],
     });
+    const before = await listPayments(inv.id);
 
     const res = await respondToInvitation(inv.token, {
       ...baseGuestInfo,
@@ -200,13 +201,14 @@ describe("respondToInvitation - 入金記録の保全とリセット", () => {
     });
     expect(res).toBeUndefined();
 
-    const after = await db.query.invitations.findFirst({
-      where: eq(invitations.id, inv.id),
-    });
-    expect(after).toMatchObject({
-      paidAt: 12345,
-      paidMethod: "cash",
-      paidAmount: 1500,
+    const rows = await listPayments(inv.id);
+    expect(rows).toEqual(before);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      amount: 1500,
+      method: "cash",
+      receivedAt: 12345,
+      voidedAt: null,
     });
   });
 
@@ -256,9 +258,7 @@ describe("respondToInvitation - 減額方向の変更", () => {
       guestEmail: baseGuestInfo.guestEmail,
       afterPartyAttendance: "attending",
       paymentMethod: "prepaid",
-      paidAt: 12345,
-      paidMethod: "stripe",
-      paidAmount: 1500,
+      payments: [{ amount: 1500, receivedAt: 12345 }],
     });
 
     const res = await respondToInvitation(inv.token, {
@@ -307,9 +307,7 @@ describe("respondToInvitation - 減額方向の変更", () => {
       guestEmail: baseGuestInfo.guestEmail,
       afterPartyAttendance: "declined",
       paymentMethod: "onsite",
-      paidAt: 12345,
-      paidMethod: "stripe",
-      paidAmount: 500,
+      payments: [{ amount: 500, receivedAt: 12345 }],
     });
 
     const res = await respondToInvitation(inv.token, {
@@ -325,10 +323,9 @@ describe("respondToInvitation - 減額方向の変更", () => {
       where: eq(invitations.id, inv.id),
     });
     // 受領記録はそのまま。差額 1000 円は別途決済してもらう
-    expect(after).toMatchObject({
-      afterPartyAttendance: "attending",
-      paidAmount: 500,
-    });
+    expect(after?.afterPartyAttendance).toBe("attending");
+    expect((await getPaymentRecord(inv.id)).paidAmount).toBe(500);
+    expect(await listPayments(inv.id)).toHaveLength(1);
   });
 
   it("受領済みの招待は辞退（全額減）に変更できない", async () => {
@@ -340,9 +337,7 @@ describe("respondToInvitation - 減額方向の変更", () => {
       guestEmail: baseGuestInfo.guestEmail,
       afterPartyAttendance: "attending",
       paymentMethod: "onsite",
-      paidAt: 12345,
-      paidMethod: "cash",
-      paidAmount: 1500,
+      payments: [{ amount: 1500, method: "cash", receivedAt: 12345 }],
     });
 
     const res = await respondToInvitation(inv.token, {
@@ -357,10 +352,8 @@ describe("respondToInvitation - 減額方向の変更", () => {
     const after = await db.query.invitations.findFirst({
       where: eq(invitations.id, inv.id),
     });
-    expect(after).toMatchObject({
-      status: "accepted",
-      paidAmount: 1500,
-    });
+    expect(after?.status).toBe("accepted");
+    expect((await getPaymentRecord(inv.id)).paidAmount).toBe(1500);
   });
 
   it("初回回答（pending）の辞退は下限の対象外", async () => {
@@ -452,11 +445,10 @@ describe("respondToInvitation - Checkout セッション失効", () => {
       guestEmail: baseGuestInfo.guestEmail,
       afterPartyAttendance: "declined",
       paymentMethod: "prepaid",
-      paidAt: 12345,
-      paidMethod: "stripe",
-      paidAmount: 500,
       stripeCheckoutSessionId: "cs_test_paid",
-      settledCheckoutSessionIds: ",cs_test_paid,",
+      payments: [
+        { amount: 500, receivedAt: 12345, checkoutSessionId: "cs_test_paid" },
+      ],
     });
 
     const res = await respondToInvitation(inv.token, {

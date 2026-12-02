@@ -1,14 +1,12 @@
-import type {
-  AfterPartyAttendance,
-  InvitationStatus,
-  PaidMethod,
-} from "@/db/schema";
+import type { AfterPartyAttendance, InvitationStatus } from "@/db/schema";
 import {
   type BillingSummaryInput,
   countAfterPartyHeads,
   type FeeSettings,
   type MoneySummary,
+  type PaymentRow,
   summarizeMoney,
+  toPaymentRecord,
 } from "@/lib/payment";
 
 /** getEventStats が招待ごとに読む行（招待 + 同伴者） */
@@ -17,9 +15,8 @@ export type GuestRow = {
   invalidatedAt: number | null;
   checkedIn: boolean;
   afterPartyAttendance: AfterPartyAttendance | null;
-  paidAt: number | null;
-  paidMethod: PaidMethod | null;
-  paidAmount: number | null;
+  /** 取消済みを含む受領の行（集計は toPaymentRecord を通す） */
+  payments: PaymentRow[];
   companions: { checkedIn: boolean; afterPartyAttending: boolean }[];
 };
 
@@ -54,9 +51,7 @@ export function toBillingRows(rows: GuestRow[]): BillingSummaryInput[] {
       afterPartyCompanionCount: r.companions.filter(
         (c) => c.afterPartyAttending,
       ).length,
-      paidAt: r.paidAt,
-      paidMethod: r.paidMethod,
-      paidAmount: r.paidAmount,
+      ...toPaymentRecord(r.payments),
     }));
 }
 

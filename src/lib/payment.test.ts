@@ -10,8 +10,11 @@ import {
   isPaid,
   isRefundPending,
   isUnderpaid,
+  type PaymentRecord,
+  type PaymentRow,
   summarizeBilling,
   summarizeMoney,
+  toPaymentRecord,
 } from "./payment";
 
 const settings = {
@@ -164,14 +167,21 @@ describe("calcBilling", () => {
 });
 
 describe("支払い状態", () => {
-  const unpaid = { paidAt: null, paidMethod: null, paidAmount: null };
-  const paid3000 = {
-    paidAt: 1000,
-    paidMethod: "stripe" as const,
+  const unpaid: PaymentRecord = { paidAmount: 0, receipts: [] };
+  const paid3000: PaymentRecord = {
     paidAmount: 3000,
+    receipts: [
+      {
+        id: "p1",
+        amount: 3000,
+        method: "stripe",
+        receivedAt: 1000,
+        checkoutSessionId: "cs_1",
+      },
+    ],
   };
 
-  it("isPaid は paidAt の有無で判定", () => {
+  it("isPaid は取消されていない受領があるかで判定", () => {
     expect(isPaid(unpaid)).toBe(false);
     expect(isPaid(paid3000)).toBe(true);
   });
@@ -230,22 +240,18 @@ describe("summarizeBilling", () => {
     companionCount: 0,
     afterPartyAttendance: "declined",
     afterPartyCompanionCount: 0,
-    paidAt: null,
-    paidMethod: null,
-    paidAmount: null,
+    paidAmount: 0,
     ...override,
   });
 
   it("accepted のみ集計し、辞退者に残る入金記録は含めない", () => {
     const totals = summarizeBilling(
       [
-        attendee({ paidAt: 1000, paidMethod: "cash", paidAmount: 500 }),
+        attendee({ paidAmount: 500 }),
         attendee(),
         // 辞退後も返金対応待ちで入金記録が残るケース
         attendee({
           status: "declined",
-          paidAt: 2000,
-          paidMethod: "stripe",
           paidAmount: 3000,
         }),
         attendee({ status: "pending" }),
@@ -260,8 +266,6 @@ describe("summarizeBilling", () => {
       [
         attendee({
           afterPartyAttendance: "attending",
-          paidAt: 1000,
-          paidMethod: "stripe",
           paidAmount: 500,
         }),
       ],
@@ -276,14 +280,10 @@ describe("summarizeBilling", () => {
       [
         attendee({
           afterPartyAttendance: "attending",
-          paidAt: 1000,
-          paidMethod: "stripe",
           paidAmount: 2500,
         }),
         attendee({
           afterPartyAttendance: "attending",
-          paidAt: 2000,
-          paidMethod: "cash",
           paidAmount: 500,
         }),
       ],
@@ -296,10 +296,11 @@ describe("summarizeBilling", () => {
   });
 
   it("請求が 0 円でも受領額は集計する（値下げ後の過受領）", () => {
-    const totals = summarizeBilling(
-      [attendee({ paidAt: 1000, paidMethod: "cash", paidAmount: 3000 })],
-      { attendanceFee: 0, afterPartyEnabled: false, afterPartyFee: 0 },
-    );
+    const totals = summarizeBilling([attendee({ paidAmount: 3000 })], {
+      attendanceFee: 0,
+      afterPartyEnabled: false,
+      afterPartyFee: 0,
+    });
     expect(totals).toEqual({ billingTotal: 0, paidTotal: 3000 });
   });
 
@@ -325,7 +326,6 @@ describe("isRefundPending", () => {
   });
 
   it("受領が無い・0 円なら返金待ちではない", () => {
-    expect(isRefundPending("declined", { paidAmount: null })).toBe(false);
     expect(isRefundPending("declined", { paidAmount: 0 })).toBe(false);
   });
 });
@@ -338,9 +338,7 @@ describe("summarizeMoney", () => {
     companionCount: 0,
     afterPartyAttendance: "declined",
     afterPartyCompanionCount: 0,
-    paidAt: null,
-    paidMethod: null,
-    paidAmount: null,
+    paidAmount: 0,
     ...override,
   });
 
@@ -350,15 +348,11 @@ describe("summarizeMoney", () => {
         // 請求 500 + 1000 = 1500、全額受領
         row({
           afterPartyAttendance: "attending",
-          paidAt: 1,
-          paidMethod: "stripe",
           paidAmount: 1500,
         }),
         // 請求 500 × 2 = 1000、300 受領 → 残 700
         row({
           companionCount: 1,
-          paidAt: 1,
-          paidMethod: "cash",
           paidAmount: 300,
         }),
         // 請求 500、未受領 → 残 500
@@ -366,8 +360,6 @@ describe("summarizeMoney", () => {
         // 欠席で 1000 が残る → 返金待ち
         row({
           status: "declined",
-          paidAt: 1,
-          paidMethod: "stripe",
           paidAmount: 1000,
         }),
         // 未回答（請求なし・受領なし）は何にも数えない
@@ -387,10 +379,7 @@ describe("summarizeMoney", () => {
   });
 
   it("過受領の出席は未払いにも返金待ちにも数えない", () => {
-    const money = summarizeMoney(
-      [row({ paidAt: 1, paidMethod: "cash", paidAmount: 2000 })],
-      settings,
-    );
+    const money = summarizeMoney([row({ paidAmount: 2000 })], settings);
     expect(money).toMatchObject({
       unpaidCount: 0,
       dueTotal: 0,
@@ -406,6 +395,62 @@ describe("summarizeMoney", () => {
       dueTotal: 0,
       refundPendingCount: 0,
       refundPendingAmount: 0,
+    });
+  });
+});
+
+describe("toPaymentRecord", () => {
+  const row = (override: Partial<PaymentRow>): PaymentRow => ({
+    id: "p",
+    amount: 0,
+    method: "stripe",
+    receivedAt: 0,
+    checkoutSessionId: null,
+    voidedAt: null,
+    ...override,
+  });
+
+  it("受領がなければ合計 0・一覧は空", () => {
+    expect(toPaymentRecord([])).toEqual({ paidAmount: 0, receipts: [] });
+  });
+
+  it("取消済みの行は合計にも一覧にも入れない", () => {
+    const record = toPaymentRecord([
+      row({ id: "card", amount: 3000, receivedAt: 100 }),
+      row({ id: "voided", amount: 2000, receivedAt: 200, voidedAt: 300 }),
+    ]);
+    expect(record.paidAmount).toBe(3000);
+    expect(record.receipts.map((r) => r.id)).toEqual(["card"]);
+  });
+
+  it("受領を古い順に並べ、合計する", () => {
+    const record = toPaymentRecord([
+      row({ id: "desk", amount: 3000, method: "electronic", receivedAt: 200 }),
+      row({
+        id: "card",
+        amount: 3000,
+        receivedAt: 100,
+        checkoutSessionId: "cs_1",
+      }),
+    ]);
+    expect(record).toEqual({
+      paidAmount: 6000,
+      receipts: [
+        {
+          id: "card",
+          amount: 3000,
+          method: "stripe",
+          receivedAt: 100,
+          checkoutSessionId: "cs_1",
+        },
+        {
+          id: "desk",
+          amount: 3000,
+          method: "electronic",
+          receivedAt: 200,
+          checkoutSessionId: null,
+        },
+      ],
     });
   });
 });

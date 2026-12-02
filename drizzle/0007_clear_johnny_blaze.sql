@@ -6,6 +6,8 @@ DROP INDEX "invitations_token_unique";--> statement-breakpoint
 DROP INDEX "invitations_event_id_idx";--> statement-breakpoint
 DROP INDEX "invitations_member_id_idx";--> statement-breakpoint
 DROP INDEX "invitations_token_idx";--> statement-breakpoint
+DROP INDEX "payments_invitation_id_idx";--> statement-breakpoint
+DROP INDEX "payments_checkout_session_id_idx";--> statement-breakpoint
 DROP INDEX "performer_invitations_token_unique";--> statement-breakpoint
 DROP INDEX "performer_invitations_event_id_idx";--> statement-breakpoint
 DROP INDEX "program_performers_program_id_idx";--> statement-breakpoint
@@ -25,6 +27,8 @@ CREATE UNIQUE INDEX `invitations_token_unique` ON `invitations` (`token`);--> st
 CREATE INDEX `invitations_event_id_idx` ON `invitations` (`event_id`);--> statement-breakpoint
 CREATE INDEX `invitations_member_id_idx` ON `invitations` (`member_id`);--> statement-breakpoint
 CREATE UNIQUE INDEX `invitations_token_idx` ON `invitations` (`token`);--> statement-breakpoint
+CREATE INDEX `payments_invitation_id_idx` ON `payments` (`invitation_id`);--> statement-breakpoint
+CREATE UNIQUE INDEX `payments_checkout_session_id_idx` ON `payments` (`checkout_session_id`);--> statement-breakpoint
 CREATE UNIQUE INDEX `performer_invitations_token_unique` ON `performer_invitations` (`token`);--> statement-breakpoint
 CREATE INDEX `performer_invitations_event_id_idx` ON `performer_invitations` (`event_id`);--> statement-breakpoint
 CREATE INDEX `program_performers_program_id_idx` ON `program_performers` (`program_id`);--> statement-breakpoint

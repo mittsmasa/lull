@@ -79,6 +79,49 @@ describe("respondToInvitation - イベントステータス制約", () => {
     });
     expect(res).toEqual({ error: "この招待リンクは無効です" });
   });
+
+  // 無効化はイベントの段階より先に判定する（招待状の表示と同じ順。K4）
+  it("invalidated かつ draft: 準備中より無効が先", async () => {
+    const { inv } = await setupInvitation({
+      eventStatus: "draft",
+      invitationStatus: "pending",
+      invalidated: true,
+    });
+    const res = await respondToInvitation(inv.token, {
+      ...baseGuestInfo,
+      attendance: "accepted",
+      companions: [],
+    });
+    expect(res).toEqual({ error: "この招待リンクは無効です" });
+  });
+
+  it("invalidated かつ finished: 期限切れより無効が先", async () => {
+    const { inv } = await setupInvitation({
+      eventStatus: "finished",
+      invitationStatus: "pending",
+      invalidated: true,
+    });
+    const res = await respondToInvitation(inv.token, {
+      ...baseGuestInfo,
+      attendance: "accepted",
+      companions: [],
+    });
+    expect(res).toEqual({ error: "この招待リンクは無効です" });
+  });
+
+  it("invalidated かつ finished かつ accepted: 変更できない", async () => {
+    const { inv } = await setupInvitation({
+      eventStatus: "finished",
+      invitationStatus: "accepted",
+      invalidated: true,
+    });
+    const res = await respondToInvitation(inv.token, {
+      ...baseGuestInfo,
+      attendance: "declined",
+      companions: [],
+    });
+    expect(res).toEqual({ error: "この招待は変更できません" });
+  });
 });
 
 describe("respondToInvitation - 受諾", () => {

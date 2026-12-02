@@ -1,5 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { summarizeGuestPayment } from "@/lib/invitation-view";
+import {
+  type GuestPaymentState,
+  summarizeGuestPayment,
+} from "@/lib/invitation-view";
+import type { Receipt } from "@/lib/payment";
 import type { InvitationForResponse } from "@/lib/queries/invitations";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
 import { InviteShell } from "./invite-parts";
@@ -72,9 +76,8 @@ const base: InvitationForResponse = {
   checkedInAt: null,
   afterPartyAttendance: null,
   paymentMethod: null,
-  paidAt: null,
-  paidMethod: null,
-  paidAmount: null,
+  paidAmount: 0,
+  receipts: [],
   stripeCheckoutSessionId: null,
   companions: [],
   event,
@@ -82,6 +85,23 @@ const base: InvitationForResponse = {
 
 // 2027-02-13 18:42 JST
 const at1842 = Date.UTC(2027, 1, 13, 9, 42);
+
+/** 12/1 にカードで 3,000 円（招待状から） */
+const cardReceipt: Receipt = {
+  id: "receipt-card",
+  amount: 3000,
+  method: "stripe",
+  receivedAt: Date.UTC(2026, 11, 1, 3, 10),
+  checkoutSessionId: "cs_test_card",
+};
+/** 2/13 に受付の電子決済で 3,000 円（差額） */
+const deskReceipt: Receipt = {
+  id: "receipt-desk",
+  amount: 3000,
+  method: "electronic",
+  receivedAt: Date.UTC(2027, 1, 13, 9, 50),
+  checkoutSessionId: null,
+};
 
 const accepted: InvitationForResponse = {
   ...base,
@@ -91,9 +111,8 @@ const accepted: InvitationForResponse = {
   respondedAt: Date.UTC(2026, 11, 1, 3, 0),
   afterPartyAttendance: "attending",
   paymentMethod: "prepaid",
-  paidAt: Date.UTC(2026, 11, 1, 3, 10),
-  paidMethod: "stripe",
   paidAmount: 3000,
+  receipts: [cardReceipt],
   companions: [
     {
       id: "c1",
@@ -223,8 +242,17 @@ export const Full: Story = {
 const dueState = summarizeGuestPayment({
   billingTotal: 6000,
   paidAmount: 3000,
+  receipts: [cardReceipt],
   stripeEnabled: true,
 });
+
+/** カードと受付の電子決済で 2 回に分けて受け取り、全額そろった */
+const paidState: GuestPaymentState = {
+  kind: "paid",
+  billingTotal: 6000,
+  paidAmount: 6000,
+  receipts: [cardReceipt, deskReceipt],
+};
 
 export const Accepted: Story = {
   render: () => (
@@ -280,9 +308,10 @@ export const PaymentUnconfirmed: Story = {
 export const PaymentCompleted: Story = {
   render: () => (
     <PaymentPanelView
-      state={{ kind: "paid", billingTotal: 6000, paidAmount: 6000 }}
+      state={paidState}
       phase={{ kind: "completed" }}
       tone="accepted"
+      receivedAmount={3000}
     />
   ),
   decorators: [
@@ -365,6 +394,7 @@ export const Memory: Story = {
         ...accepted,
         event: { ...event, status: "finished" },
         paidAmount: 6000,
+        receipts: [cardReceipt, deskReceipt],
         checkedIn: true,
         checkedInAt: at1842,
         companions: accepted.companions.map((c) => ({
@@ -375,7 +405,7 @@ export const Memory: Story = {
       }}
       programs={programs}
       qrPath={qrPath}
-      paymentState={{ kind: "paid", billingTotal: 6000, paidAmount: 6000 }}
+      paymentState={paidState}
     />
   ),
 };

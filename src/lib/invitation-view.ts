@@ -1,12 +1,16 @@
 import type { EventStatus, InvitationStatus } from "@/db/schema";
-import { STRIPE_MIN_AMOUNT_JPY } from "@/lib/payment";
+import {
+  type PaymentRecord,
+  type Receipt,
+  STRIPE_MIN_AMOUNT_JPY,
+} from "@/lib/payment";
 
 /**
  * 招待状（/i/:token）でどの画面を出すかの判定。
  *
  * 表示の優先順（K4）: 無効化 → 下書き → 終了 → 回答。
- * 回答 action（respondToInvitation）の判定順（下書き → 終了 → 無効）は変えない。
- * 表示だけ無効を先に見て、無効化された招待で中身を出さないようにする（K3）
+ * 回答 action（respondToInvitation）も同じく無効化を先に見る。
+ * 無効化された招待では中身を出さない（K3）
  */
 export type InvitationViewKind =
   /** 公開中・開催中 × 未回答 */
@@ -109,30 +113,59 @@ export type GuestPaymentState =
       due: number;
       billingTotal: number;
       paidAmount: number;
+      receipts: Receipt[];
       online: boolean;
     }
-  | { kind: "paid"; billingTotal: number; paidAmount: number }
-  | { kind: "refund"; billingTotal: number; paidAmount: number };
+  | {
+      kind: "paid";
+      billingTotal: number;
+      paidAmount: number;
+      receipts: Receipt[];
+    }
+  | {
+      kind: "refund";
+      billingTotal: number;
+      paidAmount: number;
+      receipts: Receipt[];
+    };
 
-export function summarizeGuestPayment(input: {
-  billingTotal: number;
-  paidAmount: number | null;
-  stripeEnabled: boolean;
-}): GuestPaymentState {
-  const paidAmount = input.paidAmount ?? 0;
-  const { billingTotal } = input;
+export function summarizeGuestPayment(
+  input: PaymentRecord & {
+    billingTotal: number;
+    stripeEnabled: boolean;
+  },
+): GuestPaymentState {
+  const { billingTotal, paidAmount, receipts } = input;
   if (billingTotal === 0 && paidAmount === 0) return { kind: "none" };
   if (paidAmount > billingTotal) {
-    return { kind: "refund", billingTotal, paidAmount };
+    return { kind: "refund", billingTotal, paidAmount, receipts };
   }
   const due = billingTotal - paidAmount;
-  if (due === 0) return { kind: "paid", billingTotal, paidAmount };
+  if (due === 0) return { kind: "paid", billingTotal, paidAmount, receipts };
   return {
     kind: "due",
     due,
     billingTotal,
     paidAmount,
+    receipts,
     // Stripe は 50 円未満のセッションを作れない。少額は当日受付で受け取る
     online: input.stripeEnabled && due >= STRIPE_MIN_AMOUNT_JPY,
   };
+}
+
+/**
+ * 決済画面から戻った直後（G3）に出す「今回受け取った額」。
+ * success_url の session_id に一致する、取消されていない受領の額を返す。
+ * 照合はこの招待の受領に限る（他の招待の受領額は出さない）。取消済みの受領や、
+ * 一致しない・額が 0 のときは undefined（画面は額を出さない文に戻す）
+ */
+export function findReceivedAmount(
+  record: Pick<PaymentRecord, "receipts">,
+  sessionId: string | null,
+): number | undefined {
+  if (!sessionId) return undefined;
+  const receipt = record.receipts.find(
+    (r) => r.checkoutSessionId === sessionId,
+  );
+  return receipt && receipt.amount > 0 ? receipt.amount : undefined;
 }
