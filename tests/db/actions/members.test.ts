@@ -61,6 +61,8 @@ describe("createPerformerInvitation", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       displayName: "出演者A",
+      // 発行した主催者の表示名を残す（参加ページの「〜さんから」）
+      inviterDisplayName: "主催者",
       status: "pending",
       acceptedByUserId: null,
     });

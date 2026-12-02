@@ -351,6 +351,9 @@ export const performerInvitations = sqliteTable(
       .references(() => events.id, { onDelete: "cascade" }),
     token: text("token").notNull().unique(),
     displayName: text("display_name").notNull(),
+    // スナップショット: 発行した主催者の表示名。参加ページの「〜さんから」に出す。
+    // 列を足す前に発行した招待は null（誰が発行したか分からないため埋めない）
+    inviterDisplayName: text("inviter_display_name"),
     status: text("status", { enum: PERFORMER_INVITATION_STATUSES })
       .notNull()
       .default("pending"),

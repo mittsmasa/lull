@@ -125,6 +125,7 @@ describe("getPerformerInvitationByToken", () => {
       eventId: event.id,
       token: "tok-abc",
       displayName: "出演者",
+      inviterDisplayName: "森 由紀",
     });
 
     const result = await getPerformerInvitationByToken("tok-abc");
@@ -133,6 +134,7 @@ describe("getPerformerInvitationByToken", () => {
       id: inv.id,
       token: "tok-abc",
       displayName: "出演者",
+      inviterDisplayName: "森 由紀",
       status: "pending",
       acceptedByUserId: null,
       event: {

@@ -3,6 +3,7 @@ import {
   type JoinView,
   type JoinViewInput,
   needsMembership,
+  selectJoinBandEyebrow,
   selectJoinView,
 } from "./join-view";
 
@@ -105,6 +106,24 @@ describe("selectJoinView", () => {
     ],
   ])("%s", (_, input, expected) => {
     expect(selectJoinView(input)).toEqual(expected);
+  });
+});
+
+describe("selectJoinBandEyebrow", () => {
+  it.each<[string, boolean, string | null, string[]]>([
+    [
+      "未ログイン × 発行者あり",
+      false,
+      "森 由紀",
+      ["出演者としての招待", "森 由紀さんから"],
+    ],
+    ["ログイン済み × 発行者あり", true, "森 由紀", ["森 由紀さんから"]],
+    ["未ログイン × 発行者なし", false, null, ["出演者としての招待"]],
+    ["ログイン済み × 発行者なし", true, null, ["出演者としての招待"]],
+  ])("%s", (_, signedIn, inviterDisplayName, expected) => {
+    expect(selectJoinBandEyebrow({ signedIn, inviterDisplayName })).toEqual(
+      expected,
+    );
   });
 });
 

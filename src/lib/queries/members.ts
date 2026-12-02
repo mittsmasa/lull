@@ -53,6 +53,8 @@ export type PerformerInvitationForJoin = {
   id: string;
   token: string;
   displayName: string;
+  /** 発行した主催者の表示名。列を足す前に発行した招待は `null` */
+  inviterDisplayName: string | null;
   status: PerformerInvitationStatus;
   acceptedByUserId: string | null;
   event: {
@@ -168,6 +170,7 @@ export async function getPerformerInvitationByToken(
     id: invitation.id,
     token: invitation.token,
     displayName: invitation.displayName,
+    inviterDisplayName: invitation.inviterDisplayName,
     status: invitation.status,
     acceptedByUserId: invitation.acceptedByUserId,
     event: invitation.event,

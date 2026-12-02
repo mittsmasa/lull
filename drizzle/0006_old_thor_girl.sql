@@ -1,0 +1,1 @@
+ALTER TABLE `performer_invitations` ADD `inviter_display_name` text;
