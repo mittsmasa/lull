@@ -1,0 +1,2 @@
+ALTER TABLE `performer_invitations` ADD `inviter_member_id` text REFERENCES event_members(id) ON UPDATE no action ON DELETE set null;--> statement-breakpoint
+ALTER TABLE `performer_invitations` ADD `inviter_display_name` text;

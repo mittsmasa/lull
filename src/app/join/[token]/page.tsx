@@ -1,6 +1,10 @@
 import { redirect } from "next/navigation";
 import { PageReveal } from "@/components/lull/transitions";
-import { needsMembership, selectJoinView } from "@/lib/join-view";
+import {
+  needsMembership,
+  selectJoinBandEyebrow,
+  selectJoinView,
+} from "@/lib/join-view";
 import { getEventMembership } from "@/lib/queries/events";
 import { getPerformerInvitationByToken } from "@/lib/queries/members";
 import { getSessionForRender } from "@/lib/session";
@@ -72,7 +76,10 @@ async function JoinContent({
         <>
           <JoinBand
             variant={view.signedIn ? "short" : "tall"}
-            eyebrow="出演者としての招待"
+            eyebrow={selectJoinBandEyebrow({
+              signedIn: view.signedIn,
+              inviterDisplayName: invitation.inviterDisplayName,
+            })}
             eventName={invitation.event.name}
           />
           <JoinForm
