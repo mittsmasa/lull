@@ -2,9 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppSplash } from "@/app/_components/app-splash";
 import { SerwistProvider } from "@/components/register-sw";
-import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
-import { notoSerifJP, shipporiMincho } from "@/lib/fonts";
+import { fontVariables } from "@/lib/fonts";
 
 export const metadata: Metadata = {
   applicationName: "Lull",
@@ -31,10 +30,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F5F0E8" },
-    { media: "(prefers-color-scheme: dark)", color: "#211d18" },
-  ],
+  themeColor: "#EFE6D6",
+  colorScheme: "light",
   interactiveWidget: "resizes-content",
 };
 
@@ -44,24 +41,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang="ja"
-      className={`${notoSerifJP.variable} ${shipporiMincho.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="ja" className={fontVariables.join(" ")}>
       <body className="font-sans antialiased">
-        <ThemeProvider
-          attribute="data-theme"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <SerwistProvider swUrl="/sw.js">
-            {children}
-            <Toaster />
-            <AppSplash />
-          </SerwistProvider>
-        </ThemeProvider>
+        <SerwistProvider swUrl="/sw.js">
+          {children}
+          <Toaster />
+          <AppSplash />
+        </SerwistProvider>
       </body>
     </html>
   );

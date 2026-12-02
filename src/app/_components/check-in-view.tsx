@@ -1230,7 +1230,7 @@ function PaymentPanel({
       </dl>
 
       {paid && shortfall > 0 && (
-        <div className="flex items-start gap-2 rounded-md border-amber-500 border-l-2 bg-amber-500/10 px-3 py-2 text-amber-700 text-xs dark:text-amber-500">
+        <div className="flex items-start gap-2 rounded-md border-amber-500 border-l-2 bg-amber-500/10 px-3 py-2 text-amber-700 text-xs">
           <Warning className="mt-0.5 size-4 shrink-0" />
           <span>
             差額 {formatYen(shortfall)} あり（受領{" "}

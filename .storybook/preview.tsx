@@ -2,16 +2,13 @@ import type { Preview } from "@storybook/nextjs-vite";
 import { useEffect } from "react";
 import vrtPreview from "storybook-addon-vrt/preview";
 import "../src/app/globals.css";
-import { notoSerifJP, shipporiMincho } from "../src/lib/fonts";
+import { fontVariables } from "../src/lib/fonts";
 
 const WithFontVariables = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
-    document.body.classList.add(notoSerifJP.variable, shipporiMincho.variable);
+    document.body.classList.add(...fontVariables);
     return () => {
-      document.body.classList.remove(
-        notoSerifJP.variable,
-        shipporiMincho.variable,
-      );
+      document.body.classList.remove(...fontVariables);
     };
   }, []);
 
@@ -23,7 +20,7 @@ const preview: Preview = {
     ...vrtPreview.decorators,
     (Story) => (
       <WithFontVariables>
-        <div className="font-sans">
+        <div className="bg-background font-sans text-foreground">
           <Story />
         </div>
       </WithFontVariables>

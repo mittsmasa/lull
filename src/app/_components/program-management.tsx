@@ -75,7 +75,7 @@ export function ProgramManagement({
             </Badge>
             {isOrganizer && (
               <>
-                <Badge variant={event.showProgram ? "outline" : "secondary"}>
+                <Badge variant={event.showProgram ? "wait" : "no"}>
                   {event.showProgram ? "招待状:表示中" : "招待状:非表示"}
                 </Badge>
                 <Button

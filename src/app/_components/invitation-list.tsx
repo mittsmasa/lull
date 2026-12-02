@@ -382,17 +382,11 @@ function InvitationRow({
         {showPaymentLine && (
           <div className="mt-0.5 text-[11px]">
             {/* 未払いは要対応として琥珀。差額あり（一部受領）の注記と同系色で揃える */}
-            <span
-              className={
-                isRowPaid
-                  ? "text-primary"
-                  : "text-amber-600 dark:text-amber-500"
-              }
-            >
+            <span className={isRowPaid ? "text-primary" : "text-amber-600"}>
               {paymentLabel}
             </span>
             {hasAmountDiff && (
-              <span className="ml-1.5 text-amber-600 dark:text-amber-500">
+              <span className="ml-1.5 text-amber-600">
                 受領 {formatYen(invitation.paidAmount ?? 0)} / 現請求{" "}
                 {formatYen(billing.total)}（差額{" "}
                 {formatYen(

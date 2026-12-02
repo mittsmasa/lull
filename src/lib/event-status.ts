@@ -8,15 +8,12 @@ export const statusLabels: Record<EventStatus, string> = {
   finished: "終了",
 };
 
-/** ステータスに対応する Badge バリアント */
-export const statusVariants: Record<
-  EventStatus,
-  "default" | "secondary" | "destructive" | "outline"
-> = {
-  draft: "outline",
-  published: "default",
-  ongoing: "secondary",
-  finished: "outline",
+/** ステータスに対応する状態ラベル（Badge）のバリアント */
+export const statusVariants: Record<EventStatus, "yes" | "wait" | "no"> = {
+  draft: "wait",
+  published: "yes",
+  ongoing: "yes",
+  finished: "no",
 };
 
 /** ステータス遷移ボタンのラベル */
@@ -29,10 +26,10 @@ export const transitionLabels: Record<EventStatus, string> = {
 
 /** ナビ等で使うステータス・ドットの色クラス（Tailwind） */
 export const statusDotClass: Record<EventStatus, string> = {
-  draft: "bg-muted-foreground/40",
-  published: "bg-primary",
-  ongoing: "bg-accent",
-  finished: "bg-muted-foreground/25",
+  draft: "bg-line",
+  published: "bg-wine",
+  ongoing: "bg-wine",
+  finished: "bg-rule",
 };
 
 /**

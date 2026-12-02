@@ -39,7 +39,7 @@ export function AppSplash() {
       >
         <path
           d={L_PATH}
-          fill="#3A332B"
+          fill="#2B2220"
           style={{
             animation: "lull-splash-rise 480ms ease-out 40ms both",
           }}
@@ -49,7 +49,7 @@ export function AppSplash() {
           cy={SEAL_CY}
           r={28.8}
           fill="none"
-          stroke="#A35E40"
+          stroke="#7A3340"
           strokeWidth={3.84}
           style={{
             transformBox: "fill-box",
@@ -61,7 +61,7 @@ export function AppSplash() {
           cx={SEAL_CX}
           cy={SEAL_CY}
           r={14.4}
-          fill="#A35E40"
+          fill="#7A3340"
           style={{
             transformBox: "fill-box",
             transformOrigin: "center",
