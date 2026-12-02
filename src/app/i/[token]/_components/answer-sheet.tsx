@@ -299,7 +299,20 @@ function AnswerForm({
           setSeatFull(true);
           return;
         }
-        if (result.fieldErrors) setFieldErrors(result.fieldErrors);
+        if (result.fieldErrors) {
+          // サーバーのお名前のエラーは英語の既定文なので、送った値で文言を決めて残す
+          const { guestName: nameError, ...rest } = result.fieldErrors;
+          setFieldErrors(
+            nameError
+              ? {
+                  guestName: guestName.trim()
+                    ? "お名前は 100 文字以内で入力してください。"
+                    : "お名前を入力してください。",
+                  ...rest,
+                }
+              : rest,
+          );
+        }
         if (result.error && !result.fieldErrors) setFormError(result.error);
         return;
       }
@@ -377,9 +390,7 @@ function AnswerForm({
               />
               {fieldErrors.guestName && (
                 <FieldError id={fieldId("guestName-err")}>
-                  {guestName.trim()
-                    ? "お名前は 100 文字以内で入力してください。"
-                    : "お名前を入力してください。"}
+                  {fieldErrors.guestName}
                 </FieldError>
               )}
             </div>
