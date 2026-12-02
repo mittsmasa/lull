@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react";
 
-const L_PATH =
-  "M264.95 101.12L264.95 113.77L215.55 119.97L215.55 400.60L278.55 400.60Q329.38 400.60 353.24 395.83L353.24 395.83L368.04 329.25L383.55 329.25L379.25 421.12L128.45 421.12L128.45 408.47L169.50 402.03L169.50 119.97L128.45 113.77L128.45 101.12L264.95 101.12Z";
-const SEAL_CX = 421.95;
-const SEAL_CY = 113.92;
-
+/**
+ * 起動時のスプラッシュ。トップや一覧の見出しと同じ欧文の書体（font-cond）で「Lull」を出し、
+ * 下から浮かせてから全体を消す。reduced-motion では出さない
+ */
 export function AppSplash() {
   const [removed, setRemoved] = useState(false);
 
@@ -32,43 +31,12 @@ export function AppSplash() {
         animation: "lull-splash-fade 320ms ease-out 720ms forwards",
       }}
     >
-      <svg
-        viewBox="0 0 512 512"
-        className="h-32 w-32 sm:h-40 sm:w-40"
-        role="presentation"
+      <span
+        className="font-cond text-[96px] text-wine leading-[0.85] sm:text-[128px]"
+        style={{ animation: "lull-splash-rise 480ms ease-out 40ms both" }}
       >
-        <path
-          d={L_PATH}
-          fill="#2B2220"
-          style={{
-            animation: "lull-splash-rise 480ms ease-out 40ms both",
-          }}
-        />
-        <circle
-          cx={SEAL_CX}
-          cy={SEAL_CY}
-          r={28.8}
-          fill="none"
-          stroke="#7A3340"
-          strokeWidth={3.84}
-          style={{
-            transformBox: "fill-box",
-            transformOrigin: "center",
-            animation: "lull-splash-ripple 900ms ease-out 380ms both",
-          }}
-        />
-        <circle
-          cx={SEAL_CX}
-          cy={SEAL_CY}
-          r={14.4}
-          fill="#7A3340"
-          style={{
-            transformBox: "fill-box",
-            transformOrigin: "center",
-            animation: "lull-splash-pop 360ms ease-out 340ms both",
-          }}
-        />
-      </svg>
+        Lull
+      </span>
     </div>
   );
 }

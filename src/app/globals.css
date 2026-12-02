@@ -114,35 +114,6 @@
   }
 }
 
-@keyframes lull-splash-pop {
-  0% {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.15);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes lull-splash-ripple {
-  0% {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-  30% {
-    opacity: 0.5;
-  }
-  100% {
-    opacity: 0;
-    transform: scale(2.2);
-  }
-}
-
 @keyframes lull-splash-fade {
   to {
     opacity: 0;
