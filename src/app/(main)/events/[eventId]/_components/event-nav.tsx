@@ -103,7 +103,8 @@ export function SideNav({ nav }: { nav: EventNavData }) {
           <Link
             key={tab}
             href={eventPath(nav.eventId, tab)}
-            transitionTypes={[SWAP]}
+            // 受付は 1 日 100 回以上使う全画面なので動かさない
+            transitionTypes={tab === "reception" ? undefined : [SWAP]}
             aria-current={active === tab ? "page" : undefined}
             className={cn(
               sideItem,
@@ -262,7 +263,8 @@ export function TabBar({ nav }: { nav: EventNavData }) {
           <Link
             key={tab}
             href={eventPath(nav.eventId, tab)}
-            transitionTypes={[SWAP]}
+            // 受付は 1 日 100 回以上使う全画面なので動かさない
+            transitionTypes={tab === "reception" ? undefined : [SWAP]}
             aria-current={on ? "page" : undefined}
             className={cn(tabItem, on && "font-bold text-wine")}
           >

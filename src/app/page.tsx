@@ -45,7 +45,7 @@ async function SignInGate({
 function TopEntrySkeleton() {
   return (
     <LoadingRegion
-      subject="ログイン"
+      subject="ログイン画面"
       className="flex flex-1 flex-col gap-[18px] lg:flex-none"
     >
       <div className="flex flex-col gap-1.5 lg:hidden">
