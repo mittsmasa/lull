@@ -127,27 +127,68 @@ export function isValidOnlineFee(fee: number): boolean {
 // 支払い状態
 // ============================================================
 
-export type PaymentRecord = {
-  paidAt: number | null;
-  paidMethod: PaidMethod | null;
-  paidAmount: number | null;
+/** 受領 1 回分（取消されていない payments の行） */
+export type Receipt = {
+  id: string;
+  amount: number;
+  method: PaidMethod;
+  receivedAt: number;
+  /** Stripe の受領なら Checkout セッション ID */
+  checkoutSessionId: string | null;
 };
+
+/** payments の行のうち、受領の集計に使う列 */
+export type PaymentRow = Receipt & { voidedAt: number | null };
+
+/**
+ * 招待 1 件の受領。paidAmount は receipts の合計（受領なしは 0）
+ */
+export type PaymentRecord = {
+  paidAmount: number;
+  /** 受領の古い順 */
+  receipts: Receipt[];
+};
+
+/**
+ * payments の行から受領をまとめる。
+ * 取消済み（主催者が解除した行・移行で作った冪等性キーの行）はここで除く。
+ * 受領の合計・一覧はすべてこの関数を通す
+ */
+export function toPaymentRecord(rows: readonly PaymentRow[]): PaymentRecord {
+  const receipts = rows
+    .filter((row) => row.voidedAt === null)
+    .map(({ id, amount, method, receivedAt, checkoutSessionId }) => ({
+      id,
+      amount,
+      method,
+      receivedAt,
+      checkoutSessionId,
+    }))
+    .sort((a, b) => a.receivedAt - b.receivedAt);
+  return {
+    paidAmount: receipts.reduce((sum, receipt) => sum + receipt.amount, 0),
+    receipts,
+  };
+}
 
 /**
  * 受領額と現請求額の差額。
  * 正 = 不足（追加受領が必要）、負 = 過受領（返金対応が必要）、0 = 一致
  */
 export function calcShortfall(
-  record: PaymentRecord,
+  record: Pick<PaymentRecord, "paidAmount">,
   billingTotal: number,
 ): number {
-  return billingTotal - (record.paidAmount ?? 0);
+  return billingTotal - record.paidAmount;
 }
 
 /**
  * 未受領の請求額（差額決済で回収する額）。過受領時は 0 とする
  */
-export function calcDue(record: PaymentRecord, billingTotal: number): number {
+export function calcDue(
+  record: Pick<PaymentRecord, "paidAmount">,
+  billingTotal: number,
+): number {
   return Math.max(0, calcShortfall(record, billingTotal));
 }
 
@@ -157,7 +198,7 @@ export function calcDue(record: PaymentRecord, billingTotal: number): number {
  * 一覧の未払い判定・セクション分割はすべてこの述語を通す
  */
 export function isUnderpaid(
-  record: PaymentRecord,
+  record: Pick<PaymentRecord, "paidAmount">,
   billingTotal: number,
 ): boolean {
   return calcDue(record, billingTotal) > 0;
@@ -172,19 +213,19 @@ export function isUnderpaid(
  * 「今の請求額より安くなる変更」を防ぐ
  */
 export function calcChangeFloor(
-  record: PaymentRecord,
+  record: Pick<PaymentRecord, "paidAmount">,
   currentBillingTotal: number,
 ): number {
-  return Math.max(currentBillingTotal, record.paidAmount ?? 0);
+  return Math.max(currentBillingTotal, record.paidAmount);
 }
 
 /** 減額方向の変更を断るときの案内文（サーバー・フォームで共有） */
 export const BILLING_REDUCTION_BLOCKED_MESSAGE =
   "ご請求額が減る変更は、こちらの画面では承れません。恐れ入りますが招待者・主催者へお問い合わせいただくか、当日受付でご相談ください";
 
-/** 入金記録があるか */
-export function isPaid(record: PaymentRecord): boolean {
-  return record.paidAt !== null;
+/** 入金記録があるか（取消されていない受領が 1 回以上ある） */
+export function isPaid(record: Pick<PaymentRecord, "receipts">): boolean {
+  return record.receipts.length > 0;
 }
 
 /** 全額受領済みか（受領額 ≥ 現請求額）。受付の受領ボタン非活性判定に使う */
@@ -192,7 +233,7 @@ export function isFullyPaid(
   record: PaymentRecord,
   billingTotal: number,
 ): boolean {
-  return isPaid(record) && (record.paidAmount ?? 0) >= billingTotal;
+  return isPaid(record) && record.paidAmount >= billingTotal;
 }
 
 // ============================================================
@@ -200,7 +241,8 @@ export function isFullyPaid(
 // ============================================================
 
 /** 集計対象の招待 1 件分（回答状況 + 受領記録） */
-export type BillingSummaryInput = BillingAnswer & PaymentRecord;
+export type BillingSummaryInput = BillingAnswer &
+  Pick<PaymentRecord, "paidAmount">;
 
 export type BillingTotals = {
   /** 出席者への請求総額 */
@@ -228,7 +270,7 @@ export function summarizeBilling(
       return {
         billingTotal:
           totals.billingTotal + calcBilling(settings, invitation).total,
-        paidTotal: totals.paidTotal + (invitation.paidAmount ?? 0),
+        paidTotal: totals.paidTotal + invitation.paidAmount,
       };
     },
     { billingTotal: 0, paidTotal: 0 },
@@ -248,7 +290,7 @@ export function isRefundPending(
   status: InvitationStatus,
   record: Pick<PaymentRecord, "paidAmount">,
 ): boolean {
-  return status !== "accepted" && (record.paidAmount ?? 0) > 0;
+  return status !== "accepted" && record.paidAmount > 0;
 }
 
 export type MoneySummary = BillingTotals & {
@@ -284,7 +326,7 @@ export function summarizeMoney(
       }
     } else if (isRefundPending(invitation.status, invitation)) {
       refundPendingCount += 1;
-      refundPendingAmount += invitation.paidAmount ?? 0;
+      refundPendingAmount += invitation.paidAmount;
     }
   }
   return {
@@ -297,8 +339,8 @@ export function summarizeMoney(
 }
 
 export const PAID_METHOD_LABELS: Record<PaidMethod, string> = {
-  stripe: "オンライン決済",
+  stripe: "カード",
   cash: "現金",
-  electronic: "電子決済",
-  manual: "手動記録",
+  electronic: "受付で電子決済",
+  manual: "振込など",
 };
