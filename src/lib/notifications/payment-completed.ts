@@ -65,8 +65,8 @@ export async function sendPaymentCompletedMail(
     const mail = buildPaymentCompletedMail({
       eventName: invitation.event.name,
       guestName: invitation.guestName ?? "ゲスト",
-      paidAmount: payment.amount,
-      paidTotal: toPaymentRecord(invitation.payments).paidAmount,
+      receivedAmount: payment.amount,
+      paidAmount: toPaymentRecord(invitation.payments).paidAmount,
       paidMethod: payment.method,
       paidAt: payment.receivedAt,
       invitationUrl: `${getBaseUrl()}/i/${invitation.token}`,

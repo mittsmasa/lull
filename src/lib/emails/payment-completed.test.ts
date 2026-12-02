@@ -5,8 +5,8 @@ import { buildPaymentCompletedMail } from "./payment-completed";
 const baseInput = {
   eventName: "春の発表会",
   guestName: "山田花子",
+  receivedAmount: 3000,
   paidAmount: 3000,
-  paidTotal: 3000,
   paidMethod: "stripe" as const,
   // JST 2026/03/15 14:00
   paidAt: Date.UTC(2026, 2, 15, 5, 0),
@@ -70,8 +70,8 @@ describe("buildPaymentCompletedMail", () => {
     // 決済後に同伴者が増えた等で現請求額が動いたケース
     const mail = buildPaymentCompletedMail({
       ...baseInput,
+      receivedAmount: 2000,
       paidAmount: 2000,
-      paidTotal: 2000,
       billing,
     });
     expect(mail.text).not.toContain("■ 内訳");
@@ -95,8 +95,8 @@ describe("buildPaymentCompletedMail", () => {
     );
     const mail = buildPaymentCompletedMail({
       ...baseInput,
+      receivedAmount: 1500,
       paidAmount: 1500,
-      paidTotal: 1500,
       billing: attendanceOnly,
     });
     expect(mail.text).not.toContain("■ 内訳");
@@ -105,8 +105,8 @@ describe("buildPaymentCompletedMail", () => {
   it("差額のお支払いでは今回の額と、これまでを含む合計を載せる", () => {
     const mail = buildPaymentCompletedMail({
       ...baseInput,
-      paidAmount: 1000,
-      paidTotal: 3000,
+      receivedAmount: 1000,
+      paidAmount: 3000,
       billing,
     });
     expect(mail.text).toContain("- 受領額: 1,000 円");

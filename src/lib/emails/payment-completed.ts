@@ -6,9 +6,9 @@ export type PaymentCompletedMailInput = {
   eventName: string;
   guestName: string;
   /** 今回受領した金額（payments の 1 行） */
+  receivedAmount: number;
+  /** 今回を含む受領の合計。差額決済で 2 回目以降なら receivedAmount より大きい */
   paidAmount: number;
-  /** 今回を含む受領の合計。差額決済で 2 回目以降なら paidAmount より大きい */
-  paidTotal: number;
   paidMethod: PaidMethod;
   /** 受領日時（epoch ミリ秒） */
   paidAt: number;
@@ -31,8 +31,8 @@ export function buildPaymentCompletedMail(
   const {
     eventName,
     guestName,
+    receivedAmount,
     paidAmount,
-    paidTotal,
     paidMethod,
     paidAt,
     invitationUrl,
@@ -48,7 +48,7 @@ export function buildPaymentCompletedMail(
   // 内訳は受領の合計と一致するときだけ。ズレたまま並べるとどちらが請求なのか
   // 読み手に判断させることになる
   const breakdownLines: string[] = [];
-  if (billing && billing.total === paidTotal) {
+  if (billing && billing.total === paidAmount) {
     const rows: string[] = [];
     if (billing.attendanceSubtotal > 0) {
       rows.push(
@@ -72,12 +72,12 @@ export function buildPaymentCompletedMail(
     `「${safeEventName}」のお支払いを承りました。`,
     "",
     "■ お支払い",
-    `- 受領額: ${formatYenJa(paidAmount)}`,
+    `- 受領額: ${formatYenJa(receivedAmount)}`,
     `- お支払い方法: ${PAID_METHOD_LABELS[paidMethod]}`,
     `- 受領日時: ${formatEpochDatetime(paidAt)}`,
     // 差額のお支払いでは、これまでの分を含めた合計も添える
-    ...(paidTotal !== paidAmount
-      ? [`- 受領済みの合計: ${formatYenJa(paidTotal)}`]
+    ...(paidAmount !== receivedAmount
+      ? [`- 受領済みの合計: ${formatYenJa(paidAmount)}`]
       : []),
     ...breakdownLines,
     "",
