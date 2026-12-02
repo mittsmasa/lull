@@ -335,7 +335,8 @@ describe("getEventStats", () => {
     });
   });
 
-  it("お金: 出席の請求・受領・未払い、欠席に残った受領を返金待ちで数える", async () => {
+  // 返金待ち・未払いの分け方は summarizeGuestRows の単体テストで見る。ここは列の結線だけ確かめる
+  it("お金と懇親会・来場: 会費・懇親会費・同伴者・受領額・来場の列を集計に渡す", async () => {
     const event = await createEvent({
       attendanceFee: 1000,
       afterPartyEnabled: true,
@@ -347,45 +348,26 @@ describe("getEventStats", () => {
       userId: owner.id,
       role: "organizer",
     });
-    // 本人 + 同伴 1（懇親会は本人と同伴者）: 1000 × 2 + 3000 × 2 = 8000、全額受領・全員来場
-    const paid = await addInvitation({
+    // 本人 + 同伴 1（懇親会は 2 人とも）: 1000 × 2 + 3000 × 2 = 8000。5000 を受領、本人だけ来場
+    const invitation = await addInvitation({
       eventId: event.id,
       memberId,
       status: "accepted",
       afterPartyAttendance: "attending",
       paidAt: 1,
       paidMethod: "stripe",
-      paidAmount: 8000,
+      paidAmount: 5000,
       checkedIn: true,
       checkedInAt: 1,
     });
     await addCompanion({
-      invitationId: paid.id,
+      invitationId: invitation.id,
       afterPartyAttending: true,
-      checkedIn: true,
-    });
-    // 本人のみ: 1000、未受領・未来場
-    await addInvitation({ eventId: event.id, memberId, status: "accepted" });
-    // 欠席で 1000 が残る → 返金待ち
-    await addInvitation({
-      eventId: event.id,
-      memberId,
-      status: "declined",
-      paidAt: 1,
-      paidMethod: "stripe",
-      paidAmount: 1000,
     });
 
     const stats = await getEventStats(event.id);
 
-    expect(stats.money).toEqual({
-      billingTotal: 9000,
-      paidTotal: 8000,
-      unpaidCount: 1,
-      dueTotal: 1000,
-      refundPendingCount: 1,
-      refundPendingAmount: 1000,
-    });
+    expect(stats.money).toMatchObject({ billingTotal: 8000, paidTotal: 5000 });
     expect(stats.afterPartyAttendees).toBe(2);
     expect(stats.notArrivedGroupCount).toBe(1);
   });

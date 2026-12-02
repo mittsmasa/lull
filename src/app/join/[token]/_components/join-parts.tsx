@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { HandArt } from "@/components/lull/hand-art";
 import { Button } from "@/components/ui/button";
+import { formatDateJa } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
@@ -193,6 +194,47 @@ export function JoinUnavailable({
         <Link href="/">トップへ</Link>
       </Button>
     </section>
+  );
+}
+
+/** 無効なリンク（取り消し・存在しない） */
+export function JoinInvalid() {
+  return (
+    <JoinUnavailable tab="Invalid link" title="この招待リンクは無効です">
+      リンクが取り消されたか、URL
+      が途中で切れています。主催者に確認してください。
+    </JoinUnavailable>
+  );
+}
+
+/** 別の人が使ったリンク */
+export function JoinUsed() {
+  return (
+    <JoinUnavailable
+      tab="Already used"
+      title="この招待リンクはすでに使われています"
+    >
+      招待リンクは 1 人につき 1
+      本です。参加したい場合は、主催者に新しいリンクを頼んでください。
+    </JoinUnavailable>
+  );
+}
+
+/** 発表会が終わったあとのリンク */
+export function JoinExpired({
+  eventName,
+  startDatetime,
+}: {
+  eventName: string;
+  startDatetime: string;
+}) {
+  return (
+    <>
+      <JoinBand variant="closed" eyebrow="CLOSED" eventName={eventName} />
+      <JoinUnavailable title="この招待リンクは期限切れです" afterBand>
+        発表会は {formatDateJa(startDatetime)} に終わりました。
+      </JoinUnavailable>
+    </>
   );
 }
 

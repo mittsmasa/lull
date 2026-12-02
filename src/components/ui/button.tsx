@@ -22,8 +22,8 @@ const buttonVariants = cva(
           "bg-transparent font-medium text-ink2 shadow-[inset_0_0_0_1px_var(--l-line)] hover:text-ink",
         /** 枠のないアイコンボタン・メニュー項目 */
         ghost: "font-medium text-ink2 hover:bg-ink/5 hover:text-ink",
-        /** 文中のリンク（.la-link） */
-        link: "h-auto px-0 font-medium text-ink underline underline-offset-[3px]",
+        /** 文中のリンク（.la-link）。高さと余白は compoundVariants で size より後ろに出す */
+        link: "font-medium text-ink underline underline-offset-[3px]",
       },
       size: {
         default: "h-11 px-[18px]",
@@ -38,6 +38,10 @@ const buttonVariants = cva(
         "icon-lg": "size-14",
       },
     },
+    compoundVariants: [
+      // size のクラスは variant より後ろに並び twMerge で勝つため、link の高さと余白はここで上書きする
+      { variant: "link", class: "h-auto px-0" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",
