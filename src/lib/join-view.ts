@@ -57,6 +57,24 @@ export function selectJoinView({
 }
 
 /**
+ * 参加ページの帯の小さな行に出す文言。
+ * 未ログインは「出演者としての招待 ・ 〜さんから」、ログイン済みは「〜さんから」だけ。
+ * 発行した人が分からない招待（列を足す前に発行したもの）は「出演者としての招待」に戻す。
+ * 帯は要素を「・」でつなぎ、要素の途中では折り返さない
+ */
+export function selectJoinBandEyebrow({
+  signedIn,
+  inviterDisplayName,
+}: {
+  signedIn: boolean;
+  inviterDisplayName: string | null;
+}): readonly string[] {
+  if (inviterDisplayName === null) return ["出演者としての招待"];
+  const from = `${inviterDisplayName}さんから`;
+  return signedIn ? [from] : ["出演者としての招待", from];
+}
+
+/**
  * メンバーかどうかを DB に問い合わせる必要があるか。
  * 調べても判定が変わらない状態（未ログイン・無効・終了・受諾した本人）では引かない
  */

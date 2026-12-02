@@ -373,6 +373,16 @@ export const performerInvitations = sqliteTable(
       .references(() => events.id, { onDelete: "cascade" }),
     token: text("token").notNull().unique(),
     displayName: text("display_name").notNull(),
+    // 発行した主催者。参加ページの「〜さんから」は invitations と同じく
+    // resolveInviterDisplayName を通し、いまの表示名を出す。
+    // nullable + set null: 主催者を外しても招待を残すため
+    inviterMemberId: text("inviter_member_id").references(
+      () => eventMembers.id,
+      { onDelete: "set null" },
+    ),
+    // スナップショット: 主催者が外されたときに出す、発行時点の表示名。
+    // 2 列とも、列を足す前に発行した招待は null（誰が発行したか分からないため埋めない）
+    inviterDisplayName: text("inviter_display_name"),
     status: text("status", { enum: PERFORMER_INVITATION_STATUSES })
       .notNull()
       .default("pending"),
@@ -560,6 +570,10 @@ export const performerInvitationsRelations = relations(
     acceptedByUser: one(users, {
       fields: [performerInvitations.acceptedByUserId],
       references: [users.id],
+    }),
+    inviterMember: one(eventMembers, {
+      fields: [performerInvitations.inviterMemberId],
+      references: [eventMembers.id],
     }),
   }),
 );

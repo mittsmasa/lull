@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
+import { selectJoinBandEyebrow } from "@/lib/join-view";
 import { JoinFormView, type JoinFormViewProps } from "./join-form-view";
 import {
   JoinBand,
@@ -38,14 +39,21 @@ const baseForm: JoinFormViewProps = {
 
 function Form({
   eventName = EVENT_NAME,
+  inviterDisplayName = "森 由紀",
   ...props
-}: Partial<JoinFormViewProps> & { eventName?: string }) {
+}: Partial<JoinFormViewProps> & {
+  eventName?: string;
+  inviterDisplayName?: string | null;
+}) {
   const p = { ...baseForm, ...props };
   return (
     <JoinShell>
       <JoinBand
         variant={p.signedIn ? "short" : "tall"}
-        eyebrow="出演者としての招待"
+        eyebrow={selectJoinBandEyebrow({
+          signedIn: p.signedIn,
+          inviterDisplayName,
+        })}
         eventName={eventName}
       />
       <JoinFormView {...p} />
@@ -62,6 +70,11 @@ export const SignedOutLongName: Story = {
       event={{ ...baseForm.event, openDatetime: null, address: null }}
     />
   ),
+};
+
+/** 発行者の名前を残す前に発行した招待 */
+export const SignedOutWithoutInviter: Story = {
+  render: () => <Form inviterDisplayName={null} />,
 };
 
 export const SignedIn: Story = {

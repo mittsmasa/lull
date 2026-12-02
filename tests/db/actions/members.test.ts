@@ -46,7 +46,7 @@ function fd(displayName: string) {
 
 describe("createPerformerInvitation", () => {
   it("token 付きで performer_invitations に INSERT する", async () => {
-    const { event } = await setupOrganizer();
+    const { event, memberId } = await setupOrganizer();
 
     const result = await createPerformerInvitation(
       event.id,
@@ -61,6 +61,9 @@ describe("createPerformerInvitation", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       displayName: "出演者A",
+      // 発行した主催者と、そのときの表示名を残す（参加ページの「〜さんから」）
+      inviterMemberId: memberId,
+      inviterDisplayName: "主催者",
       status: "pending",
       acceptedByUserId: null,
     });

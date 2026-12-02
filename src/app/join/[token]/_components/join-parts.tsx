@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { HandArt } from "@/components/lull/hand-art";
 import { Bone, LoadingRegion } from "@/components/lull/skeleton";
 import { Button } from "@/components/ui/button";
@@ -31,9 +32,11 @@ export function JoinBand({
   variant,
 }: {
   eventName: string;
-  eyebrow?: string;
+  /** 配列なら「・」でつなぎ、要素の途中では折り返さない */
+  eyebrow?: string | readonly string[];
   variant: "tall" | "short" | "closed";
 }) {
+  const eyebrowParts = typeof eyebrow === "string" ? [eyebrow] : eyebrow;
   return (
     <header
       className={cn(
@@ -45,7 +48,7 @@ export function JoinBand({
       )}
     >
       <div className="relative z-[1] flex min-w-0 flex-col gap-1.5 lg:gap-1">
-        {eyebrow && (
+        {eyebrowParts && eyebrowParts.length > 0 && (
           <p
             className={cn(
               "font-num text-[11px] tracking-[0.12em] lg:text-xs",
@@ -53,7 +56,13 @@ export function JoinBand({
               variant !== "closed" && "pr-28 lg:pr-0",
             )}
           >
-            {eyebrow}
+            {eyebrowParts.map((part, i) => (
+              <Fragment key={part}>
+                {i > 0 && " ・ "}
+                {/* 「森 由紀さんから」が「から」だけ次の行に落ちないように */}
+                <span className="inline-block">{part}</span>
+              </Fragment>
+            ))}
           </p>
         )}
         <p
