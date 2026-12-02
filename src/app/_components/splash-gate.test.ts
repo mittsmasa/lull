@@ -31,7 +31,12 @@ describe("shouldShowSplash", () => {
 });
 
 /** `<head>` のスクリプトを、偽の window と document で走らせる */
-function runGateScript(media: { standalone: boolean; reduced: boolean }) {
+function runGateScript(media: {
+  standalone: boolean;
+  reduced: boolean;
+  /** iOS の Safari がホーム画面から起動したときだけ持つ navigator.standalone */
+  iosStandalone?: boolean;
+}) {
   const storage = new Map<string, string>();
   const attrs = new Map<string, string>();
   const window = {
@@ -48,7 +53,7 @@ function runGateScript(media: { standalone: boolean; reduced: boolean }) {
     getItem: (k: string) => storage.get(k) ?? null,
     setItem: (k: string, v: string) => storage.set(k, v),
   };
-  const navigator = {};
+  const navigator = media.iosStandalone ? { standalone: true } : {};
   const run = () =>
     new Function(
       "window",
@@ -69,6 +74,16 @@ describe("SPLASH_GATE_SCRIPT", () => {
     gate.attrs.clear();
     gate.run();
     expect(gate.marked()).toBe(false);
+  });
+
+  it("iPhone のホーム画面からの起動（navigator.standalone）でも印を付ける", () => {
+    const gate = runGateScript({
+      standalone: false,
+      reduced: false,
+      iosStandalone: true,
+    });
+    gate.run();
+    expect(gate.marked()).toBe(true);
   });
 
   it("ブラウザで開いたときは印を付けない", () => {
