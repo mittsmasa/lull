@@ -13,6 +13,7 @@ import {
   type PaidMethod,
   type PaymentMethod,
 } from "@/db/schema";
+import { canViewInvitation } from "@/lib/invitation-admin";
 
 // ============================================================
 // 型定義
@@ -453,12 +454,15 @@ export type AdminInvitationDetail = {
     checkedInAt: number | null;
     afterPartyAttending: boolean;
   }[];
-  /** 見ている人の役割。操作の出し分けに使う */
-  viewerRole: "organizer" | "performer";
+  /** 同伴者の数（一覧の InvitationItem と同じ値） */
+  companionCount: number;
+  /** 懇親会に参加する同伴者の数（一覧の InvitationItem と同じ値） */
+  afterPartyCompanionCount: number;
 };
 
 /**
- * 管理画面で招待 1 件を開く。見られるのは次のどちらかだけで、それ以外は null（画面は 404）。
+ * 管理画面で招待 1 件を開く。見られるのは canViewInvitation（M7 の一覧と同じ規則）が許すものだけで、
+ * それ以外は null（画面は 404）。
  * - そのイベントの主催者
  * - その招待を発行した出演者（memberId が自分）
  * 別イベントの招待、メンバーでない人、同じイベントのほかの出演者が発行した招待は null
@@ -500,9 +504,7 @@ export async function getInvitationForAdmin({
     },
   });
   if (!invitation) return null;
-  if (viewer.role !== "organizer" && invitation.memberId !== viewer.id) {
-    return null;
-  }
+  if (!canViewInvitation(viewer, invitation)) return null;
 
   return {
     id: invitation.id,
@@ -526,11 +528,17 @@ export async function getInvitationForAdmin({
     paidMethod: invitation.paidMethod,
     paidAmount: invitation.paidAmount,
     companions: invitation.companions,
-    viewerRole: viewer.role,
+    companionCount: invitation.companions.length,
+    afterPartyCompanionCount: invitation.companions.filter(
+      (c) => c.afterPartyAttending,
+    ).length,
   };
 }
 
-/** 出演者が発行した招待の数（無効化を含む）。出演者のサイドバーの「招待」の件数 */
+/**
+ * 出演者が発行した招待の数（無効化を含む）。出演者のサイドバーの「招待」の件数。
+ * canViewInvitation の出演者の範囲（memberId が自分）を SQL で数える
+ */
 export async function countInvitationsIssuedBy(
   eventId: string,
   memberId: string,

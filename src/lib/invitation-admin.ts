@@ -1,9 +1,11 @@
 import type {
   AfterPartyAttendance,
   InvitationStatus,
+  MemberRole,
   PaidMethod,
 } from "@/db/schema";
 import {
+  type Billing,
   calcBilling,
   calcDue,
   type FeeSettings,
@@ -13,7 +15,7 @@ import {
 
 /**
  * 管理画面の招待（M7 一覧・M8 詳細）の見せ方と絞り込み。
- * 段階や権限は扱わない（呼び出し側が範囲を決めた行を受け取る）
+ * 段階は扱わない。見られる範囲は canViewInvitation で決め、呼び出し側が行を絞ってから渡す
  */
 
 /** 一覧の 1 行に要る値（getInvitationsByEventId の戻り値の部分集合） */
@@ -35,6 +37,23 @@ export type AdminInvitationInput = {
   paidAmount: number | null;
   createdAt: number;
 };
+
+// ============================================================
+// 見られる範囲（K5）
+// ============================================================
+
+/**
+ * 管理画面でこの招待を見られるか。主催者は全件、それ以外（出演者・知らない役割）は自分が発行した分だけ。
+ * M7 の一覧・ホームの最近の回答はこれで絞る。M8（getInvitationForAdmin）も同じ規則を使い、
+ * 出演者のサイドバーの件数（countInvitationsIssuedBy）は同じ範囲を SQL で数える
+ */
+export function canViewInvitation(
+  member: { id: string; role: MemberRole },
+  invitation: { memberId: string | null },
+): boolean {
+  if (member.role === "organizer") return true;
+  return invitation.memberId === member.id;
+}
 
 // ============================================================
 // 出欠
@@ -61,7 +80,7 @@ export const attendanceVariants: Record<
   invalid: "off",
 };
 
-export function attendanceOf(
+export function selectAttendance(
   invitation: Pick<AdminInvitationInput, "status" | "invalidatedAt">,
 ): Attendance {
   if (invitation.invalidatedAt) return "invalid";
@@ -72,7 +91,7 @@ export function attendanceOf(
  * 一覧で見せる名前。回答前は発行時の宛名（無ければ「（宛名なし）」）、回答後は回答者の名前。
  * 回答前の名前は「宛名」と添えて、回答者の名前と見分ける
  */
-export function invitationName(
+export function selectInvitationName(
   invitation: Pick<
     AdminInvitationInput,
     "guestName" | "respondedAt" | "status" | "companionCount"
@@ -96,6 +115,8 @@ export function invitationName(
 export type MoneyMark = "unpaid" | "refund" | "paid";
 
 export type InvitationMoney = {
+  /** 請求の内訳（参加費・懇親会費 × 人数） */
+  billing: Billing;
   /** 現在の請求額。出席でなければ 0 */
   billingTotal: number;
   /** 受領の累計（記録が無ければ 0） */
@@ -105,7 +126,7 @@ export type InvitationMoney = {
   due: number;
 };
 
-export function invitationMoney(
+export function selectInvitationMoney(
   invitation: Pick<
     AdminInvitationInput,
     | "status"
@@ -118,11 +139,13 @@ export function invitationMoney(
   >,
   fees: FeeSettings,
 ): InvitationMoney {
-  const billingTotal = calcBilling(fees, invitation).total;
+  const billing = calcBilling(fees, invitation);
+  const billingTotal = billing.total;
   const paidAmount = invitation.paidAmount ?? 0;
   if (invitation.status === "accepted") {
     if (isUnderpaid(invitation, billingTotal)) {
       return {
+        billing,
         billingTotal,
         paidAmount,
         mark: "unpaid",
@@ -130,6 +153,7 @@ export function invitationMoney(
       };
     }
     return {
+      billing,
       billingTotal,
       paidAmount,
       mark: billingTotal > 0 ? "paid" : null,
@@ -137,6 +161,7 @@ export function invitationMoney(
     };
   }
   return {
+    billing,
     billingTotal,
     paidAmount,
     mark: isRefundPending(invitation.status, invitation) ? "refund" : null,
@@ -197,6 +222,30 @@ export function parseInvitationQuery(raw: RawQuery): InvitationQuery {
   };
 }
 
+/**
+ * 一覧で効かせるクエリ。URL を読み、見ている人と手元の行に合わせて直す。
+ * - 発行者の絞り込みは主催者だけ。出演者には効かせない（自分の発行分しかない）
+ * - 手元の行に無い発行者（消えたメンバー・打ち間違い）は「全員」に倒す。表示の「全員」と中身をそろえる
+ * - 出欠・お金の絞り込みと検索は誰にでも効かせる（ホームの ?filter=unpaid|refund を出演者も受ける）
+ */
+export function selectInvitationQuery(
+  raw: RawQuery,
+  {
+    role,
+    rows,
+  }: {
+    role: MemberRole;
+    rows: Pick<AdminInvitationInput, "memberId">[];
+  },
+): InvitationQuery {
+  const query = parseInvitationQuery(raw);
+  const knownIssuer =
+    role === "organizer" &&
+    query.issuer !== null &&
+    rows.some((row) => issuerKey(row) === query.issuer);
+  return { ...query, issuer: knownIssuer ? query.issuer : null };
+}
+
 /** 既定の値を省いたクエリ文字列（先頭の ? なし） */
 export function invitationQueryString(query: InvitationQuery): string {
   const params = new URLSearchParams();
@@ -215,7 +264,7 @@ export function matchesInvitationFilter(
   filter: InvitationFilter,
   fees: FeeSettings,
 ): boolean {
-  const attendance = attendanceOf(invitation);
+  const attendance = selectAttendance(invitation);
   switch (filter) {
     case "all":
       return true;
@@ -225,7 +274,7 @@ export function matchesInvitationFilter(
       return attendance === filter;
     case "unpaid":
     case "refund":
-      return invitationMoney(invitation, fees).mark === filter;
+      return selectInvitationMoney(invitation, fees).mark === filter;
   }
 }
 
@@ -234,7 +283,8 @@ function normalize(text: string): string {
   return text.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
 }
 
-export function matchesInvitationName(
+/** 検索語が宛名・メール・同伴者の名前のどれかに含まれるか */
+export function matchesInvitationKeyword(
   invitation: Pick<
     AdminInvitationInput,
     "guestName" | "companionNames" | "guestEmail"
@@ -261,7 +311,7 @@ export function filterInvitations<T extends AdminInvitationInput>(
       (invitation) =>
         (query.issuer === null || issuerKey(invitation) === query.issuer) &&
         matchesInvitationFilter(invitation, query.filter, fees) &&
-        matchesInvitationName(invitation, query.q),
+        matchesInvitationKeyword(invitation, query.q),
     )
     .sort((a, b) => b.createdAt - a.createdAt);
 }
@@ -292,7 +342,7 @@ export function countInvitationFilters(
 export type IssuerOption = { key: string; label: string; count: number };
 
 /** 発行者の選択肢。発行の多い順、削除されたメンバーの分は 1 つにまとめて最後に置く */
-export function issuerOptions(
+export function selectIssuerOptions(
   invitations: AdminInvitationInput[],
 ): IssuerOption[] {
   const map = new Map<string, IssuerOption>();

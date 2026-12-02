@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { surfaceClass } from "@/app/(main)/events/[eventId]/_components/page-parts";
 import { Badge } from "@/components/ui/badge";
 import { PROGRAM_TYPE_LABELS } from "@/db/schema";
-import { programHeadline } from "@/lib/program-view";
+import { selectProgramHeadline } from "@/lib/program-view";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
 import { cn } from "@/lib/utils";
 
@@ -156,7 +156,7 @@ function ProgramRow({
   onMove: (delta: -1 | 1) => void;
 }) {
   const controls = useDragControls();
-  const { title, moreCount } = programHeadline(program);
+  const { title, moreCount } = selectProgramHeadline(program);
   const isPerformance = program.type === "performance";
   const names = program.performers.map((p) => p.displayName).join("・");
   const duration =

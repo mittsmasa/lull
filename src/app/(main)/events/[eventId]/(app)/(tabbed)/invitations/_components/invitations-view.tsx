@@ -27,10 +27,13 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { copyText } from "@/lib/clipboard";
-import { formatAmount, formatEpochMonthDay } from "@/lib/format";
+import {
+  formatEpochMonthDay,
+  formatYenJa,
+  formatYenNumber,
+} from "@/lib/format";
 import {
   attendanceLabels,
-  attendanceOf,
   attendanceVariants,
   countInvitationFilters,
   filterInvitations,
@@ -38,12 +41,14 @@ import {
   type InvitationFilter,
   type InvitationMoney,
   type InvitationQuery,
+  type IssuerOption,
   invitationFilterLabels,
-  invitationMoney,
-  invitationName,
   invitationQueryString,
-  issuerOptions,
-  parseInvitationQuery,
+  selectAttendance,
+  selectInvitationMoney,
+  selectInvitationName,
+  selectInvitationQuery,
+  selectIssuerOptions,
 } from "@/lib/invitation-admin";
 import {
   formatGuestInvitationCopy,
@@ -55,13 +60,10 @@ import { setSearchParams } from "@/lib/search-params";
 import { buildShareUrl } from "@/lib/share-url";
 import { cn } from "@/lib/utils";
 import type { InvitationsScreen } from "../_data";
-import { IssueInvitationForm, IssueInvitationSheet } from "./issue-invitation";
+import { IssueInvitationDialog, IssueInvitationForm } from "./issue-invitation";
 
 const linkClass =
   "whitespace-nowrap text-[13px] text-ink underline underline-offset-[3px]";
-
-/** 金額の列（「3,000」）。円は列見出しで示す */
-const yen = (amount: number) => formatAmount(amount);
 
 /**
  * M7 招待。主催者は全員の招待に発行者の列と絞り込み、出演者は自分の発行分だけ。
@@ -82,10 +84,12 @@ export function InvitationsView({
     () => searchParams.get("new") !== null,
   );
 
-  // 出演者には絞り込みを出さない（自分の発行分だけで数が少ない）。URL に残っていても効かせない
-  const query: InvitationQuery = isOrganizer
-    ? parseInvitationQuery(Object.fromEntries(searchParams.entries()))
-    : { filter: "all", issuer: null, q: "" };
+  // 出欠・お金の絞り込みと検索は誰にでも効かせる（ホームの ?filter=unpaid|refund を受ける）。
+  // 発行者の絞り込みは主催者だけ
+  const query = selectInvitationQuery(
+    Object.fromEntries(searchParams.entries()),
+    { role, rows },
+  );
   const listed = filterInvitations(rows, query, fees);
   const counts = countInvitationFilters(rows, query.issuer, fees);
   const queryString = invitationQueryString(query);
@@ -147,11 +151,11 @@ export function InvitationsView({
         発表会全体: {summary}
       </section>
 
-      {isOrganizer && rows.length > 0 && (
+      {rows.length > 0 && (
         <FilterBar
           query={query}
           counts={counts}
-          issuers={issuerOptions(rows)}
+          issuers={isOrganizer ? selectIssuerOptions(rows) : null}
         />
       )}
 
@@ -197,7 +201,7 @@ export function InvitationsView({
               <MobileItem
                 key={invitation.id}
                 invitation={invitation}
-                money={invitationMoney(invitation, fees)}
+                money={selectInvitationMoney(invitation, fees)}
                 href={rowHref(invitation.id)}
                 isOrganizer={isOrganizer}
                 selected={invitation.id === selectedId}
@@ -226,7 +230,7 @@ export function InvitationsView({
       )}
 
       {canIssue && (
-        <IssueInvitationSheet
+        <IssueInvitationDialog
           eventId={eventId}
           open={issueOpen}
           onOpenChange={closeIssue}
@@ -247,13 +251,10 @@ function FilterBar({
 }: {
   query: InvitationQuery;
   counts: Record<InvitationFilter, number>;
-  issuers: ReturnType<typeof issuerOptions>;
+  /** 発行者の選択肢。null なら発行者の絞り込みを出さない（出演者） */
+  issuers: IssuerOption[] | null;
 }) {
   const [q, setQ] = useState(query.q);
-  const issuerLabel =
-    query.issuer === null
-      ? "全員"
-      : (issuers.find((i) => i.key === query.issuer)?.label ?? "全員");
 
   return (
     <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
@@ -282,38 +283,7 @@ function FilterBar({
             </button>
           );
         })}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className={chipClass(query.issuer !== null)}
-              aria-label={`発行した人で絞り込む（いま: ${issuerLabel}）`}
-            >
-              発行: {issuerLabel}
-              <CaretDown aria-hidden="true" className="size-3" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="max-w-[280px]">
-            <DropdownMenuRadioGroup
-              value={query.issuer ?? ""}
-              onValueChange={(value) =>
-                setSearchParams({ issuer: value || null })
-              }
-            >
-              <DropdownMenuRadioItem value="">全員</DropdownMenuRadioItem>
-              {issuers.map((issuer) => (
-                <DropdownMenuRadioItem key={issuer.key} value={issuer.key}>
-                  <span className="[overflow-wrap:anywhere]">
-                    {issuer.label}
-                  </span>
-                  <span className="ml-auto pl-2 font-num text-ink2 text-xs">
-                    {issuer.count}
-                  </span>
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {issuers && <IssuerMenu issuer={query.issuer} issuers={issuers} />}
       </fieldset>
       <div className="relative md:w-[220px]">
         <MagnifyingGlass
@@ -322,8 +292,8 @@ function FilterBar({
         />
         <Input
           type="search"
-          aria-label="名前で探す"
-          placeholder="名前で探す"
+          aria-label="名前・メールで探す"
+          placeholder="名前・メールで探す"
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
@@ -333,6 +303,50 @@ function FilterBar({
         />
       </div>
     </div>
+  );
+}
+
+/** 発行した人で絞り込む（主催者）。issuer は手元にある発行者か null に直してある */
+function IssuerMenu({
+  issuer,
+  issuers,
+}: {
+  issuer: string | null;
+  issuers: IssuerOption[];
+}) {
+  const issuerLabel =
+    issuer === null
+      ? "全員"
+      : (issuers.find((i) => i.key === issuer)?.label ?? "全員");
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className={chipClass(issuer !== null)}
+          aria-label={`発行した人で絞り込む（いま: ${issuerLabel}）`}
+        >
+          発行: {issuerLabel}
+          <CaretDown aria-hidden="true" className="size-3" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="max-w-[280px]">
+        <DropdownMenuRadioGroup
+          value={issuer ?? ""}
+          onValueChange={(value) => setSearchParams({ issuer: value || null })}
+        >
+          <DropdownMenuRadioItem value="">全員</DropdownMenuRadioItem>
+          {issuers.map((option) => (
+            <DropdownMenuRadioItem key={option.key} value={option.key}>
+              <span className="[overflow-wrap:anywhere]">{option.label}</span>
+              <span className="ml-auto pl-2 font-num text-ink2 text-xs">
+                {option.count}
+              </span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -359,14 +373,14 @@ function MoneyMarkBadge({
   if (money.mark === "unpaid") {
     return (
       <Badge variant="alert">
-        未払い{withAmount && ` ${yen(money.due)}円`}
+        未払い{withAmount && ` ${formatYenJa(money.due)}`}
       </Badge>
     );
   }
   if (money.mark === "refund") {
     return (
       <Badge variant="alert">
-        返金待ち{withAmount && ` ${yen(money.paidAmount)}円`}
+        返金待ち{withAmount && ` ${formatYenJa(money.paidAmount)}`}
       </Badge>
     );
   }
@@ -380,8 +394,8 @@ function NameCell({
   invitation: InvitationItem;
   href: string;
 }) {
-  const { name, isAddressLabel, companions } = invitationName(invitation);
-  const invalid = attendanceOf(invitation) === "invalid";
+  const { name, isAddressLabel, companions } = selectInvitationName(invitation);
+  const invalid = selectAttendance(invitation) === "invalid";
   return (
     <>
       <Link
@@ -450,7 +464,7 @@ function MobileItem({
   selected: boolean;
   hasMoney: boolean;
 }) {
-  const attendance = attendanceOf(invitation);
+  const attendance = selectAttendance(invitation);
   const meta = [
     isOrganizer ? `招待: ${invitation.inviterDisplayName}` : null,
     attendance === "pending"
@@ -566,12 +580,16 @@ function InvitationTable({
       </thead>
       <tbody>
         {rows.map((invitation) => {
-          const attendance = attendanceOf(invitation);
-          const money = invitationMoney(invitation, fees);
+          const attendance = selectAttendance(invitation);
+          const money = selectInvitationMoney(invitation, fees);
           const accepted = attendance === "accepted";
           const answered = accepted || attendance === "declined";
           const received =
-            money.paidAmount > 0 ? yen(money.paidAmount) : answered ? "0" : "—";
+            money.paidAmount > 0
+              ? formatYenNumber(money.paidAmount)
+              : answered
+                ? "0"
+                : "—";
           return (
             <tr
               key={invitation.id}
@@ -611,7 +629,7 @@ function InvitationTable({
               {hasMoney && (
                 <>
                   <td className={num}>
-                    {answered ? yen(money.billingTotal) : "—"}
+                    {answered ? formatYenNumber(money.billingTotal) : "—"}
                   </td>
                   <td className={num}>{received}</td>
                 </>
@@ -655,7 +673,7 @@ function RowEnd({
   canDelete: boolean;
   canInvalidate: boolean;
 }) {
-  const attendance = attendanceOf(invitation);
+  const attendance = selectAttendance(invitation);
   if (attendance === "invalid") {
     if (money.mark === "refund") {
       return <MoneyMarkBadge money={money} withAmount={false} />;
@@ -695,7 +713,7 @@ function DeleteInvitationButton({
   invitation: InvitationItem;
 }) {
   const [open, setOpen] = useState(false);
-  const { name } = invitationName(invitation);
+  const { name } = selectInvitationName(invitation);
   return (
     <>
       <button type="button" className={linkClass} onClick={() => setOpen(true)}>
@@ -708,12 +726,8 @@ function DeleteInvitationButton({
         description={`${name}への無効な招待を一覧から消します。元に戻せません。`}
         confirmLabel="削除"
         destructive
-        onConfirm={async () => {
-          const result = await deleteInvitation(eventId, invitation.id);
-          if (result?.error) return result.error;
-          toast.success("招待を削除しました");
-          return undefined;
-        }}
+        onConfirm={() => deleteInvitation(eventId, invitation.id)}
+        successMessage={"招待を削除しました"}
       />
     </>
   );
@@ -727,7 +741,7 @@ function InvalidateInvitationButton({
   invitation: InvitationItem;
 }) {
   const [open, setOpen] = useState(false);
-  const { name } = invitationName(invitation);
+  const { name } = selectInvitationName(invitation);
   return (
     <>
       <button type="button" className={linkClass} onClick={() => setOpen(true)}>
@@ -740,12 +754,8 @@ function InvalidateInvitationButton({
         description={`${name}は、このリンクで回答できなくなります。`}
         confirmLabel="無効にする"
         destructive
-        onConfirm={async () => {
-          const result = await invalidateInvitation(eventId, invitation.id);
-          if (result?.error) return result.error;
-          toast.success("招待を無効にしました");
-          return undefined;
-        }}
+        onConfirm={() => invalidateInvitation(eventId, invitation.id)}
+        successMessage={"招待を無効にしました"}
       />
     </>
   );

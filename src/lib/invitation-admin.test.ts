@@ -1,16 +1,19 @@
 import { describe, expect, it } from "vitest";
+import type { MemberRole } from "@/db/schema";
 import {
   type AdminInvitationInput,
-  attendanceOf,
+  canViewInvitation,
   countInvitationFilters,
   filterInvitations,
   formatEventWideSummary,
-  invitationMoney,
-  invitationName,
   invitationQueryString,
-  issuerOptions,
   parseInvitationQuery,
   REMOVED_ISSUER,
+  selectAttendance,
+  selectInvitationMoney,
+  selectInvitationName,
+  selectInvitationQuery,
+  selectIssuerOptions,
 } from "./invitation-admin";
 
 const fees = {
@@ -45,21 +48,47 @@ function inv(
   };
 }
 
-describe("attendanceOf", () => {
+describe("canViewInvitation", () => {
+  const mine = { memberId: "m1" };
+  const others = { memberId: "m2" };
+  const removed = { memberId: null };
+
+  it("主催者は誰が発行した招待も見られる", () => {
+    const organizer = { id: "m9", role: "organizer" as const };
+    expect(canViewInvitation(organizer, mine)).toBe(true);
+    expect(canViewInvitation(organizer, others)).toBe(true);
+    expect(canViewInvitation(organizer, removed)).toBe(true);
+  });
+
+  it("出演者は自分が発行した招待だけ", () => {
+    const performer = { id: "m1", role: "performer" as const };
+    expect(canViewInvitation(performer, mine)).toBe(true);
+    expect(canViewInvitation(performer, others)).toBe(false);
+    expect(canViewInvitation(performer, removed)).toBe(false);
+  });
+
+  it("知らない役割は出演者と同じく自分の発行分だけ（広げない側に倒す）", () => {
+    const unknown = { id: "m1", role: "admin" as unknown as MemberRole };
+    expect(canViewInvitation(unknown, mine)).toBe(true);
+    expect(canViewInvitation(unknown, others)).toBe(false);
+  });
+});
+
+describe("selectAttendance", () => {
   it("無効化は status より先に「無効」", () => {
-    expect(attendanceOf({ status: "declined", invalidatedAt: 1 })).toBe(
+    expect(selectAttendance({ status: "declined", invalidatedAt: 1 })).toBe(
       "invalid",
     );
-    expect(attendanceOf({ status: "accepted", invalidatedAt: null })).toBe(
+    expect(selectAttendance({ status: "accepted", invalidatedAt: null })).toBe(
       "accepted",
     );
   });
 });
 
-describe("invitationName", () => {
+describe("selectInvitationName", () => {
   it("回答前の宛名には「宛名」の印、宛名が無ければ（宛名なし）", () => {
     expect(
-      invitationName({
+      selectInvitationName({
         guestName: "おばあちゃん",
         respondedAt: null,
         status: "pending",
@@ -67,7 +96,7 @@ describe("invitationName", () => {
       }),
     ).toEqual({ name: "おばあちゃん", isAddressLabel: true, companions: null });
     expect(
-      invitationName({
+      selectInvitationName({
         guestName: null,
         respondedAt: null,
         status: "pending",
@@ -78,7 +107,7 @@ describe("invitationName", () => {
 
   it("出席の同伴者は「ほか n 名」", () => {
     expect(
-      invitationName({
+      selectInvitationName({
         guestName: "山田 太郎",
         respondedAt: 1,
         status: "accepted",
@@ -92,9 +121,9 @@ describe("invitationName", () => {
   });
 });
 
-describe("invitationMoney", () => {
+describe("selectInvitationMoney", () => {
   it("出席で一部受領なら未払いと残額", () => {
-    const money = invitationMoney(
+    const money = selectInvitationMoney(
       inv({
         status: "accepted",
         companionCount: 2,
@@ -106,6 +135,11 @@ describe("invitationMoney", () => {
       fees,
     );
     expect(money).toEqual({
+      billing: expect.objectContaining({
+        attendeeCount: 3,
+        afterPartyCount: 1,
+        total: 6000,
+      }),
       billingTotal: 6000,
       paidAmount: 3000,
       mark: "unpaid",
@@ -115,7 +149,7 @@ describe("invitationMoney", () => {
 
   it("欠席で受領が残れば返金待ち", () => {
     expect(
-      invitationMoney(
+      selectInvitationMoney(
         inv({ status: "declined", paidAt: 1, paidAmount: 1000 }),
         fees,
       ).mark,
@@ -124,13 +158,13 @@ describe("invitationMoney", () => {
 
   it("全額受領なら支払い済み、無料なら印なし", () => {
     expect(
-      invitationMoney(
+      selectInvitationMoney(
         inv({ status: "accepted", paidAt: 1, paidAmount: 1000 }),
         fees,
       ).mark,
     ).toBe("paid");
     expect(
-      invitationMoney(inv({ status: "accepted" }), {
+      selectInvitationMoney(inv({ status: "accepted" }), {
         attendanceFee: 0,
         afterPartyEnabled: false,
         afterPartyFee: 0,
@@ -151,6 +185,41 @@ describe("parseInvitationQuery / invitationQueryString", () => {
     expect(
       invitationQueryString({ filter: "unpaid", issuer: "m2", q: "" }),
     ).toBe("filter=unpaid&issuer=m2");
+  });
+});
+
+describe("selectInvitationQuery", () => {
+  const rows = [{ memberId: "m1" }, { memberId: "m2" }, { memberId: null }];
+
+  it("主催者は手元にある発行者で絞り込める（削除済みのまとまりも）", () => {
+    expect(
+      selectInvitationQuery({ issuer: "m2" }, { role: "organizer", rows })
+        .issuer,
+    ).toBe("m2");
+    expect(
+      selectInvitationQuery(
+        { issuer: REMOVED_ISSUER },
+        { role: "organizer", rows },
+      ).issuer,
+    ).toBe(REMOVED_ISSUER);
+  });
+
+  it("手元に無い発行者は「全員」に倒す（表示の「全員」と 0 件の食い違いを出さない）", () => {
+    expect(
+      selectInvitationQuery(
+        { issuer: "gone", filter: "unpaid" },
+        { role: "organizer", rows },
+      ),
+    ).toEqual({ filter: "unpaid", issuer: null, q: "" });
+  });
+
+  it("出演者には発行者の絞り込みを効かせず、出欠・お金と検索は効かせる", () => {
+    expect(
+      selectInvitationQuery(
+        { issuer: "m1", filter: "refund", q: "山田" },
+        { role: "performer", rows },
+      ),
+    ).toEqual({ filter: "refund", issuer: null, q: "山田" });
   });
 });
 
@@ -223,7 +292,7 @@ describe("filterInvitations / countInvitationFilters", () => {
   });
 
   it("発行者の選択肢は発行の多い順、削除済みは最後に 1 つ", () => {
-    expect(issuerOptions(rows)).toEqual([
+    expect(selectIssuerOptions(rows)).toEqual([
       { key: "m1", label: "佐藤 花子", count: 3 },
       { key: "m2", label: "高橋 健", count: 1 },
       { key: REMOVED_ISSUER, label: "削除済みのメンバー", count: 1 },

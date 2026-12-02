@@ -53,11 +53,45 @@ export function formatDurationSummary(
  * 一覧の見出し。演奏は「最初の曲 ほか n 曲」、それ以外はタイトル 1 つ
  * （演奏以外も pieces に 1 件持つ）
  */
-export function programHeadline(program: {
+export function selectProgramHeadline(program: {
   type: ProgramType;
   pieces: { title: string }[];
 }): { title: string; moreCount: number } {
   const first = program.pieces[0]?.title ?? "";
   if (program.type !== "performance") return { title: first, moreCount: 0 };
   return { title: first, moreCount: Math.max(0, program.pieces.length - 1) };
+}
+
+/** 並べ替え（つまみ）を出せるか。出せないときは、見える理由があれば返す */
+export type ReorderAvailability =
+  | { enabled: true }
+  | { enabled: false; reason: string | null };
+
+/**
+ * 並べ替えは全行の並びを保存するため、全行が見えていて確定しているときだけ許す。
+ * - 終了後・行が 1 件以下: 理由は出さない（並べ替えるものがない）
+ * - 出演者で絞り込み中: 絞り込みの印が理由を示す
+ * - 削除の取り消し待ち・送信中: 取り消すと行が戻り、保存した並びと番号が重なるため止める
+ */
+export function selectReorderAvailability({
+  canModify,
+  filtered,
+  rowCount,
+  deleteSettling,
+}: {
+  canModify: boolean;
+  filtered: boolean;
+  rowCount: number;
+  deleteSettling: boolean;
+}): ReorderAvailability {
+  if (!canModify || filtered || rowCount < 2) {
+    return { enabled: false, reason: null };
+  }
+  if (deleteSettling) {
+    return {
+      enabled: false,
+      reason: "削除を取り消せる間は並べ替えできません。",
+    };
+  }
+  return { enabled: true };
 }

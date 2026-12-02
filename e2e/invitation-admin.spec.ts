@@ -116,9 +116,13 @@ test("F2-5: 絞り込みと名前検索は URL に残る", async ({ page }) => {
   await expect(invitationRow(page, "青木花")).toHaveCount(0);
 
   await page.getByRole("button", { name: /^すべて/ }).click();
-  await page.getByRole("searchbox", { name: "名前で探す" }).fill("あおき");
+  await page
+    .getByRole("searchbox", { name: "名前・メールで探す" })
+    .fill("あおき");
   await expect(page).toHaveURL(/q=/);
   await expect(page.getByText("該当する招待はありません。")).toBeVisible();
-  await page.getByRole("searchbox", { name: "名前で探す" }).fill("青木");
+  await page
+    .getByRole("searchbox", { name: "名前・メールで探す" })
+    .fill("青木");
   await expect(invitationRow(page, "青木花")).toHaveCount(1);
 });

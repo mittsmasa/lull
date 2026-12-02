@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDurationSummary,
-  programHeadline,
+  selectProgramHeadline,
+  selectReorderAvailability,
   summarizeProgramDuration,
 } from "./program-view";
 
@@ -58,10 +59,10 @@ describe("formatDurationSummary", () => {
   });
 });
 
-describe("programHeadline", () => {
+describe("selectProgramHeadline", () => {
   it("演奏は最初の曲と残りの曲数", () => {
     expect(
-      programHeadline({
+      selectProgramHeadline({
         type: "performance",
         pieces: [{ title: "子犬のワルツ" }, { title: "ノクターン" }],
       }),
@@ -70,10 +71,55 @@ describe("programHeadline", () => {
 
   it("演奏以外は 2 件目以降を数えない", () => {
     expect(
-      programHeadline({
+      selectProgramHeadline({
         type: "intermission",
         pieces: [{ title: "休憩" }, { title: "残っていた曲" }],
       }),
     ).toEqual({ title: "休憩", moreCount: 0 });
+  });
+});
+
+describe("selectReorderAvailability", () => {
+  const base = {
+    canModify: true,
+    filtered: false,
+    rowCount: 3,
+    deleteSettling: false,
+  };
+
+  it("全行が見えていて削除の保留がなければ並べ替えられる", () => {
+    expect(selectReorderAvailability(base)).toEqual({ enabled: true });
+  });
+
+  it("削除の取り消し待ち・送信中は、理由を添えて止める", () => {
+    expect(
+      selectReorderAvailability({ ...base, deleteSettling: true }),
+    ).toEqual({
+      enabled: false,
+      reason: "削除を取り消せる間は並べ替えできません。",
+    });
+  });
+
+  it("終了後・絞り込み中・1 件以下は理由なしで止める", () => {
+    for (const input of [
+      { ...base, canModify: false },
+      { ...base, filtered: true },
+      { ...base, rowCount: 1 },
+    ]) {
+      expect(selectReorderAvailability(input)).toEqual({
+        enabled: false,
+        reason: null,
+      });
+    }
+  });
+
+  it("絞り込み中は、削除の保留があっても絞り込みの印に任せて理由を重ねない", () => {
+    expect(
+      selectReorderAvailability({
+        ...base,
+        filtered: true,
+        deleteSettling: true,
+      }),
+    ).toEqual({ enabled: false, reason: null });
   });
 });

@@ -5,6 +5,7 @@ import {
   formatMonthDay,
   formatYenNumber,
 } from "@/lib/format";
+import { canViewInvitation } from "@/lib/invitation-admin";
 import { countAfterPartyHeads, type MoneySummary } from "@/lib/payment";
 import type { InvitationItem } from "@/lib/queries/invitations";
 
@@ -334,7 +335,7 @@ export type RecentReply = {
 /**
  * ホーム（公開中）の「最近の回答」。
  * - 回答済み（出席・欠席）で無効化されていない招待だけ
- * - 出演者は自分が発行した招待だけ見る（招待一覧と同じ範囲）。主催者はすべて
+ * - 見られる範囲は canViewInvitation（招待一覧と同じ規則）
  * - 回答の新しい順に limit 件
  */
 export function selectRecentReplies(
@@ -360,7 +361,7 @@ export function selectRecentReplies(
         i.respondedAt !== null &&
         i.invalidatedAt === null &&
         i.status !== "pending" &&
-        (viewer.role === "organizer" || i.memberId === viewer.id),
+        canViewInvitation(viewer, i),
     )
     .sort((a, b) => (b.respondedAt ?? 0) - (a.respondedAt ?? 0))
     .slice(0, options.limit)

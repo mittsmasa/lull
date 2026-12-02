@@ -41,6 +41,7 @@ async function DetailContent({
       <InvitationDetailSheet
         eventId={eventId}
         status={screen.status}
+        role={screen.role}
         fees={screen.fees}
         invitation={detail}
       />

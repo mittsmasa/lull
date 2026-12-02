@@ -50,7 +50,7 @@ async function PerformersContent({
       members={members}
       invitations={invitations}
       currentUserId={session.user.id}
-      isOrganizer={isOrganizer}
+      role={membership.role}
     />
   );
 }

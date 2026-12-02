@@ -18,10 +18,12 @@ import { Notice } from "@/components/lull/notice";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import type { MemberRole } from "@/db/schema";
 import { useDeferredDelete } from "@/hooks/use-deferred-delete";
 import {
   formatDurationSummary,
-  programHeadline,
+  selectProgramHeadline,
+  selectReorderAvailability,
   summarizeProgramDuration,
 } from "@/lib/program-view";
 import type {
@@ -31,14 +33,14 @@ import type {
 } from "@/lib/queries/programs";
 import { setSearchParams } from "@/lib/search-params";
 import { cn } from "@/lib/utils";
-import { ProgramEditSheet } from "./program-edit-sheet";
+import { type ProgramEditing, ProgramEditSheet } from "./program-edit-sheet";
 import { ProgramList } from "./program-list";
 
 type Props = {
   event: EventForProgramManagement;
   programs: ProgramWithPerformers[];
   members: MemberOption[];
-  isOrganizer: boolean;
+  role: MemberRole;
 };
 
 /**
@@ -46,21 +48,23 @@ type Props = {
  * 予定時刻・所要が未定の行は目立たせ、所要の合計を下に出す。終了後は読むだけ。
  * 削除は確認せず、トーストで取り消せる（K1）
  */
-export function ProgramView({ event, programs, members, isOrganizer }: Props) {
+export function ProgramView({ event, programs, members, role }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const isOrganizer = role === "organizer";
   const canModify = event.status !== "finished";
 
-  const { schedule, pendingIds } = useDeferredDelete((programId) => {
-    void deleteProgram(event.id, programId).then((result) => {
-      if (result?.error) {
-        toast.error(`演目を削除できませんでした。${result.error}`);
-        router.refresh();
-      }
-    });
-  });
+  const { schedule, hiddenIds, settling } = useDeferredDelete(
+    async (programId) => {
+      const result = await deleteProgram(event.id, programId);
+      if (!result?.error) return true;
+      toast.error(`演目を削除できませんでした。${result.error}`);
+      router.refresh();
+      return false;
+    },
+  );
 
-  const visible = programs.filter((p) => !pendingIds.has(p.id));
+  const visible = programs.filter((p) => !hiddenIds.has(p.id));
   const performerFilter = searchParams.get("performer");
   const filterMember = performerFilter
     ? members.find((m) => m.id === performerFilter)
@@ -72,7 +76,7 @@ export function ProgramView({ event, programs, members, isOrganizer }: Props) {
     : visible;
 
   const editParam = canModify ? searchParams.get("edit") : null;
-  const editing =
+  const editing: ProgramEditing | null =
     editParam === "new"
       ? ({ mode: "new" } as const)
       : editParam
@@ -87,7 +91,12 @@ export function ProgramView({ event, programs, members, isOrganizer }: Props) {
 
   const summary = summarizeProgramDuration(visible);
   const summaryText = formatDurationSummary(summary, visible.length);
-  const draggable = canModify && !filterMember && listed.length >= 2;
+  const reorder = selectReorderAvailability({
+    canModify,
+    filtered: filterMember !== undefined,
+    rowCount: listed.length,
+    deleteSettling: settling,
+  });
 
   return (
     <PageBody>
@@ -163,7 +172,7 @@ export function ProgramView({ event, programs, members, isOrganizer }: Props) {
         <ProgramList
           programs={listed}
           allPrograms={visible}
-          draggable={draggable}
+          draggable={reorder.enabled}
           canModify={canModify}
           selectedId={editing?.mode === "edit" ? editing.program.id : null}
           onOpen={openEdit}
@@ -174,6 +183,9 @@ export function ProgramView({ event, programs, members, isOrganizer }: Props) {
       {visible.length > 0 && (
         <div className="flex flex-col gap-1 text-ink2 text-xs md:flex-row md:justify-between">
           {summaryText && <p>{summaryText}</p>}
+          {!reorder.enabled && reorder.reason && (
+            <p role="status">{reorder.reason}</p>
+          )}
           <p>
             {canModify
               ? "ほかのメンバーも編集できます。最後に保存した内容が残ります。"
@@ -187,11 +199,11 @@ export function ProgramView({ event, programs, members, isOrganizer }: Props) {
           key={editing.mode === "edit" ? editing.program.id : "new"}
           eventId={event.id}
           members={members}
-          program={editing.mode === "edit" ? editing.program : undefined}
+          editing={editing}
           onClose={closeEdit}
           onDelete={(program) => {
             closeEdit();
-            const { title } = programHeadline(program);
+            const { title } = selectProgramHeadline(program);
             schedule(
               program.id,
               title ? `「${title}」を削除しました` : "演目を削除しました",

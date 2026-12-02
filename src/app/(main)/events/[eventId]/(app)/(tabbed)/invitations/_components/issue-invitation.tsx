@@ -131,8 +131,8 @@ export function IssueInvitationForm({
   );
 }
 
-/** 招待を作るシート（モバイルは下から、PC は中央） */
-export function IssueInvitationSheet({
+/** 招待を作るダイアログ（モバイルは下からのシート、PC は中央のダイアログ） */
+export function IssueInvitationDialog({
   eventId,
   open,
   onOpenChange,

@@ -281,7 +281,8 @@ describe("getInvitationForAdmin", () => {
       guestName: "山田 太郎",
       checkedIn: true,
       checkedInAt: 1000,
-      viewerRole: "organizer",
+      companionCount: 1,
+      afterPartyCompanionCount: 1,
       companions: [
         expect.objectContaining({
           name: "山田 花子",
@@ -298,7 +299,7 @@ describe("getInvitationForAdmin", () => {
       invitationId: invitation.id,
       userId: issuer.id,
     });
-    expect(detail?.viewerRole).toBe("performer");
+    expect(detail?.id).toBe(invitation.id);
   });
 
   it("同じイベントのほかの出演者が発行した招待は null", async () => {

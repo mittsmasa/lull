@@ -49,7 +49,7 @@ async function ProgramContent({
       event={event}
       programs={programs}
       members={members}
-      isOrganizer={membership.role === "organizer"}
+      role={membership.role}
     />
   );
 }

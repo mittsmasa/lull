@@ -2,7 +2,6 @@
 
 import { useId, useState } from "react";
 import { toast } from "sonner";
-import { describedBy } from "@/app/(main)/_components/form-field";
 import { createPerformerInvitation } from "@/app/(main)/events/[eventId]/(app)/(tabbed)/performers/_actions";
 import { FieldError } from "@/components/lull/notice";
 import { Button } from "@/components/ui/button";
@@ -93,10 +92,10 @@ export function InvitePerformerForm({
         autoComplete="off"
         placeholder="例: 小林 拓也"
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(inputId, {
-          hint: true,
-          error: error ?? undefined,
-        })}
+        // 補足は送信ボタンの下に出すため FormField を使わず、ここで指す
+        aria-describedby={
+          error ? `${inputId}-error ${inputId}-hint` : `${inputId}-hint`
+        }
       />
     </div>
   );
@@ -127,8 +126,8 @@ export function InvitePerformerForm({
   );
 }
 
-/** モバイルの「出演者を招く」シート */
-export function InvitePerformerSheet({
+/** 「出演者を招く」ダイアログ（モバイルは下からのシート、PC は中央のダイアログ） */
+export function InvitePerformerDialog({
   eventId,
   open,
   onOpenChange,

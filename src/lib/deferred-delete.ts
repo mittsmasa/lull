@@ -3,6 +3,8 @@
  * - 「取り消す」を押したら送らない
  * - トーストが閉じたら（時間切れ・スワイプ・閉じるボタン）送る
  * - 画面を離れる（flush）ときは、残っているものをすぐ送る
+ * - 送った id は、送信が失敗するまで隠し続ける。成功した行はサーバーからも消えるので、
+ *   再検証が届くまでの間に一覧へ戻ってちらつくことがない。失敗したら隠すのをやめる
  *
  * トーストの実装（sonner）とは notify / dismiss で切り離し、フェイクタイマーで確かめられるようにする
  */
@@ -15,21 +17,29 @@ export type DeferredDeleteNotify = (args: {
   onClose: () => void;
 }) => string | number;
 
+/** onChange に渡す状態 */
+export type DeferredDeleteState = {
+  /** 一覧から隠す id（取り消し待ち・送信中・送信済み） */
+  hiddenIds: string[];
+  /** 取り消し待ちか送信中の削除があるか。並べ替えなど、全行を前提にする操作を止めるのに使う */
+  settling: boolean;
+};
+
 export type DeferredDeleteOptions = {
-  /** 削除を送る */
-  send: (id: string) => void;
+  /** 削除を送る。失敗したら false で解決する */
+  send: (id: string) => Promise<boolean>;
   notify: DeferredDeleteNotify;
   /** トーストを閉じる（flush で送ったあと） */
   dismiss: (toastId: string | number) => void;
-  /** 保留中の id が変わったとき（一覧から隠すため） */
-  onChange?: (pendingIds: string[]) => void;
+  /** 隠す id か settling が変わったとき */
+  onChange?: (state: DeferredDeleteState) => void;
 };
 
 export type DeferredDeleter = {
   schedule: (id: string, message: string) => void;
-  /** 保留中のものをすぐ送る（アンマウント・ページ離脱） */
+  /** 取り消し待ちのものをすぐ送る（アンマウント・ページ離脱・バックグラウンド） */
   flush: () => void;
-  pendingIds: () => string[];
+  state: () => DeferredDeleteState;
 };
 
 export function createDeferredDeleter({
@@ -38,14 +48,35 @@ export function createDeferredDeleter({
   dismiss,
   onChange,
 }: DeferredDeleteOptions): DeferredDeleter {
+  /** 取り消し待ち（id → トーストの id） */
   const pending = new Map<string, string | number | null>();
-  const changed = () => onChange?.([...pending.keys()]);
+  /** 送信中 */
+  const inFlight = new Set<string>();
+  /** 送信に成功した */
+  const sent = new Set<string>();
+
+  const state = (): DeferredDeleteState => ({
+    hiddenIds: [...pending.keys(), ...inFlight, ...sent],
+    settling: pending.size > 0 || inFlight.size > 0,
+  });
+  const changed = () => onChange?.(state());
+
+  const dispatch = (id: string) => {
+    inFlight.add(id);
+    void send(id)
+      .catch(() => false)
+      .then((ok) => {
+        inFlight.delete(id);
+        if (ok) sent.add(id);
+        changed();
+      });
+  };
 
   const commit = (id: string) => {
     if (!pending.has(id)) return;
     pending.delete(id);
+    dispatch(id);
     changed();
-    send(id);
   };
 
   const undo = (id: string) => {
@@ -56,7 +87,7 @@ export function createDeferredDeleter({
 
   return {
     schedule(id, message) {
-      if (pending.has(id)) return;
+      if (pending.has(id) || inFlight.has(id) || sent.has(id)) return;
       pending.set(id, null);
       changed();
       const toastId = notify({
@@ -71,12 +102,12 @@ export function createDeferredDeleter({
       const entries = [...pending.entries()];
       if (entries.length === 0) return;
       pending.clear();
-      changed();
       for (const [id, toastId] of entries) {
-        send(id);
+        dispatch(id);
         if (toastId !== null) dismiss(toastId);
       }
+      changed();
     },
-    pendingIds: () => [...pending.keys()],
+    state,
   };
 }

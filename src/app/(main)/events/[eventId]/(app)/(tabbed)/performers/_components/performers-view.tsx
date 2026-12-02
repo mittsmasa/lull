@@ -25,8 +25,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { EventStatus } from "@/db/schema";
+import type { EventStatus, MemberRole } from "@/db/schema";
 import { copyText } from "@/lib/clipboard";
+import { eventPath } from "@/lib/event-routes";
 import {
   formatPerformerInvitationCopy,
   performerInvitationCopiedMessage,
@@ -37,7 +38,7 @@ import type {
 } from "@/lib/queries/members";
 import { buildShareUrl } from "@/lib/share-url";
 import { cn } from "@/lib/utils";
-import { InvitePerformerForm, InvitePerformerSheet } from "./invite-performer";
+import { InvitePerformerDialog, InvitePerformerForm } from "./invite-performer";
 import { RenameDialog } from "./rename-dialog";
 
 type Props = {
@@ -47,7 +48,7 @@ type Props = {
   /** 主催者のときだけ渡る */
   invitations: PerformerInvitationItem[];
   currentUserId: string;
-  isOrganizer: boolean;
+  role: MemberRole;
 };
 
 const byCreated = (a: { createdAt: number }, b: { createdAt: number }) =>
@@ -64,8 +65,9 @@ export function PerformersView({
   members,
   invitations,
   currentUserId,
-  isOrganizer,
+  role,
 }: Props) {
+  const isOrganizer = role === "organizer";
   const [sheetOpen, setSheetOpen] = useState(false);
   const inlineInputRef = useRef<HTMLInputElement>(null);
 
@@ -254,7 +256,7 @@ export function PerformersView({
       )}
 
       {canInvite && (
-        <InvitePerformerSheet
+        <InvitePerformerDialog
           eventId={eventId}
           open={sheetOpen}
           onOpenChange={setSheetOpen}
@@ -304,7 +306,7 @@ function ProgramCount({
   }
   return (
     <Link
-      href={`/events/${eventId}/program?performer=${member.id}`}
+      href={eventPath(eventId, "program", `performer=${member.id}`)}
       aria-label={`${member.displayName}さんの演目 ${member.programCount} 件`}
       className="whitespace-nowrap text-[13px] text-ink underline underline-offset-[3px]"
     >
@@ -412,12 +414,8 @@ function MemberActions({
             description={`${member.displayName}さんを出演者から外します。この人が作ったゲストの招待は残ります。外した人は、もう一度招くまでこの発表会を開けません。`}
             confirmLabel="外す"
             destructive
-            onConfirm={async () => {
-              const result = await removeMember(eventId, member.id);
-              if (result?.error) return result.error;
-              toast.success(`${member.displayName}さんを出演者から外しました`);
-              return undefined;
-            }}
+            onConfirm={() => removeMember(eventId, member.id)}
+            successMessage={`${member.displayName}さんを出演者から外しました`}
           />
         </>
       )}
@@ -527,15 +525,8 @@ function InvitedActions({
         description={`${invitation.displayName}さんは、このリンクで参加できなくなります。もう一度招くときは新しいリンクを作ります。`}
         confirmLabel="無効にする"
         destructive
-        onConfirm={async () => {
-          const result = await invalidatePerformerInvitation(
-            eventId,
-            invitation.id,
-          );
-          if (result?.error) return result.error;
-          toast.success("招待リンクを無効にしました");
-          return undefined;
-        }}
+        onConfirm={() => invalidatePerformerInvitation(eventId, invitation.id)}
+        successMessage={"招待リンクを無効にしました"}
       />
       <ConfirmDialog
         open={deleteOpen}
@@ -544,15 +535,8 @@ function InvitedActions({
         description={`${invitation.displayName}さんへの無効な招待を一覧から消します。元に戻せません。`}
         confirmLabel="削除"
         destructive
-        onConfirm={async () => {
-          const result = await deletePerformerInvitation(
-            eventId,
-            invitation.id,
-          );
-          if (result?.error) return result.error;
-          toast.success("招待を削除しました");
-          return undefined;
-        }}
+        onConfirm={() => deletePerformerInvitation(eventId, invitation.id)}
+        successMessage={"招待を削除しました"}
       />
     </div>
   );

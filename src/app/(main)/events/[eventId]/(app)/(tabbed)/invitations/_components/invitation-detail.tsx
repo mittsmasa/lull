@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/app/(main)/events/[eventId]/_components/confirm-dialog";
 import { eyebrowClass } from "@/app/(main)/events/[eventId]/_components/page-parts";
+import { SidePanel } from "@/app/(main)/events/[eventId]/_components/side-panel";
 import {
   deleteInvitation,
   invalidateInvitation,
@@ -15,42 +16,32 @@ import {
 import { Notice } from "@/components/lull/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import type { EventStatus } from "@/db/schema";
+import type { EventStatus, MemberRole } from "@/db/schema";
 import { copyText } from "@/lib/clipboard";
+import { eventPath } from "@/lib/event-routes";
 import {
-  formatAmount,
   formatEpochMonthDay,
   formatEpochTime,
+  formatYenJa,
 } from "@/lib/format";
 import {
   attendanceLabels,
-  attendanceOf,
   attendanceVariants,
-  invitationMoney,
-  invitationName,
+  type InvitationMoney,
   invitationQueryString,
   parseInvitationQuery,
+  selectAttendance,
+  selectInvitationMoney,
+  selectInvitationName,
 } from "@/lib/invitation-admin";
 import {
   formatGuestInvitationCopy,
   guestInvitationCopiedMessage,
 } from "@/lib/invitation-copy";
-import {
-  calcBilling,
-  type FeeSettings,
-  PAID_METHOD_LABELS,
-} from "@/lib/payment";
+import { type FeeSettings, PAID_METHOD_LABELS } from "@/lib/payment";
 import type { AdminInvitationDetail } from "@/lib/queries/invitations";
 import { buildShareUrl } from "@/lib/share-url";
 import { cn } from "@/lib/utils";
-
-const yen = (amount: number) => `${formatAmount(amount)}円`;
 
 /**
  * M8 招待の詳細。上から「誰が来るか、いくら受け取ったか、何ができるか」。
@@ -60,11 +51,13 @@ const yen = (amount: number) => `${formatAmount(amount)}円`;
 export function InvitationDetailSheet({
   eventId,
   status,
+  role,
   fees,
   invitation,
 }: {
   eventId: string;
   status: EventStatus;
+  role: MemberRole;
   fees: FeeSettings;
   invitation: AdminInvitationDetail;
 }) {
@@ -73,30 +66,17 @@ export function InvitationDetailSheet({
   const query = invitationQueryString(
     parseInvitationQuery(Object.fromEntries(searchParams.entries())),
   );
-  const listHref = `/events/${eventId}/invitations${query ? `?${query}` : ""}`;
+  const listHref = eventPath(eventId, "invitations", query);
   const close = () => router.push(listHref, { scroll: false });
 
-  const isOrganizer = invitation.viewerRole === "organizer";
-  const attendance = attendanceOf(invitation);
+  const isOrganizer = role === "organizer";
+  const attendance = selectAttendance(invitation);
   const invalid = attendance === "invalid";
   const accepted = attendance === "accepted";
   const open = status === "published" || status === "ongoing";
-  const companionCount = invitation.companions.length;
-  const { name, isAddressLabel, companions } = invitationName({
-    ...invitation,
-    companionCount,
-  });
+  const { name, isAddressLabel, companions } = selectInvitationName(invitation);
   const fullName = companions ? `${name} ${companions}` : name;
-  const money = invitationMoney(
-    {
-      ...invitation,
-      companionCount,
-      afterPartyCompanionCount: invitation.companions.filter(
-        (c) => c.afterPartyAttending,
-      ).length,
-    },
-    fees,
-  );
+  const money = selectInvitationMoney(invitation, fees);
 
   const can = {
     copy: !invalid,
@@ -144,125 +124,109 @@ export function InvitationDetailSheet({
   );
 
   return (
-    <Sheet open onOpenChange={(next) => !next && close()}>
-      <SheetContent
-        side="right"
-        showCloseButton={false}
-        className="w-full gap-0 overflow-y-auto border-0 bg-ticket p-0 shadow-[-1px_0_0_var(--l-rule)] sm:max-w-[500px]"
-      >
-        {/* モバイル: 戻る / 招待。PC: 名前と出欠 / 閉じる */}
-        <div className="sticky top-0 z-[1] grid min-h-14 grid-cols-[72px_1fr_72px] items-center gap-2.5 bg-ticket px-[18px] py-2.5 md:flex">
-          <button
-            type="button"
-            onClick={close}
-            className="w-fit text-[13px] text-ink underline underline-offset-[3px] md:order-3 md:ml-auto"
+    <SidePanel
+      title={
+        <>
+          <span className="md:hidden">招待</span>
+          <span className="hidden md:inline">{fullName}</span>
+        </>
+      }
+      description={`${fullName}への招待の出欠・来場・支払いと操作`}
+      onClose={close}
+      closeLabel={
+        <>
+          <span className="md:hidden">戻る</span>
+          <span className="hidden md:inline">閉じる</span>
+        </>
+      }
+      headerEnd={<span className="hidden md:inline-flex">{statusBadge}</span>}
+    >
+      <div className="flex flex-col gap-2 px-[18px] pb-3.5">
+        <div className="flex items-start justify-between gap-2.5 md:hidden">
+          <h2 className="font-bold text-[19px] leading-snug [overflow-wrap:anywhere]">
+            {fullName}
+          </h2>
+          {statusBadge}
+        </div>
+        <p className="text-ink2 text-xs [overflow-wrap:anywhere]">
+          {isAddressLabel && "宛名 ・ "}
+          {meta.join(" ・ ")}
+        </p>
+        {can.copy && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="hidden self-start md:inline-flex"
+            onClick={() => void handleCopy()}
           >
-            <span className="md:hidden">戻る</span>
-            <span className="hidden md:inline">閉じる</span>
-          </button>
-          <SheetTitle className="text-center font-bold text-[15px] text-ink md:order-1 md:text-left [overflow-wrap:anywhere]">
-            <span className="md:hidden">招待</span>
-            <span className="hidden md:inline">{fullName}</span>
-          </SheetTitle>
-          <span className="hidden md:order-2 md:inline-flex">
-            {statusBadge}
-          </span>
-        </div>
-        <SheetDescription className="sr-only">
-          {fullName}への招待の出欠・来場・支払いと操作
-        </SheetDescription>
+            リンクをコピー
+          </Button>
+        )}
+      </div>
 
-        <div className="flex flex-col gap-2 px-[18px] pb-3.5">
-          <div className="flex items-start justify-between gap-2.5 md:hidden">
-            <h2 className="font-bold text-[19px] leading-snug [overflow-wrap:anywhere]">
-              {fullName}
-            </h2>
-            {statusBadge}
-          </div>
-          <p className="text-ink2 text-xs [overflow-wrap:anywhere]">
-            {isAddressLabel && "宛名 ・ "}
-            {meta.join(" ・ ")}
-          </p>
-          {can.copy && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="hidden self-start md:inline-flex"
-              onClick={() => void handleCopy()}
-            >
-              リンクをコピー
-            </Button>
-          )}
-        </div>
-
-        <section
-          aria-labelledby="m8-attendees"
-          className="flex flex-col gap-2 border-rule border-t px-[18px] py-3.5"
-        >
-          <h3 id="m8-attendees" className={eyebrowClass}>
-            Attendees
-          </h3>
-          {accepted ? (
-            <ul className="flex flex-col">
+      <section
+        aria-labelledby="m8-attendees"
+        className="flex flex-col gap-2 border-rule border-t px-[18px] py-3.5"
+      >
+        <h3 id="m8-attendees" className={eyebrowClass}>
+          Attendees
+        </h3>
+        {accepted ? (
+          <ul className="flex flex-col">
+            <AttendeeRow
+              name={`${invitation.guestName ?? "（名前なし）"}（本人）`}
+              afterParty={
+                fees.afterPartyEnabled &&
+                invitation.afterPartyAttendance === "attending"
+              }
+              checkedInAt={invitation.checkedIn ? invitation.checkedInAt : null}
+              checkedIn={invitation.checkedIn}
+            />
+            {invitation.companions.map((companion) => (
               <AttendeeRow
-                name={`${invitation.guestName ?? "（名前なし）"}（本人）`}
+                key={companion.id}
+                name={companion.name}
                 afterParty={
                   fees.afterPartyEnabled &&
-                  invitation.afterPartyAttendance === "attending"
+                  invitation.afterPartyAttendance === "attending" &&
+                  companion.afterPartyAttending
                 }
-                checkedInAt={
-                  invitation.checkedIn ? invitation.checkedInAt : null
-                }
-                checkedIn={invitation.checkedIn}
+                checkedIn={companion.checkedIn}
+                checkedInAt={companion.checkedInAt}
               />
-              {invitation.companions.map((companion) => (
-                <AttendeeRow
-                  key={companion.id}
-                  name={companion.name}
-                  afterParty={
-                    fees.afterPartyEnabled &&
-                    invitation.afterPartyAttendance === "attending" &&
-                    companion.afterPartyAttending
-                  }
-                  checkedIn={companion.checkedIn}
-                  checkedInAt={companion.checkedInAt}
-                />
-              ))}
-            </ul>
-          ) : (
-            <p className="text-[13px] text-ink2">
-              {attendance === "pending"
-                ? "まだ回答がありません。リンクを送ると、回答がここに出ます。"
-                : attendance === "declined"
-                  ? "欠席の回答です。"
-                  : "無効にした招待です。ゲストはこのリンクで回答できません。"}
-            </p>
-          )}
-        </section>
-
-        {(money.billingTotal > 0 || money.paidAmount > 0) && (
-          <MoneySection
-            eventId={eventId}
-            invitation={invitation}
-            fees={fees}
-            money={money}
-            companionCount={companionCount}
-            canMark={can.mark}
-            canUnmark={can.unmark}
-          />
+            ))}
+          </ul>
+        ) : (
+          <p className="text-[13px] text-ink2">
+            {attendance === "pending"
+              ? "まだ回答がありません。リンクを送ると、回答がここに出ます。"
+              : attendance === "declined"
+                ? "欠席の回答です。"
+                : "無効にした招待です。ゲストはこのリンクで回答できません。"}
+          </p>
         )}
+      </section>
 
-        <DetailActions
+      {(money.billingTotal > 0 || money.paidAmount > 0) && (
+        <MoneySection
           eventId={eventId}
           invitation={invitation}
-          attendance={attendance}
-          can={can}
-          seatsFreed={accepted ? 1 + companionCount : 0}
-          onCopy={() => void handleCopy()}
-          onDeleted={() => router.push(listHref, { scroll: false })}
+          money={money}
+          canMark={can.mark}
+          canUnmark={can.unmark}
         />
-      </SheetContent>
-    </Sheet>
+      )}
+
+      <DetailActions
+        eventId={eventId}
+        invitation={invitation}
+        attendance={attendance}
+        can={can}
+        seatsFreed={accepted ? 1 + invitation.companionCount : 0}
+        onCopy={() => void handleCopy()}
+        onDeleted={() => router.push(listHref, { scroll: false })}
+      />
+    </SidePanel>
   );
 }
 
@@ -299,17 +263,14 @@ function AttendeeRow({
 function MoneySection({
   eventId,
   invitation,
-  fees,
   money,
-  companionCount,
   canMark,
   canUnmark,
 }: {
   eventId: string;
-  invitation: AdminInvitationDetail;
-  fees: FeeSettings;
-  money: ReturnType<typeof invitationMoney>;
-  companionCount: number;
+  invitation: Pick<AdminInvitationDetail, "id" | "paidMethod" | "paidAt">;
+  /** 請求の内訳・受領・印。金額はすべてここから出す */
+  money: InvitationMoney;
   canMark: boolean;
   canUnmark: boolean;
 }) {
@@ -318,20 +279,13 @@ function MoneySection({
   const [unmarkOpen, setUnmarkOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const billing = calcBilling(fees, {
-    status: invitation.status,
-    companionCount,
-    afterPartyAttendance: invitation.afterPartyAttendance,
-    afterPartyCompanionCount: invitation.companions.filter(
-      (c) => c.afterPartyAttending,
-    ).length,
-  });
+  const { billing } = money;
   const formula = [
     billing.attendanceSubtotal > 0
-      ? `参加費 ${yen(billing.attendanceFee)} × ${billing.attendeeCount} 名`
+      ? `参加費 ${formatYenJa(billing.attendanceFee)} × ${billing.attendeeCount} 名`
       : null,
     billing.afterPartySubtotal > 0
-      ? `懇親会 ${yen(billing.afterPartyFee)} × ${billing.afterPartyCount} 名`
+      ? `懇親会 ${formatYenJa(billing.afterPartyFee)} × ${billing.afterPartyCount} 名`
       : null,
   ].filter(Boolean);
   const receivedLabel = [
@@ -365,29 +319,33 @@ function MoneySection({
           Money
         </h3>
         {money.mark === "unpaid" && (
-          <Badge variant="alert">未払い {yen(money.due)}</Badge>
+          <Badge variant="alert">未払い {formatYenJa(money.due)}</Badge>
         )}
         {money.mark === "refund" && (
-          <Badge variant="alert">返金待ち {yen(money.paidAmount)}</Badge>
+          <Badge variant="alert">
+            返金待ち {formatYenJa(money.paidAmount)}
+          </Badge>
         )}
         {money.mark === "paid" && <Badge variant="yes">支払い済み</Badge>}
       </div>
       {money.billingTotal > 0 && (
         <div className="flex justify-between gap-3 text-ink2 text-xs">
           <span>{formula.join(" + ")}</span>
-          <span className="font-num">{yen(money.billingTotal)}</span>
+          <span className="font-num">{formatYenJa(money.billingTotal)}</span>
         </div>
       )}
       {money.paidAmount > 0 && (
         <div className="flex justify-between gap-3 text-ink2 text-xs">
           <span>{receivedLabel}</span>
-          <span className="font-num">− {yen(money.paidAmount)}</span>
+          <span className="font-num">− {formatYenJa(money.paidAmount)}</span>
         </div>
       )}
       {money.mark === "unpaid" && (
         <div className="flex justify-between gap-3">
           <span className="font-bold">未払い</span>
-          <span className="font-bold font-num text-wine">{yen(money.due)}</span>
+          <span className="font-bold font-num text-wine">
+            {formatYenJa(money.due)}
+          </span>
         </div>
       )}
       {money.mark === "refund" && (
@@ -404,7 +362,9 @@ function MoneySection({
       {canMark &&
         (confirmingMark ? (
           <div className="flex flex-col gap-2 rounded-[10px] bg-paper p-3.5 shadow-[inset_0_0_0_1.5px_var(--l-ink)]">
-            <p className="font-bold">{yen(money.due)}の入金を記録する</p>
+            <p className="font-bold">
+              {formatYenJa(money.due)}の入金を記録する
+            </p>
             <p className="text-ink2 text-xs">
               振込などで受け取った分を記録します。決済サービスの返金はここではできません。記録は「記録を解除」で取り消せます。
             </p>
@@ -450,15 +410,11 @@ function MoneySection({
             open={unmarkOpen}
             onOpenChange={setUnmarkOpen}
             title="入金記録の解除"
-            description={`受領 ${yen(money.paidAmount)} の記録を消します。決済サービスの返金はここでは行いません。返金は決済サービスの管理画面で行ってください。`}
+            description={`受領 ${formatYenJa(money.paidAmount)} の記録を消します。決済サービスの返金はここでは行いません。返金は決済サービスの管理画面で行ってください。`}
             confirmLabel="解除"
             destructive
-            onConfirm={async () => {
-              const result = await unmarkInvitationPaid(eventId, invitation.id);
-              if (result?.error) return result.error;
-              toast.success("入金記録を解除しました");
-              return undefined;
-            }}
+            onConfirm={() => unmarkInvitationPaid(eventId, invitation.id)}
+            successMessage={"入金記録を解除しました"}
           />
         </>
       )}
@@ -481,7 +437,7 @@ function DetailActions({
 }: {
   eventId: string;
   invitation: AdminInvitationDetail;
-  attendance: ReturnType<typeof attendanceOf>;
+  attendance: ReturnType<typeof selectAttendance>;
   can: {
     copy: boolean;
     proxy: boolean;
@@ -561,16 +517,8 @@ function DetailActions({
         title="欠席に変更（代理）"
         description={`欠席に変わり、同伴者と来場記録が消えます。${seatsFreed} 席が空きます。`}
         confirmLabel="欠席に変更"
-        onConfirm={async () => {
-          const result = await proxyChangeStatus(
-            eventId,
-            invitation.id,
-            "declined",
-          );
-          if (result?.error) return result.error;
-          toast.success("欠席に変更しました");
-          return undefined;
-        }}
+        onConfirm={() => proxyChangeStatus(eventId, invitation.id, "declined")}
+        successMessage={"欠席に変更しました"}
       />
       <ConfirmDialog
         open={dialog === "accept"}
@@ -578,16 +526,8 @@ function DetailActions({
         title="出席に変更（代理）"
         description="出席に戻します。席を 1 つ使います。同伴者は戻らないため、必要ならゲストに回答し直してもらってください。"
         confirmLabel="出席に変更"
-        onConfirm={async () => {
-          const result = await proxyChangeStatus(
-            eventId,
-            invitation.id,
-            "accepted",
-          );
-          if (result?.error) return result.error;
-          toast.success("出席に変更しました");
-          return undefined;
-        }}
+        onConfirm={() => proxyChangeStatus(eventId, invitation.id, "accepted")}
+        successMessage={"出席に変更しました"}
       />
       <ConfirmDialog
         open={dialog === "invalidate"}
@@ -596,12 +536,8 @@ function DetailActions({
         description={invalidateNote}
         confirmLabel="無効にする"
         destructive
-        onConfirm={async () => {
-          const result = await invalidateInvitation(eventId, invitation.id);
-          if (result?.error) return result.error;
-          toast.success("招待を無効にしました");
-          return undefined;
-        }}
+        onConfirm={() => invalidateInvitation(eventId, invitation.id)}
+        successMessage={"招待を無効にしました"}
       />
       <ConfirmDialog
         open={dialog === "delete"}
@@ -614,13 +550,13 @@ function DetailActions({
           // 消したあとにこの画面を描き直すと 404 になるため、先に一覧へ戻ってから消す
           onDeleted();
           const result = await deleteInvitation(eventId, invitation.id);
+          // 一覧へ移ったあとはダイアログが閉じているため、失敗はトーストでも伝える
           if (result?.error) {
             toast.error(`招待を削除できませんでした。${result.error}`);
-            return result.error;
           }
-          toast.success("招待を削除しました");
-          return undefined;
+          return result;
         }}
+        successMessage="招待を削除しました"
       />
     </section>
   );

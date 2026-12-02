@@ -2,7 +2,10 @@ import "server-only";
 
 import { notFound } from "next/navigation";
 import type { EventStatus, MemberRole } from "@/db/schema";
-import { formatEventWideSummary } from "@/lib/invitation-admin";
+import {
+  canViewInvitation,
+  formatEventWideSummary,
+} from "@/lib/invitation-admin";
 import type { FeeSettings } from "@/lib/payment";
 import { getEventMembership, getEventStats } from "@/lib/queries/events";
 import {
@@ -42,10 +45,9 @@ export async function loadInvitationsScreen(
     getInvitationsByEventId(eventId),
     getEventStats(eventId),
   ]);
-  const rows =
-    membership.role === "organizer"
-      ? all
-      : all.filter((invitation) => invitation.memberId === membership.id);
+  const rows = all.filter((invitation) =>
+    canViewInvitation(membership, invitation),
+  );
 
   return {
     eventId,
