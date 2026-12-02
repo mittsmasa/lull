@@ -7,8 +7,10 @@ import {
   calcShortfall,
   isFullyPaid,
   isPaid,
+  isRefundPending,
   isUnderpaid,
   summarizeBilling,
+  summarizeMoney,
 } from "./payment";
 
 const settings = {
@@ -258,6 +260,105 @@ describe("summarizeBilling", () => {
     expect(summarizeBilling([], settings)).toEqual({
       billingTotal: 0,
       paidTotal: 0,
+    });
+  });
+});
+
+describe("isRefundPending", () => {
+  it("欠席で受領が残っていれば返金待ち", () => {
+    expect(isRefundPending("declined", { paidAmount: 1000 })).toBe(true);
+  });
+
+  it("未回答で受領が残っていても返金待ち（出席していない）", () => {
+    expect(isRefundPending("pending", { paidAmount: 500 })).toBe(true);
+  });
+
+  it("出席は返金待ちにしない（過受領は一覧の差額で扱う）", () => {
+    expect(isRefundPending("accepted", { paidAmount: 9000 })).toBe(false);
+  });
+
+  it("受領が無い・0 円なら返金待ちではない", () => {
+    expect(isRefundPending("declined", { paidAmount: null })).toBe(false);
+    expect(isRefundPending("declined", { paidAmount: 0 })).toBe(false);
+  });
+});
+
+describe("summarizeMoney", () => {
+  const row = (
+    override: Partial<BillingSummaryInput> = {},
+  ): BillingSummaryInput => ({
+    status: "accepted",
+    companionCount: 0,
+    afterPartyAttendance: "declined",
+    afterPartyCompanionCount: 0,
+    paidAt: null,
+    paidMethod: null,
+    paidAmount: null,
+    ...override,
+  });
+
+  it("未払いの組数と残額、返金待ちの組数と額を出す", () => {
+    const money = summarizeMoney(
+      [
+        // 請求 500 + 1000 = 1500、全額受領
+        row({
+          afterPartyAttendance: "attending",
+          paidAt: 1,
+          paidMethod: "stripe",
+          paidAmount: 1500,
+        }),
+        // 請求 500 × 2 = 1000、300 受領 → 残 700
+        row({
+          companionCount: 1,
+          paidAt: 1,
+          paidMethod: "cash",
+          paidAmount: 300,
+        }),
+        // 請求 500、未受領 → 残 500
+        row(),
+        // 欠席で 1000 が残る → 返金待ち
+        row({
+          status: "declined",
+          paidAt: 1,
+          paidMethod: "stripe",
+          paidAmount: 1000,
+        }),
+        // 未回答（請求なし・受領なし）は何にも数えない
+        row({ status: "pending" }),
+      ],
+      settings,
+    );
+
+    expect(money).toEqual({
+      billingTotal: 3000,
+      paidTotal: 1800,
+      unpaidCount: 2,
+      dueTotal: 1200,
+      refundPendingCount: 1,
+      refundPendingAmount: 1000,
+    });
+  });
+
+  it("過受領の出席は未払いにも返金待ちにも数えない", () => {
+    const money = summarizeMoney(
+      [row({ paidAt: 1, paidMethod: "cash", paidAmount: 2000 })],
+      settings,
+    );
+    expect(money).toMatchObject({
+      unpaidCount: 0,
+      dueTotal: 0,
+      refundPendingCount: 0,
+    });
+  });
+
+  it("招待が無ければすべて 0", () => {
+    expect(summarizeMoney([], settings)).toEqual({
+      billingTotal: 0,
+      paidTotal: 0,
+      unpaidCount: 0,
+      dueTotal: 0,
+      refundPendingCount: 0,
+      refundPendingAmount: 0,
     });
   });
 });

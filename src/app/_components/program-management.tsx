@@ -22,7 +22,7 @@ import {
   deleteProgram,
   reorderPrograms,
   toggleShowProgram,
-} from "../(main)/events/[eventId]/programs/_actions";
+} from "../(main)/events/[eventId]/(app)/(tabbed)/program/_actions";
 import { ProgramDetail } from "./program-detail";
 import { ProgramForm } from "./program-form";
 import { ProgramList } from "./program-list";

@@ -36,7 +36,7 @@ test("E1: 開催を開始できる", async ({ browser, page }) => {
   });
   await context.close();
 
-  await changeEventStatus(page, eventId, "開催を開始");
+  await changeEventStatus(page, eventId, "開催を始める");
   await page.goto(`/events/${eventId}`);
   await expect(page.getByText("開催中").first()).toBeVisible();
 });
@@ -44,7 +44,7 @@ test("E1: 開催を開始できる", async ({ browser, page }) => {
 test("E2+E3: 部分チェックイン・取り消し・一括チェックイン", async ({
   page,
 }) => {
-  await page.goto(`/events/${eventId}/checkin`);
+  await page.goto(`/events/${eventId}/reception`);
   await page.getByPlaceholder("名前で絞り込み").fill("田中");
   await page.getByRole("button", { name: /田中一/ }).click();
 

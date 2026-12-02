@@ -5,7 +5,7 @@ import {
   deleteInvitation,
   invalidateInvitation,
   proxyChangeStatus,
-} from "@/app/(main)/events/[eventId]/invitations/_actions";
+} from "@/app/(main)/events/[eventId]/(app)/(tabbed)/invitations/_actions";
 import { db } from "@/db";
 import { companions, invitations } from "@/db/schema";
 import {

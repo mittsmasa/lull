@@ -170,3 +170,42 @@ export function formatEpochMonthDayJa(ts: number): string {
     parts.find((p) => p.type === type)?.value ?? "";
   return `${get("month")}月${get("day")}日`;
 }
+
+const WEEKDAYS_JA = ["日", "月", "火", "水", "木", "金", "土"] as const;
+
+/**
+ * 管理画面の日時表記: "2027/2/13（土）19:00"。時刻が無ければ日付まで。
+ * タイムゾーンを経由せず文字列から組み立てる（SSR でずれない）
+ */
+export function formatEventDateJa(datetime: string): string {
+  const p = parseDateParts(datetime);
+  if (!p) return datetime;
+  const week =
+    WEEKDAYS_JA[new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay()];
+  const time = datetime.match(/T(\d{2}:\d{2})/)?.[1];
+  return `${p.year}/${p.month}/${p.day}（${week}）${time ?? ""}`;
+}
+
+/** "M/D"（"2/13"）。一覧の短い日付 */
+export function formatMonthDay(datetime: string): string {
+  const p = parseDateParts(datetime);
+  if (!p) return datetime;
+  return `${p.month}/${p.day}`;
+}
+
+/** epoch ミリ秒を JST の "M/D"（"12/1"）にする。回答日の表示用 */
+export function formatEpochMonthDay(ts: number): string {
+  const parts = new Intl.DateTimeFormat("ja-JP", {
+    month: "numeric",
+    day: "numeric",
+    timeZone: "Asia/Tokyo",
+  }).formatToParts(new Date(ts));
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("month")}/${get("day")}`;
+}
+
+/** 金額の数字だけ（"61,000"）。単位「円」は呼び出し側で小さく添える */
+export function formatAmount(amount: number): string {
+  return amount.toLocaleString("ja-JP");
+}

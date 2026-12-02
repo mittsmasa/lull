@@ -221,6 +221,67 @@ export function summarizeBilling(
   );
 }
 
+// ============================================================
+// 返金待ちと、ホームに出すお金の集計
+// ============================================================
+
+/**
+ * 返金待ちか（出席していないのに受領が残っている招待）。
+ * 欠席への変更や、出席招待の無効化（status が declined になる）で起きる。
+ * 返金は決済サービスの管理画面で行い、アプリでは入金記録の解除だけを行う
+ */
+export function isRefundPending(
+  status: InvitationStatus,
+  record: Pick<PaymentRecord, "paidAmount">,
+): boolean {
+  return status !== "accepted" && (record.paidAmount ?? 0) > 0;
+}
+
+export type MoneySummary = BillingTotals & {
+  /** 未受領の残額がある出席の組数（isUnderpaid） */
+  unpaidCount: number;
+  /** 未受領の残額の合計（当日、受付で受け取る額） */
+  dueTotal: number;
+  /** 返金待ちの組数（isRefundPending） */
+  refundPendingCount: number;
+  /** 返金待ちの受領額の合計 */
+  refundPendingAmount: number;
+};
+
+/**
+ * イベント全体のお金の集計（ホームの Money / Collect at desk / Refund pending）。
+ * 請求・受領は summarizeBilling と同じく出席だけを数え、返金待ちは別の数で出す
+ */
+export function summarizeMoney(
+  invitations: BillingSummaryInput[],
+  settings: FeeSettings,
+): MoneySummary {
+  const totals = summarizeBilling(invitations, settings);
+  let unpaidCount = 0;
+  let dueTotal = 0;
+  let refundPendingCount = 0;
+  let refundPendingAmount = 0;
+  for (const invitation of invitations) {
+    if (invitation.status === "accepted") {
+      const billingTotal = calcBilling(settings, invitation).total;
+      if (isUnderpaid(invitation, billingTotal)) {
+        unpaidCount += 1;
+        dueTotal += calcDue(invitation, billingTotal);
+      }
+    } else if (isRefundPending(invitation.status, invitation)) {
+      refundPendingCount += 1;
+      refundPendingAmount += invitation.paidAmount ?? 0;
+    }
+  }
+  return {
+    ...totals,
+    unpaidCount,
+    dueTotal,
+    refundPendingCount,
+    refundPendingAmount,
+  };
+}
+
 export const PAID_METHOD_LABELS: Record<PaidMethod, string> = {
   stripe: "オンライン決済",
   cash: "現金",

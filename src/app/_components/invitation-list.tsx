@@ -16,7 +16,7 @@ import {
   markInvitationPaid,
   proxyChangeStatus,
   unmarkInvitationPaid,
-} from "@/app/(main)/events/[eventId]/invitations/_actions";
+} from "@/app/(main)/events/[eventId]/(app)/(tabbed)/invitations/_actions";
 import {
   AlertDialog,
   AlertDialogAction,

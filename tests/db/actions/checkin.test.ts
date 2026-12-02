@@ -5,7 +5,7 @@ import {
   performBulkCheckIn,
   performCheckIn,
   undoCheckIn,
-} from "@/app/(main)/events/[eventId]/checkin/_actions";
+} from "@/app/(main)/events/[eventId]/(app)/(tabbed)/reception/_actions";
 import { db } from "@/db";
 import { companions, invitations } from "@/db/schema";
 import {

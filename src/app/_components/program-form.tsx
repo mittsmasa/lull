@@ -27,7 +27,7 @@ import {
   createProgram,
   type ProgramActionState,
   updateProgram,
-} from "../(main)/events/[eventId]/programs/_actions";
+} from "../(main)/events/[eventId]/(app)/(tabbed)/program/_actions";
 
 type ProgramFormProps = {
   eventId: string;

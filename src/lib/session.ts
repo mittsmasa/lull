@@ -81,10 +81,10 @@ export function validateReturnTo(
   returnTo: string | string[] | undefined,
 ): string {
   const value = Array.isArray(returnTo) ? returnTo[0] : returnTo;
-  if (!value) return "/dashboard";
+  if (!value) return "/events";
   // 相対パスのみ許可（オープンリダイレクト防止）
   if (value.startsWith("/") && !value.startsWith("//")) {
     return value;
   }
-  return "/dashboard";
+  return "/events";
 }

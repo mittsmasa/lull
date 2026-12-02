@@ -95,7 +95,7 @@ vi.mock("@/lib/session", () => ({
   validateReturnTo: (v: string | string[] | undefined) => {
     const value = Array.isArray(v) ? v[0] : v;
     if (value?.startsWith("/") && !value.startsWith("//")) return value;
-    return "/dashboard";
+    return "/events";
   },
 }));
 

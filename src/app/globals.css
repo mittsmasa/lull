@@ -53,8 +53,6 @@
   --color-rule: var(--l-rule);
   --color-line: var(--l-line);
   --color-mute: var(--l-mute);
-  /* 旧ヘッダーのロゴ（PR4 で置き換える）が参照する */
-  --color-brand: var(--l-wine);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -78,7 +76,6 @@
   --radius-md: var(--radius);
   --radius-lg: calc(var(--radius) + 2px);
   --radius-xl: calc(var(--radius) + 6px);
-  --z-header: 50;
 }
 
 /* 欧文見出し: Archivo を細長く（font-stretch 62%）、太く、大文字で */
@@ -151,4 +148,11 @@
     opacity: 0;
     visibility: hidden;
   }
+}
+
+/* イベント内の下部タブ（68px）が出ている画面では、モバイルのトーストをタブの上に出す */
+body:has([data-event-tabbar]) [data-sonner-toaster] {
+  --mobile-offset-bottom: calc(
+    80px + env(safe-area-inset-bottom)
+  ) !important;
 }

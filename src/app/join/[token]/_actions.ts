@@ -85,8 +85,8 @@ export async function acceptPerformerInvitation(
     })
     .where(eq(performerInvitations.id, invitation.id));
 
-  revalidatePath(`/events/${invitation.event.id}/members`);
+  revalidatePath(`/events/${invitation.event.id}/performers`);
   revalidatePath(`/events/${invitation.event.id}`);
-  revalidatePath("/dashboard");
+  revalidatePath("/events");
   redirect(`/events/${invitation.event.id}`);
 }

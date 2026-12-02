@@ -14,6 +14,28 @@ const baseConfig: NextConfig = {
   cacheComponents: true,
   // cacheComponents を立てて未指定にすると warning が出るため明示する。
   partialPrefetching: true,
+  // 管理画面の URL をデザインのルート表に合わせて変えた。旧 URL のブックマークを
+  // 新 URL へ送る（permanent: true は 308）
+  async redirects() {
+    return [
+      { source: "/dashboard", destination: "/events", permanent: true },
+      {
+        source: "/events/:eventId/members",
+        destination: "/events/:eventId/performers",
+        permanent: true,
+      },
+      {
+        source: "/events/:eventId/programs",
+        destination: "/events/:eventId/program",
+        permanent: true,
+      },
+      {
+        source: "/events/:eventId/checkin",
+        destination: "/events/:eventId/reception",
+        permanent: true,
+      },
+    ];
+  },
   turbopack: {
     resolveAlias: isPreview
       ? {}

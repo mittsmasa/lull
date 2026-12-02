@@ -3,7 +3,7 @@
 import { Plus } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { createGuestInvitation } from "@/app/(main)/events/[eventId]/invitations/_actions";
+import { createGuestInvitation } from "@/app/(main)/events/[eventId]/(app)/(tabbed)/invitations/_actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

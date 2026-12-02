@@ -60,7 +60,7 @@ test("B3b: 使用済みリンクをすでにメンバーの人が開くとイベ
 });
 
 test("B4: プログラムを追加できる", async ({ page }) => {
-  await page.goto(`/events/${eventId}/programs`);
+  await page.goto(`/events/${eventId}/program`);
   await page.getByRole("button", { name: "プログラムを追加" }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByPlaceholder("曲名").fill("ノクターン 第2番");

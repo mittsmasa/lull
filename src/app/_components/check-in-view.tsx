@@ -30,7 +30,7 @@ import {
   performCheckIn,
   recordOnsitePayment,
   undoCheckIn,
-} from "@/app/(main)/events/[eventId]/checkin/_actions";
+} from "@/app/(main)/events/[eventId]/(app)/(tabbed)/reception/_actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";

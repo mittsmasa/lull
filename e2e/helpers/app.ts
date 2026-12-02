@@ -32,37 +32,30 @@ type CreateEventOptions = {
   seats?: number | "unlimited";
 };
 
-// ダッシュボードの作成ダイアログからイベントを作り、イベント ID を返す
+// イベント作成（M2 /events/new）からイベントを作り、イベント ID を返す。
+// 作成するとそのイベントのホーム（M3）へ移る
 export async function createEvent(
   page: Page,
   options: CreateEventOptions,
 ): Promise<string> {
-  await page.goto("/dashboard");
-  await page.getByRole("button", { name: "イベントを作成" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("イベント名").fill(options.name);
-  await dialog
-    .getByLabel("会場", { exact: true })
-    .fill(options.venue ?? "小さなホール");
-  await dialog.getByLabel("開催日").fill(options.date ?? "2026-12-20");
-  await dialog.getByLabel("開演時刻").fill(options.startTime ?? "14:00");
+  await page.goto("/events/new");
+  await page.getByLabel("発表会の名前").fill(options.name);
+  await page.getByLabel("開催日").fill(options.date ?? "2026-12-20");
+  await page.getByLabel("開演").fill(options.startTime ?? "14:00");
   if (options.openTime) {
-    await dialog.getByLabel("開場時刻（任意）").fill(options.openTime);
+    await page.getByLabel("開場").fill(options.openTime);
   }
-  if (options.seats === "unlimited") {
-    await dialog.getByLabel("座席数を無制限にする").check();
-  } else {
-    await dialog
-      .getByLabel("座席数", { exact: true })
-      .fill(String(options.seats ?? 3));
+  await page.getByLabel("会場").fill(options.venue ?? "小さなホール");
+  // 座席数は空欄なら無制限
+  if (options.seats !== "unlimited") {
+    await page.getByLabel("座席数").fill(String(options.seats ?? 3));
   }
-  await dialog.getByRole("button", { name: "作成", exact: true }).click();
-  await expectToast(page, "イベントを作成しました");
-  await page
-    .getByRole("link", { name: new RegExp(escapeRegExp(options.name)) })
-    .click();
-  await page.waitForURL(/\/events\/[^/]+$/);
-  const eventId = page.url().split("/").pop();
+  await page.getByRole("button", { name: "作成する", exact: true }).click();
+  await page.waitForURL(
+    (url) =>
+      /^\/events\/[^/]+$/.test(url.pathname) && !url.pathname.endsWith("/new"),
+  );
+  const eventId = new URL(page.url()).pathname.split("/").pop();
   if (!eventId) throw new Error("イベント ID を URL から取得できませんでした");
   return eventId;
 }
@@ -73,57 +66,67 @@ type EventFeeOptions = {
   paymentNote?: string;
 };
 
-// イベント詳細の編集フォームで参加費・懇親会を設定する
+// 設定（M4）で参加費・懇親会を設定して保存する
 export async function setEventFees(
   page: Page,
   eventId: string,
   options: EventFeeOptions,
 ) {
-  await page.goto(`/events/${eventId}`);
-  await page.getByRole("button", { name: "編集", exact: true }).click();
+  await page.goto(`/events/${eventId}/settings`);
   if (options.attendanceFee !== undefined) {
     await page
-      .getByLabel("参加費（円/人、0 = 無料）")
+      .getByLabel("参加費（1 人あたり・円）")
       .fill(String(options.attendanceFee));
   }
   if (options.afterParty) {
-    const partySwitch = page.getByRole("switch", { name: "懇親会を開催する" });
+    const partySwitch = page.getByRole("switch", { name: "懇親会を開く" });
     if ((await partySwitch.getAttribute("aria-checked")) !== "true") {
       await partySwitch.click();
     }
     if (options.afterParty.venue) {
       await page
-        .getByLabel("懇親会会場（任意）")
+        .getByLabel("会場", { exact: true })
         .fill(options.afterParty.venue);
     }
     if (options.afterParty.startTime) {
       await page
-        .getByLabel("懇親会開始時刻（任意）")
+        .getByLabel("開始", { exact: true })
         .fill(options.afterParty.startTime);
     }
     await page
-      .getByLabel("懇親会費（円/人、0 = 無料）")
+      .getByLabel("会費（1 人あたり・円）")
       .fill(String(options.afterParty.fee));
   }
   if (options.paymentNote !== undefined) {
-    await page.getByLabel("支払い案内文（任意）").fill(options.paymentNote);
+    await page.getByLabel("支払いの案内").fill(options.paymentNote);
   }
-  await page.getByRole("button", { name: "イベントを更新" }).click();
-  await expectToast(page, "イベントを更新しました");
+  await page.getByRole("button", { name: "保存する" }).first().click();
+  await expect(page.getByText("保存しました").first()).toBeVisible();
 }
 
-// ステータス遷移（transitionLabels: 公開する / 開催を開始 / 終了する / 下書きに戻す）
+// 段階を変える。ホームの帯の横のボタンを押し、確認ダイアログの主ボタンで確定する。
+// 引数は確認の主ボタンの文言（公開する / 開催を始める / 終了する / 下書きに戻す）
+const TRANSITION_TRIGGERS: Record<string, string> = {
+  公開する: "招待状を公開する",
+  開催を始める: "開催を始める",
+  終了する: "終了する",
+  下書きに戻す: "下書きに戻す",
+};
+
 export async function changeEventStatus(
   page: Page,
   eventId: string,
-  transitionLabel: string,
+  confirmLabel: string,
 ) {
+  const trigger = TRANSITION_TRIGGERS[confirmLabel];
+  if (!trigger) throw new Error(`未知の段階の操作です: ${confirmLabel}`);
   await page.goto(`/events/${eventId}`);
-  await page.getByRole("button", { name: "ステータスを変更" }).click();
+  await page.getByRole("button", { name: trigger, exact: true }).click();
   await page
-    .getByRole("button", { name: transitionLabel, exact: true })
+    .getByRole("dialog")
+    .getByRole("button", { name: confirmLabel, exact: true })
     .click();
-  await expectToast(page, "ステータスを変更しました");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
 // クリップボードにコピーされた招待文から URL のパス部分を取り出す
@@ -158,7 +161,7 @@ export async function invitePerformer(
   eventId: string,
   displayName: string,
 ): Promise<string> {
-  await page.goto(`/events/${eventId}/members`);
+  await page.goto(`/events/${eventId}/performers`);
   await page.getByRole("button", { name: "出演者を招待" }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("表示名").fill(displayName);
@@ -276,8 +279,4 @@ export async function runInvitationAction(
     .getByRole("alertdialog")
     .getByRole("button", { name: confirmLabel, exact: true })
     .click();
-}
-
-function escapeRegExp(text: string) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }

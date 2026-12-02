@@ -6,9 +6,13 @@ import {
   formatDateJa,
   formatDatetime,
   formatEpochDatetime,
+  formatEpochMonthDay,
   formatEpochMonthDayJa,
   formatEpochTime,
   formatMonthDayDot,
+  formatEventDateJa,
+  formatInviteDate,
+  formatMonthDay,
   formatTime,
   formatYen,
   formatYenJa,
@@ -143,5 +147,21 @@ describe("formatEpochMonthDayJa", () => {
     expect(formatEpochMonthDayJa(Date.UTC(2026, 10, 30, 20, 0))).toBe(
       "12月1日",
     );
+  });
+});
+
+describe("formatEventDateJa / formatMonthDay / formatEpochMonthDay", () => {
+  it("曜日つきの和文の日時にする", () => {
+    expect(formatEventDateJa("2027-02-13T19:00")).toBe("2027/2/13（土）19:00");
+    expect(formatEventDateJa("2027-02-13")).toBe("2027/2/13（土）");
+  });
+
+  it("月/日だけにする", () => {
+    expect(formatMonthDay("2027-02-13T19:00")).toBe("2/13");
+  });
+
+  it("epoch を JST の月/日にする（UTC では前日でも JST の日付）", () => {
+    // 2026-11-30T15:30Z = 2026-12-01 00:30 JST
+    expect(formatEpochMonthDay(Date.UTC(2026, 10, 30, 15, 30))).toBe("12/1");
   });
 });

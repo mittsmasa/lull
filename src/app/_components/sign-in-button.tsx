@@ -16,7 +16,7 @@ export function SignInButton({
   const handleSignIn = () => {
     authClient.signIn.social({
       provider: "google",
-      callbackURL: callbackURL ?? "/dashboard",
+      callbackURL: callbackURL ?? "/events",
     });
   };
 

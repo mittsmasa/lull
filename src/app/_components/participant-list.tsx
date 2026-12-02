@@ -15,7 +15,7 @@ import {
   invalidatePerformerInvitation,
   removeMember,
   updateDisplayName,
-} from "@/app/(main)/events/[eventId]/members/_actions";
+} from "@/app/(main)/events/[eventId]/(app)/(tabbed)/performers/_actions";
 import {
   AlertDialog,
   AlertDialogAction,
