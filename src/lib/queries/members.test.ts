@@ -1,4 +1,7 @@
+import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
+import { db } from "@/db";
+import { eventMembers } from "@/db/schema";
 import {
   addEventMember,
   addPerformerInvitation,
@@ -125,7 +128,6 @@ describe("getPerformerInvitationByToken", () => {
       eventId: event.id,
       token: "tok-abc",
       displayName: "出演者",
-      inviterDisplayName: "森 由紀",
     });
 
     const result = await getPerformerInvitationByToken("tok-abc");
@@ -134,7 +136,8 @@ describe("getPerformerInvitationByToken", () => {
       id: inv.id,
       token: "tok-abc",
       displayName: "出演者",
-      inviterDisplayName: "森 由紀",
+      // 発行者を残す前の招待
+      inviterDisplayName: null,
       status: "pending",
       acceptedByUserId: null,
       event: {
@@ -144,6 +147,50 @@ describe("getPerformerInvitationByToken", () => {
         status: "published",
       },
     });
+  });
+
+  it("招待元名は、発行時の名前ではなく主催者のいまの表示名を返す", async () => {
+    const event = await createEvent();
+    const user = await createUser();
+    const memberId = await addEventMember({
+      eventId: event.id,
+      userId: user.id,
+      role: "organizer",
+      displayName: "森 ゆき",
+    });
+    await addPerformerInvitation({
+      eventId: event.id,
+      token: "tok-renamed",
+      inviterMemberId: memberId,
+      inviterDisplayName: "森 由紀",
+    });
+
+    const result = await getPerformerInvitationByToken("tok-renamed");
+
+    expect(result?.inviterDisplayName).toBe("森 ゆき");
+  });
+
+  it("主催者が外されたら、発行時の名前に「（削除済み）」を付けて返す", async () => {
+    const event = await createEvent();
+    const user = await createUser();
+    const memberId = await addEventMember({
+      eventId: event.id,
+      userId: user.id,
+      role: "organizer",
+      displayName: "森 由紀",
+    });
+    await addPerformerInvitation({
+      eventId: event.id,
+      token: "tok-removed",
+      inviterMemberId: memberId,
+      inviterDisplayName: "森 由紀",
+    });
+    // 外部キーの on delete set null で、招待は残り発行者だけが外れる
+    await db.delete(eventMembers).where(eq(eventMembers.id, memberId));
+
+    const result = await getPerformerInvitationByToken("tok-removed");
+
+    expect(result?.inviterDisplayName).toBe("森 由紀（削除済み）");
   });
 
   it("該当 token がなければ undefined", async () => {

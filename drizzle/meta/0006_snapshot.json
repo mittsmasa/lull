@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "3dfde843-b3d9-45ad-914b-a60bd2416ef1",
+  "id": "30feba96-0a15-4ef1-863f-eb12154684c1",
   "prevId": "9c12b0d5-0fd2-4265-970e-8d84ab165ad7",
   "tables": {
     "accounts": {
@@ -665,6 +665,13 @@
           "notNull": true,
           "autoincrement": false
         },
+        "inviter_member_id": {
+          "name": "inviter_member_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "inviter_display_name": {
           "name": "inviter_display_name",
           "type": "text",
@@ -729,6 +736,15 @@
           "columnsFrom": ["event_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "performer_invitations_inviter_member_id_event_members_id_fk": {
+          "name": "performer_invitations_inviter_member_id_event_members_id_fk",
+          "tableFrom": "performer_invitations",
+          "tableTo": "event_members",
+          "columnsFrom": ["inviter_member_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "performer_invitations_accepted_by_user_id_users_id_fk": {

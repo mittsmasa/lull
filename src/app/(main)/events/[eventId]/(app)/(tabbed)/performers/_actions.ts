@@ -98,6 +98,7 @@ export async function createPerformerInvitation(
         eventId,
         token,
         displayName: parsed.data,
+        inviterMemberId: member.id,
         inviterDisplayName: member.displayName,
       });
       revalidatePath(`/events/${eventId}`, "layout");
