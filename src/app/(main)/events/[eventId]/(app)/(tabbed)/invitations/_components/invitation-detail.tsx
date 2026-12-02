@@ -514,7 +514,7 @@ function DetailActions({
       <ConfirmDialog
         open={dialog === "decline"}
         onOpenChange={close}
-        title="欠席に変更（代理）"
+        title="出欠の変更（代理）"
         description={`欠席に変わり、同伴者と来場記録が消えます。${seatsFreed} 席が空きます。`}
         confirmLabel="欠席に変更"
         onConfirm={() => proxyChangeStatus(eventId, invitation.id, "declined")}
@@ -523,7 +523,7 @@ function DetailActions({
       <ConfirmDialog
         open={dialog === "accept"}
         onOpenChange={close}
-        title="出席に変更（代理）"
+        title="出欠の変更（代理）"
         description="出席に戻します。席を 1 つ使います。同伴者は戻らないため、必要ならゲストに回答し直してもらってください。"
         confirmLabel="出席に変更"
         onConfirm={() => proxyChangeStatus(eventId, invitation.id, "accepted")}
@@ -532,7 +532,7 @@ function DetailActions({
       <ConfirmDialog
         open={dialog === "invalidate"}
         onOpenChange={close}
-        title="招待を無効にする"
+        title="招待の無効化"
         description={invalidateNote}
         confirmLabel="無効にする"
         destructive

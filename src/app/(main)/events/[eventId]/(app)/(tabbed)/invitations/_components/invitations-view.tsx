@@ -255,6 +255,13 @@ function FilterBar({
   issuers: IssuerOption[] | null;
 }) {
   const [q, setQ] = useState(query.q);
+  // 「条件を外す」など欄の外で URL の q が変わったら、検索欄もそろえる。
+  // 入力中は trim した値が URL と同じなので、打ちかけの空白は消さない
+  const [syncedQ, setSyncedQ] = useState(query.q);
+  if (query.q !== syncedQ) {
+    setSyncedQ(query.q);
+    if (query.q !== q.trim()) setQ(query.q);
+  }
 
   return (
     <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
@@ -750,7 +757,7 @@ function InvalidateInvitationButton({
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
-        title="招待を無効にする"
+        title="招待の無効化"
         description={`${name}は、このリンクで回答できなくなります。`}
         confirmLabel="無効にする"
         destructive

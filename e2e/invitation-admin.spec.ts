@@ -121,6 +121,12 @@ test("F2-5: 絞り込みと名前検索は URL に残る", async ({ page }) => {
     .fill("あおき");
   await expect(page).toHaveURL(/q=/);
   await expect(page.getByText("該当する招待はありません。")).toBeVisible();
+  // 条件を外すと、一覧だけでなく検索欄も空に戻る
+  await page.getByRole("button", { name: "条件を外す" }).click();
+  await expect(page).not.toHaveURL(/q=/);
+  await expect(
+    page.getByRole("searchbox", { name: "名前・メールで探す" }),
+  ).toHaveValue("");
   await page
     .getByRole("searchbox", { name: "名前・メールで探す" })
     .fill("青木");
