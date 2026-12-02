@@ -22,7 +22,8 @@ const useGuestToken = () =>
 
 type GuestInvitationSummary =
   | { state: "loading" }
-  | { state: "loaded"; eventName: string; startDatetime: string }
+  /** startDatetime は下書きの会では null（招待状ページも日時を出さない） */
+  | { state: "loaded"; eventName: string; startDatetime: string | null }
   /** 見つからない・無効・通信エラー。券は見出しの既定文言で出す */
   | { state: "failed" };
 
@@ -88,10 +89,12 @@ export function TopEntry({ callbackURL }: { callbackURL: string }) {
                   <h2 id="guest-card-title" className="font-bold text-base">
                     {summary.eventName}
                   </h2>
-                  <p className="font-num text-ink2 text-xs">
-                    {formatMonthDayDot(summary.startDatetime)} ・{" "}
-                    {formatTime(summary.startDatetime)}
-                  </p>
+                  {summary.startDatetime && (
+                    <p className="font-num text-ink2 text-xs">
+                      {formatMonthDayDot(summary.startDatetime)} ・{" "}
+                      {formatTime(summary.startDatetime)}
+                    </p>
+                  )}
                 </>
               ) : summary?.state === "loading" ? (
                 <>

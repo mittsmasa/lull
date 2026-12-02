@@ -52,13 +52,12 @@ describe("GET /invitations/:token/summary", () => {
     expect(res.headers.get("Cache-Control")).toContain("no-store");
   });
 
-  // 招待状ページがイベント名と日時を出している招待は返す
+  // 招待状ページがイベント名と日時を出している招待は、どちらも返す
   it.each([
-    ["下書き", "draft", "pending", false],
     ["終了 × 出席", "finished", "accepted", false],
     ["無効化 × 出席", "published", "accepted", true],
   ] as const)(
-    "%s: 200 を返す",
+    "%s: 名前と日時を返す",
     async (_, eventStatus, invitationStatus, invalidated) => {
       const inv = await setupInvitation({
         eventStatus,
@@ -69,8 +68,28 @@ describe("GET /invitations/:token/summary", () => {
       const res = await getSummary(inv.token);
 
       expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({
+        eventName: "酒気帯びピアノの会",
+        startDatetime: "2027-02-13T19:00",
+      });
     },
   );
+
+  // 下書きの招待状ページ（準備中）は名前だけを出し、日時は出さない
+  it("下書き: 名前だけを返し、日時は null にする", async () => {
+    const inv = await setupInvitation({
+      eventStatus: "draft",
+      invitationStatus: "pending",
+    });
+
+    const res = await getSummary(inv.token);
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      eventName: "酒気帯びピアノの会",
+      startDatetime: null,
+    });
+  });
 
   // 招待状ページが「無効」（イベント名を出さない）を出す招待は返さない
   it.each([

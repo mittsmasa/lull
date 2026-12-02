@@ -30,7 +30,9 @@ const app = new Hono().get("/:token/summary", async (c) => {
   return c.json(
     {
       eventName: invitation.event.name,
-      startDatetime: invitation.event.startDatetime,
+      // 下書き（「準備中」）のページは名前だけを出し、日時は出さない
+      startDatetime:
+        view.kind === "preparing" ? null : invitation.event.startDatetime,
     },
     200,
   );

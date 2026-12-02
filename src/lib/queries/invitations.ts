@@ -248,7 +248,7 @@ export async function getInvitationByToken(
   };
 }
 
-export type InvitationSummarySource = {
+type InvitationSummarySource = {
   status: InvitationStatus;
   invalidatedAt: number | null;
   event: { name: string; startDatetime: string; status: EventStatus };
