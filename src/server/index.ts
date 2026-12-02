@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { auth } from "@/lib/auth";
 import { healthRoute } from "./routes/health";
+import { invitationsRoute } from "./routes/invitations";
 import { stripeWebhookRoute } from "./routes/stripe-webhook";
 
 const app = new Hono().basePath("/api");
@@ -22,6 +23,7 @@ app.on(["POST", "GET"], "/auth/*", (c) => {
 
 const routes = app
   .route("/health", healthRoute)
+  .route("/invitations", invitationsRoute)
   .route("/stripe", stripeWebhookRoute);
 
 export type AppType = typeof routes;

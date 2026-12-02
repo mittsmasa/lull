@@ -5,8 +5,8 @@ import { STRIPE_MIN_AMOUNT_JPY } from "@/lib/payment";
  * 招待状（/i/:token）でどの画面を出すかの判定。
  *
  * 表示の優先順（K4）: 無効化 → 下書き → 終了 → 回答。
- * 回答 action（respondToInvitation）の判定順（下書き → 終了 → 無効）は変えない。
- * 表示だけ無効を先に見て、無効化された招待で中身を出さないようにする（K3）
+ * 回答 action（respondToInvitation）も同じく無効化を先に見る。
+ * 無効化された招待では中身を出さない（K3）
  */
 export type InvitationViewKind =
   /** 公開中・開催中 × 未回答 */

@@ -103,20 +103,21 @@ export async function respondToInvitation(
 
   const { event } = invitation;
 
+  // 無効化チェック。招待状の表示（selectInvitationView）と同じく、
+  // イベントの段階より先に見る（K4）
+  if (invitation.invalidatedAt) {
+    if (invitation.status !== "accepted") {
+      return { error: "この招待リンクは無効です" };
+    }
+    return { error: "この招待は変更できません" };
+  }
+
   // イベントステータスチェック
   if (event.status === "draft") {
     return { error: "現在準備中です" };
   }
   if (event.status === "finished") {
     return { error: "この招待リンクは期限切れです" };
-  }
-
-  // 無効化チェック
-  if (invitation.invalidatedAt) {
-    if (invitation.status !== "accepted") {
-      return { error: "この招待リンクは無効です" };
-    }
-    return { error: "この招待は変更できません" };
   }
 
   // 回答変更の制約チェック
