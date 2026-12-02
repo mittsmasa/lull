@@ -59,7 +59,7 @@ export const LongNameAndUnlimitedSeats: Story = {
         name: "第十二回 ふくろう音楽教室 生徒と講師による冬のピアノとヴァイオリンの合同発表会 〜ともに奏でる午後のひととき〜",
         status: "published",
         role: "performer",
-        totalSeats: 0,
+        totalSeats: null,
       },
       {
         ...base,

@@ -278,16 +278,19 @@ export async function respondToInvitation(
       ? invitation.stripeCheckoutSessionId
       : null;
 
+  // null = 無制限。トランザクションのコールバックの中でも絞り込みが効くよう取り出す
+  const { totalSeats } = event;
+
   // DB 更新（トランザクションで座席競合を防止）
   const txError = await db.transaction(async (tx) => {
     // accepted の場合: 座席枠チェック
-    if (attendance === "accepted" && event.totalSeats > 0) {
+    if (attendance === "accepted" && totalSeats !== null) {
       const consumed = await getConsumedSeats(event.id);
       const currentCompanionCount =
         invitation.status === "accepted" ? invitation.companions.length : 0;
       const selfSeats =
         invitation.status === "accepted" ? 1 + currentCompanionCount : 0;
-      const remaining = event.totalSeats - consumed + selfSeats;
+      const remaining = totalSeats - consumed + selfSeats;
       const needed = 1 + normalizedCompanions.length;
       if (remaining < needed) {
         return "seat_full" as const;

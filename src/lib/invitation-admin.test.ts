@@ -352,7 +352,7 @@ describe("formatEventWideSummary", () => {
     expect(
       formatEventWideSummary({
         attendees: 3,
-        totalSeats: 0,
+        totalSeats: null,
         pendingGroups: 0,
         declinedGroups: 0,
       }),

@@ -57,6 +57,13 @@
       "when": 1796208125809,
       "tag": "0007_late_hedge_knight",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796208943715,
+      "tag": "0008_daily_silhouette",
+      "breakpoints": true
     }
   ]
 }

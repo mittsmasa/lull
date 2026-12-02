@@ -186,6 +186,35 @@ describe("respondToInvitation - 受諾", () => {
     expect(after?.status).toBe("pending");
   });
 
+  it("座席が無制限（null）なら、出席が何件あっても受諾できる", async () => {
+    const event = await createEvent({ status: "published", totalSeats: null });
+    const user = await createUser();
+    const memberId = await addEventMember({
+      eventId: event.id,
+      userId: user.id,
+      role: "organizer",
+    });
+    for (let i = 0; i < 3; i++) {
+      await addInvitation({ eventId: event.id, memberId, status: "accepted" });
+    }
+    const target = await addInvitation({
+      eventId: event.id,
+      memberId,
+      status: "pending",
+    });
+    const res = await respondToInvitation(target.token, {
+      ...baseGuestInfo,
+      attendance: "accepted",
+      companions: [{ name: "同伴1" }],
+    });
+    expect(res).toBeUndefined();
+
+    const after = await db.query.invitations.findFirst({
+      where: eq(invitations.id, target.id),
+    });
+    expect(after?.status).toBe("accepted");
+  });
+
   it("accepted → 同伴者数を増やす変更: 自分の現使用席を考慮した残席計算", async () => {
     // 3 席のイベントで自分 1 + 同伴 1 = 2 使用中。+1 同伴に増やせる（合計 3）
     const event = await createEvent({ status: "published", totalSeats: 3 });

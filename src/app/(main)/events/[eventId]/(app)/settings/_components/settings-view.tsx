@@ -51,7 +51,7 @@ export function SettingsView({
                 {event.address && ` ・ ${event.address}`}
               </Row>
               <Row label="座席数">
-                {event.totalSeats === 0 ? (
+                {event.totalSeats === null ? (
                   "無制限"
                 ) : (
                   <span className="font-num">{event.totalSeats}</span>

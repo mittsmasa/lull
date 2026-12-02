@@ -156,7 +156,8 @@ export const events = sqliteTable("events", {
   startDatetime: text("start_datetime").notNull(),
   openDatetime: text("open_datetime"),
   status: text("status", { enum: EVENT_STATUSES }).notNull().default("draft"),
-  totalSeats: integer("total_seats").notNull(),
+  // 座席数。null = 無制限
+  totalSeats: integer("total_seats"),
   showProgram: integer("show_program", { mode: "boolean" })
     .notNull()
     .default(true),

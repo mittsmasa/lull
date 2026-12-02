@@ -86,6 +86,34 @@ describe("createEvent", () => {
     expect(result).toMatchObject({ event: expect.any(Object) });
   });
 
+  it("座席数が空欄なら null（無制限）で作る", async () => {
+    const user = await createUser();
+    loginAs(user);
+
+    const result = await createEventAction(
+      null,
+      buildCreateForm({ totalSeats: "" }),
+    );
+    expect(result).toMatchObject({ event: { totalSeats: null } });
+  });
+
+  it("座席数 0 は欄のエラーにし、作らない", async () => {
+    const user = await createUser();
+    loginAs(user);
+
+    const result = await createEventAction(
+      null,
+      buildCreateForm({ totalSeats: "0" }),
+    );
+    expect(result).toMatchObject({
+      fieldErrors: {
+        totalSeats: "座席数は 1 以上にしてください。空欄なら無制限です。",
+      },
+    });
+    const all = await db.select().from(events);
+    expect(all).toHaveLength(0);
+  });
+
   it("JST 過去日はエラー", async () => {
     const user = await createUser();
     loginAs(user);
@@ -227,7 +255,7 @@ describe("updateEvent", () => {
     expect(ok).toMatchObject({ event: expect.any(Object) });
   });
 
-  it("totalSeats=0（自由席）は consumed チェックを通る", async () => {
+  it("座席数を空欄（無制限）にすると null が保存され、consumed チェックを通る", async () => {
     const { event, memberId } = await setupOrganizer({ totalSeats: 10 });
     await addInvitation({
       eventId: event.id,
@@ -238,13 +266,32 @@ describe("updateEvent", () => {
     const ok = await updateEvent(
       event.id,
       null,
-      buildUpdateForm({ totalSeats: "0" }),
+      buildUpdateForm({ totalSeats: "" }),
     );
     expect(ok).toMatchObject({ event: expect.any(Object) });
     const after = await db.query.events.findFirst({
       where: eq(events.id, event.id),
     });
-    expect(after?.totalSeats).toBe(0);
+    expect(after?.totalSeats).toBeNull();
+  });
+
+  it("座席数 0 は無制限の意味にならず、欄のエラーになる", async () => {
+    const { event } = await setupOrganizer({ totalSeats: 10 });
+
+    const ng = await updateEvent(
+      event.id,
+      null,
+      buildUpdateForm({ totalSeats: "0" }),
+    );
+    expect(ng).toMatchObject({
+      fieldErrors: {
+        totalSeats: "座席数は 1 以上にしてください。空欄なら無制限です。",
+      },
+    });
+    const after = await db.query.events.findFirst({
+      where: eq(events.id, event.id),
+    });
+    expect(after?.totalSeats).toBe(10);
   });
 
   describe("オンライン決済の最低金額バリデーション", () => {
@@ -322,7 +369,7 @@ describe("updateEvent", () => {
       error: "入力内容を確認してください",
       fieldErrors: {
         startTime: "開演時刻を「19:00」の形で入力してください。",
-        totalSeats: "座席数は 0 以上にしてください。空欄なら無制限です。",
+        totalSeats: "座席数は 1 以上にしてください。空欄なら無制限です。",
       },
     });
     expect(ng && "fieldErrors" in ng ? ng.fieldErrors : {}).not.toHaveProperty(

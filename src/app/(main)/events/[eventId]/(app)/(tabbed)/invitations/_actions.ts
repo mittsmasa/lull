@@ -211,10 +211,12 @@ export async function proxyChangeStatus(
       return { error: "欠席の招待だけを出席に変更できます" };
     }
     // 座席チェック + 更新をトランザクション内で行い TOCTOU を防ぐ
-    if (event.totalSeats > 0) {
+    // null = 無制限。トランザクションのコールバックの中でも絞り込みが効くよう取り出す
+    const { totalSeats } = event;
+    if (totalSeats !== null) {
       const error = await db.transaction(async (tx) => {
         const consumed = await getConsumedSeats(eventId);
-        const remaining = event.totalSeats - consumed;
+        const remaining = totalSeats - consumed;
         if (remaining < 1) {
           return "満席のため出席に変更できません";
         }

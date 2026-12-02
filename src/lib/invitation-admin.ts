@@ -405,13 +405,13 @@ export function formatEventWideSummary({
   declinedGroups,
 }: {
   attendees: number;
-  /** 0 は無制限 */
-  totalSeats: number;
+  /** null は無制限 */
+  totalSeats: number | null;
   pendingGroups: number;
   declinedGroups: number;
 }): string {
   const seats =
-    totalSeats === 0
+    totalSeats === null
       ? `出席 ${attendees} 名（座席は無制限）`
       : `出席 ${attendees} 名 / ${totalSeats} 席（残り ${Math.max(0, totalSeats - attendees)} 席）`;
   return `${seats}・未回答 ${pendingGroups} 組・欠席 ${declinedGroups} 組`;
