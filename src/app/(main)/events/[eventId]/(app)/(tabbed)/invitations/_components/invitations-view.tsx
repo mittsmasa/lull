@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import type { EventStatus } from "@/db/schema";
 import { copyText } from "@/lib/clipboard";
 import {
   formatEpochMonthDay,
@@ -35,6 +36,7 @@ import {
 import {
   attendanceLabels,
   attendanceVariants,
+  canDeleteInvitation,
   countInvitationFilters,
   filterInvitations,
   INVITATION_FILTERS,
@@ -217,7 +219,7 @@ export function InvitationsView({
             isOrganizer={isOrganizer}
             selectedId={selectedId}
             hasMoney={hasMoney}
-            canDelete={status !== "finished"}
+            eventStatus={status}
             canInvalidate={canIssue}
           />
         </>
@@ -529,7 +531,7 @@ function InvitationTable({
   isOrganizer,
   selectedId,
   hasMoney,
-  canDelete,
+  eventStatus,
   canInvalidate,
 }: {
   eventId: string;
@@ -539,7 +541,7 @@ function InvitationTable({
   isOrganizer: boolean;
   selectedId: string | null;
   hasMoney: boolean;
-  canDelete: boolean;
+  eventStatus: EventStatus;
   canInvalidate: boolean;
 }) {
   const showParty = fees.afterPartyEnabled;
@@ -648,7 +650,7 @@ function InvitationTable({
                   money={money}
                   isOrganizer={isOrganizer}
                   hasMoney={hasMoney}
-                  canDelete={canDelete}
+                  eventStatus={eventStatus}
                   canInvalidate={canInvalidate}
                 />
               </td>
@@ -669,7 +671,7 @@ function RowEnd({
   money,
   isOrganizer,
   hasMoney,
-  canDelete,
+  eventStatus,
   canInvalidate,
 }: {
   eventId: string;
@@ -677,7 +679,7 @@ function RowEnd({
   money: InvitationMoney;
   isOrganizer: boolean;
   hasMoney: boolean;
-  canDelete: boolean;
+  eventStatus: EventStatus;
   canInvalidate: boolean;
 }) {
   const attendance = selectAttendance(invitation);
@@ -685,7 +687,7 @@ function RowEnd({
     if (money.mark === "refund") {
       return <MoneyMarkBadge money={money} withAmount={false} />;
     }
-    return canDelete ? (
+    return canDeleteInvitation(invitation, eventStatus) ? (
       <DeleteInvitationButton eventId={eventId} invitation={invitation} />
     ) : null;
   }

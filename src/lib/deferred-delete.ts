@@ -26,7 +26,7 @@ export type DeferredDeleteState = {
 };
 
 export type DeferredDeleteOptions = {
-  /** 削除を送る。失敗したら false で解決する */
+  /** 削除を送る。失敗したら false で解決する（reject も失敗として扱い、行を戻す） */
   send: (id: string) => Promise<boolean>;
   notify: DeferredDeleteNotify;
   /** トーストを閉じる（flush で送ったあと） */

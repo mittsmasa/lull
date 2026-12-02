@@ -1,5 +1,6 @@
 import type {
   AfterPartyAttendance,
+  EventStatus,
   InvitationStatus,
   MemberRole,
   PaidMethod,
@@ -167,6 +168,25 @@ export function selectInvitationMoney(
     mark: isRefundPending(invitation.status, invitation) ? "refund" : null,
     due: 0,
   };
+}
+
+/**
+ * 招待を削除できるか。無効化済みで、発表会が終わっておらず、返金待ちの受領が残っていないものだけ。
+ * 返金待ちの招待を消すと受領の記録ごと消えるので削除させない。
+ * M7 の一覧・M8 の詳細の削除ボタンと、サーバーの deleteInvitation が同じ規則を使う
+ */
+export function canDeleteInvitation(
+  invitation: Pick<
+    AdminInvitationInput,
+    "invalidatedAt" | "status" | "paidAmount"
+  >,
+  eventStatus: EventStatus,
+): boolean {
+  return (
+    invitation.invalidatedAt !== null &&
+    eventStatus !== "finished" &&
+    !isRefundPending(invitation.status, invitation)
+  );
 }
 
 // ============================================================

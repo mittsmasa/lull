@@ -118,6 +118,25 @@ describe("createDeferredDeleter", () => {
     });
   });
 
+  it("送信が reject しても隠すのをやめる（通信が切れた削除で行が消えたままにならない）", async () => {
+    const toasts = fakeToasts();
+    const onChange = vi.fn();
+    const deleter = createDeferredDeleter({
+      send: () => Promise.reject(new Error("network")),
+      notify: toasts.notify,
+      dismiss: toasts.dismiss,
+      onChange,
+    });
+    deleter.schedule("p1", "演目を削除しました");
+    vi.advanceTimersByTime(TOAST_MS);
+    await vi.runAllTimersAsync();
+    expect(deleter.state()).toEqual({ hiddenIds: [], settling: false });
+    expect(onChange).toHaveBeenLastCalledWith({
+      hiddenIds: [],
+      settling: false,
+    });
+  });
+
   it("取り消すと削除は送られず、隠すのもやめる", () => {
     const { deleter, send, toasts, onChange } = setup();
     deleter.schedule("p1", "演目を削除しました");

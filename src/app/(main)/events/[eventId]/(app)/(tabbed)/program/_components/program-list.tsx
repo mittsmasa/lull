@@ -1,6 +1,7 @@
 "use client";
 
 import { Reorder, useDragControls } from "motion/react";
+import { unstable_rethrow } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { surfaceClass } from "@/app/(main)/events/[eventId]/_components/page-parts";
@@ -68,18 +69,30 @@ export function ProgramList({
     if (ids.length !== allPrograms.length) return;
     const previous = savedRef.current;
     savedRef.current = ids.join(",");
-    void onReorder(ids).then((result) => {
-      if (result?.error) {
-        savedRef.current = previous;
-        setOrder(programs);
-        toast.error(`並びを保存できませんでした。${result.error}`);
-      } else {
-        toast.success("並びを保存しました", {
-          id: "program-reorder",
-          duration: 1500,
-        });
-      }
-    });
+    const restore = (message: string) => {
+      savedRef.current = previous;
+      setOrder(programs);
+      toast.error(message);
+    };
+    void onReorder(ids).then(
+      (result) => {
+        if (result?.error) {
+          restore(`並びを保存できませんでした。${result.error}`);
+        } else {
+          toast.success("並びを保存しました", {
+            id: "program-reorder",
+            duration: 1500,
+          });
+        }
+      },
+      (error: unknown) => {
+        // redirect / notFound はそのまま Next.js に渡す
+        unstable_rethrow(error);
+        restore(
+          "並びを保存できませんでした。通信を確かめて、もう一度並べ替えてください。",
+        );
+      },
+    );
   };
 
   const move = (index: number, delta: -1 | 1) => {
