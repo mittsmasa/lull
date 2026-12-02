@@ -1,9 +1,9 @@
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  checkInvitationPayment,
   createOnsiteCheckoutSession,
-  getInvitationPaymentStatus,
-} from "@/app/(main)/events/[eventId]/checkin/_actions";
+} from "@/app/(main)/events/[eventId]/(fullscreen)/reception/_actions";
 import { db } from "@/db";
 import { invitations } from "@/db/schema";
 import {
@@ -82,7 +82,11 @@ describe("createOnsiteCheckoutSession", () => {
     const { event, inv } = await setup();
 
     const res = await createOnsiteCheckoutSession(event.id, inv.id);
-    expect(res).toEqual({ url: "https://checkout.stripe.com/onsite" });
+    expect(res).toEqual({
+      ok: true,
+      status: "open",
+      url: "https://checkout.stripe.com/onsite",
+    });
     expect(mock.checkout.sessions.create).toHaveBeenCalledTimes(1);
 
     // 失効管理のためセッション ID が保存される
@@ -99,7 +103,7 @@ describe("createOnsiteCheckoutSession", () => {
     loginAs(outsider);
 
     const res = await createOnsiteCheckoutSession(event.id, inv.id);
-    expect(res).toEqual({ error: "権限がありません" });
+    expect(res).toMatchObject({ ok: false, code: "forbidden" });
   });
 
   it("ongoing 以外のイベントでは生成できない", async () => {
@@ -107,9 +111,7 @@ describe("createOnsiteCheckoutSession", () => {
     const { event, inv } = await setup({ eventStatus: "published" });
 
     const res = await createOnsiteCheckoutSession(event.id, inv.id);
-    expect(res).toEqual({
-      error: expect.stringContaining("開催中のイベントでのみ"),
-    });
+    expect(res).toMatchObject({ ok: false, code: "not_receivable" });
   });
 
   it("出席が確定していない招待では生成できない", async () => {
@@ -119,9 +121,7 @@ describe("createOnsiteCheckoutSession", () => {
     });
 
     const res = await createOnsiteCheckoutSession(event.id, inv.id);
-    expect(res).toEqual({
-      error: expect.stringContaining("出席が確定していない"),
-    });
+    expect(res).toMatchObject({ ok: false, code: "not_accepted" });
   });
 
   it("一部受領済みなら差額分の決済 URL を生成できる", async () => {
@@ -136,7 +136,11 @@ describe("createOnsiteCheckoutSession", () => {
     });
 
     const res = await createOnsiteCheckoutSession(event.id, inv.id);
-    expect(res).toEqual({ url: "https://checkout.stripe.com/onsite" });
+    expect(res).toEqual({
+      ok: true,
+      status: "open",
+      url: "https://checkout.stripe.com/onsite",
+    });
     const args = mock.checkout.sessions.create.mock.calls[0][0];
     expect(args.line_items).toHaveLength(1);
     expect(args.line_items[0].price_data.unit_amount).toBe(400);
@@ -153,11 +157,16 @@ describe("createOnsiteCheckoutSession", () => {
     });
 
     const res = await createOnsiteCheckoutSession(event.id, inv.id);
-    expect(res).toEqual({ error: expect.stringContaining("お支払い済み") });
+    // 決済側の理由をそのまま見出しにする
+    expect(res).toMatchObject({
+      ok: false,
+      code: "checkout_unavailable",
+      error: expect.stringContaining("お支払い済み"),
+    });
   });
 });
 
-describe("getInvitationPaymentStatus", () => {
+describe("checkInvitationPayment", () => {
   it("webhook 未達でも Stripe に問い合わせて入金を記録する", async () => {
     const mock = enableStripe();
     const { event, inv } = await setup({
@@ -171,8 +180,8 @@ describe("getInvitationPaymentStatus", () => {
       metadata: { invitationId: inv.id },
     });
 
-    const res = await getInvitationPaymentStatus(event.id, inv.id);
-    if ("error" in res) throw new Error(res.error);
+    const res = await checkInvitationPayment(event.id, inv.id);
+    if (!res.ok) throw new Error(res.error);
     expect(res.payment.paidAt).toBeTruthy();
     expect(res.payment.paidMethod).toBe("stripe");
     expect(res.payment.paidAmount).toBe(500);
@@ -195,8 +204,8 @@ describe("getInvitationPaymentStatus", () => {
       metadata: { invitationId: inv.id },
     });
 
-    const res = await getInvitationPaymentStatus(event.id, inv.id);
-    if ("error" in res) throw new Error(res.error);
+    const res = await checkInvitationPayment(event.id, inv.id);
+    if (!res.ok) throw new Error(res.error);
     expect(res.payment.paidAt).toBeNull();
   });
 
@@ -204,8 +213,8 @@ describe("getInvitationPaymentStatus", () => {
     const mock = enableStripe();
     const { event, inv } = await setup();
 
-    const res = await getInvitationPaymentStatus(event.id, inv.id);
-    if ("error" in res) throw new Error(res.error);
+    const res = await checkInvitationPayment(event.id, inv.id);
+    if (!res.ok) throw new Error(res.error);
     expect(res.payment.paidAt).toBeNull();
     expect(res.payment.billing.total).toBe(500);
     expect(mock.checkout.sessions.retrieve).not.toHaveBeenCalled();
@@ -217,7 +226,7 @@ describe("getInvitationPaymentStatus", () => {
     const outsider = await createUser();
     loginAs(outsider);
 
-    const res = await getInvitationPaymentStatus(event.id, inv.id);
-    expect(res).toEqual({ error: "権限がありません" });
+    const res = await checkInvitationPayment(event.id, inv.id);
+    expect(res).toMatchObject({ ok: false, code: "forbidden" });
   });
 });

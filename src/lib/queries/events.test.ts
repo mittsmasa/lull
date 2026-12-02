@@ -3,6 +3,7 @@ import {
   addCompanion,
   addEventMember,
   addInvitation,
+  addPerformerInvitation,
   addProgram,
   createEvent,
   createUser,
@@ -79,6 +80,45 @@ describe("getEventsByUserId", () => {
     const result = await getEventsByUserId(user.id);
 
     expect(result).toHaveLength(0);
+  });
+});
+
+describe("getEventsByUserId のカードの数字", () => {
+  it("演目数・出席の人数・来場済みの人数を返す（無効化済みは除く）", async () => {
+    const user = await createUser();
+    const event = await createEvent({ status: "ongoing" });
+    const memberId = await addEventMember({
+      eventId: event.id,
+      userId: user.id,
+      role: "organizer",
+    });
+    await addProgram({ eventId: event.id, sortOrder: 1 });
+    await addProgram({ eventId: event.id, sortOrder: 2 });
+    const arrived = await addInvitation({
+      eventId: event.id,
+      memberId,
+      status: "accepted",
+      checkedIn: true,
+      checkedInAt: 1,
+    });
+    await addCompanion({ invitationId: arrived.id });
+    await addInvitation({ eventId: event.id, memberId, status: "accepted" });
+    await addInvitation({ eventId: event.id, memberId, status: "declined" });
+    const invalidated = await addInvitation({
+      eventId: event.id,
+      memberId,
+      status: "accepted",
+      invalidatedAt: 1,
+    });
+    await addCompanion({ invitationId: invalidated.id, checkedIn: true });
+
+    const [card] = await getEventsByUserId(user.id);
+
+    expect(card).toMatchObject({
+      programCount: 2,
+      attendeeCount: 3,
+      checkedInCount: 1,
+    });
   });
 });
 
@@ -178,6 +218,21 @@ describe("getEventStats", () => {
       checkedInGuests: 1,
       checkedInCompanions: 2,
       totalAttendees: 3,
+      // 以下はサイドバーとホームのために足した項目
+      memberCount: 3,
+      invitationIssuedCount: 5,
+      performerInvitationPendingCount: 0,
+      untimedProgramCount: 3,
+      afterPartyAttendees: 0,
+      notArrivedGroupCount: 2,
+      money: {
+        billingTotal: 0,
+        paidTotal: 0,
+        unpaidCount: 0,
+        dueTotal: 0,
+        refundPendingCount: 0,
+        refundPendingAmount: 0,
+      },
     });
   });
 
@@ -220,6 +275,100 @@ describe("getEventStats", () => {
       checkedInGuests: 0,
       checkedInCompanions: 0,
       totalAttendees: 0,
+      memberCount: 0,
+      invitationIssuedCount: 0,
+      performerInvitationPendingCount: 0,
+      untimedProgramCount: 0,
+      afterPartyAttendees: 0,
+      notArrivedGroupCount: 0,
+      money: {
+        billingTotal: 0,
+        paidTotal: 0,
+        unpaidCount: 0,
+        dueTotal: 0,
+        refundPendingCount: 0,
+        refundPendingAmount: 0,
+      },
     });
+  });
+
+  it("サイドバーの件数は主催者と無効化済みの招待を含める（既存の件数は含めない）", async () => {
+    const event = await createEvent();
+    const owner = await createUser();
+    const memberId = await addEventMember({
+      eventId: event.id,
+      userId: owner.id,
+      role: "organizer",
+    });
+    const performer = await createUser();
+    await addEventMember({
+      eventId: event.id,
+      userId: performer.id,
+      role: "performer",
+    });
+    await addPerformerInvitation({ eventId: event.id });
+    await addPerformerInvitation({ eventId: event.id, status: "invalidated" });
+    await addInvitation({ eventId: event.id, memberId, status: "pending" });
+    await addInvitation({
+      eventId: event.id,
+      memberId,
+      status: "pending",
+      invalidatedAt: 1,
+    });
+    await addProgram({
+      eventId: event.id,
+      sortOrder: 1,
+      scheduledTime: "19:00",
+    });
+    await addProgram({ eventId: event.id, sortOrder: 2 });
+
+    const stats = await getEventStats(event.id);
+
+    expect(stats).toMatchObject({
+      performerCount: 1,
+      memberCount: 2,
+      invitationTotal: 1,
+      invitationIssuedCount: 2,
+      performerInvitationPendingCount: 1,
+      programCount: 2,
+      untimedProgramCount: 1,
+    });
+  });
+
+  // 返金待ち・未払いの分け方は summarizeGuestRows の単体テストで見る。ここは列の結線だけ確かめる
+  it("お金と懇親会・来場: 会費・懇親会費・同伴者・受領額・来場の列を集計に渡す", async () => {
+    const event = await createEvent({
+      attendanceFee: 1000,
+      afterPartyEnabled: true,
+      afterPartyFee: 3000,
+    });
+    const owner = await createUser();
+    const memberId = await addEventMember({
+      eventId: event.id,
+      userId: owner.id,
+      role: "organizer",
+    });
+    // 本人 + 同伴 1（懇親会は 2 人とも）: 1000 × 2 + 3000 × 2 = 8000。5000 を受領、本人だけ来場
+    const invitation = await addInvitation({
+      eventId: event.id,
+      memberId,
+      status: "accepted",
+      afterPartyAttendance: "attending",
+      paidAt: 1,
+      paidMethod: "stripe",
+      paidAmount: 5000,
+      checkedIn: true,
+      checkedInAt: 1,
+    });
+    await addCompanion({
+      invitationId: invitation.id,
+      afterPartyAttending: true,
+    });
+
+    const stats = await getEventStats(event.id);
+
+    expect(stats.money).toMatchObject({ billingTotal: 8000, paidTotal: 5000 });
+    expect(stats.afterPartyAttendees).toBe(2);
+    expect(stats.notArrivedGroupCount).toBe(1);
   });
 });

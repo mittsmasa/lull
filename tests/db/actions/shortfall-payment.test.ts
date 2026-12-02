@@ -204,7 +204,7 @@ describe("差額決済の通し検証", () => {
       m.subject.includes("お支払いを承りました"),
     );
     expect(paymentMails).toHaveLength(2);
-    expect(paymentMails[1].text).toContain("- 受領額: ¥1,500");
+    expect(paymentMails[1].text).toContain("- 受領額: 1,500 円");
   });
 
   it("差額決済の再確認・webhook 再送では二重に加算されない", async () => {

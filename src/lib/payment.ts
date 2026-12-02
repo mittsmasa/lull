@@ -43,6 +43,25 @@ export type Billing = {
 };
 
 /**
+ * 懇親会に参加する人数（本人 + 参加する同伴者）。請求・ホームの集計・最近の回答で同じ数を使う。
+ * - 出席でなければ 0
+ * - 懇親会が無効なら、回答が残っていても 0（後から無効にした場合も含む）
+ * - 本人が参加でないとき、同伴者だけの参加はない（action 側でも強制するが二重に防ぐ）
+ */
+export function countAfterPartyHeads(
+  settings: Pick<FeeSettings, "afterPartyEnabled">,
+  answer: Pick<
+    BillingAnswer,
+    "status" | "afterPartyAttendance" | "afterPartyCompanionCount"
+  >,
+): number {
+  if (answer.status !== "accepted" || !settings.afterPartyEnabled) return 0;
+  return answer.afterPartyAttendance === "attending"
+    ? 1 + answer.afterPartyCompanionCount
+    : 0;
+}
+
+/**
  * 現在の設定と回答から請求額を算出する。
  * 請求額は保存せず、常にこの関数で動的に計算する（受領記録とは非対称）。
  *
@@ -69,12 +88,7 @@ export function calcBilling(
   const attendeeCount = 1 + answer.companionCount;
   const attendanceSubtotal = settings.attendanceFee * attendeeCount;
 
-  // 懇親会が無効なら（後から無効化された場合も含め）懇親会費は請求しない。
-  // 本人が参加でないとき、同伴者だけの参加はない（action 側でも強制するが二重に防ぐ）
-  const afterPartyCount =
-    settings.afterPartyEnabled && answer.afterPartyAttendance === "attending"
-      ? 1 + answer.afterPartyCompanionCount
-      : 0;
+  const afterPartyCount = countAfterPartyHeads(settings, answer);
   const afterPartySubtotal = settings.afterPartyFee * afterPartyCount;
 
   return {
@@ -221,14 +235,70 @@ export function summarizeBilling(
   );
 }
 
+// ============================================================
+// 返金待ちと、ホームに出すお金の集計
+// ============================================================
+
+/**
+ * 返金待ちか（出席していないのに受領が残っている招待）。
+ * 欠席への変更や、出席招待の無効化（status が declined になる）で起きる。
+ * 返金は決済サービスの管理画面で行い、アプリでは入金記録の解除だけを行う
+ */
+export function isRefundPending(
+  status: InvitationStatus,
+  record: Pick<PaymentRecord, "paidAmount">,
+): boolean {
+  return status !== "accepted" && (record.paidAmount ?? 0) > 0;
+}
+
+export type MoneySummary = BillingTotals & {
+  /** 未受領の残額がある出席の組数（isUnderpaid） */
+  unpaidCount: number;
+  /** 未受領の残額の合計（当日、受付で受け取る額） */
+  dueTotal: number;
+  /** 返金待ちの組数（isRefundPending） */
+  refundPendingCount: number;
+  /** 返金待ちの受領額の合計 */
+  refundPendingAmount: number;
+};
+
+/**
+ * イベント全体のお金の集計（ホームの Money / Collect at desk / Refund pending）。
+ * 請求・受領は summarizeBilling と同じく出席だけを数え、返金待ちは別の数で出す
+ */
+export function summarizeMoney(
+  invitations: BillingSummaryInput[],
+  settings: FeeSettings,
+): MoneySummary {
+  const totals = summarizeBilling(invitations, settings);
+  let unpaidCount = 0;
+  let dueTotal = 0;
+  let refundPendingCount = 0;
+  let refundPendingAmount = 0;
+  for (const invitation of invitations) {
+    if (invitation.status === "accepted") {
+      const billingTotal = calcBilling(settings, invitation).total;
+      if (isUnderpaid(invitation, billingTotal)) {
+        unpaidCount += 1;
+        dueTotal += calcDue(invitation, billingTotal);
+      }
+    } else if (isRefundPending(invitation.status, invitation)) {
+      refundPendingCount += 1;
+      refundPendingAmount += invitation.paidAmount ?? 0;
+    }
+  }
+  return {
+    ...totals,
+    unpaidCount,
+    dueTotal,
+    refundPendingCount,
+    refundPendingAmount,
+  };
+}
+
 export const PAID_METHOD_LABELS: Record<PaidMethod, string> = {
   stripe: "オンライン決済",
   cash: "現金",
   electronic: "電子決済",
   manual: "手動記録",
 };
-
-/** 金額を「¥1,000」形式にフォーマット */
-export function formatYen(amount: number): string {
-  return `¥${amount.toLocaleString("ja-JP")}`;
-}

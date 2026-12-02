@@ -3,7 +3,8 @@ import type {
   InvitationStatus,
   PaymentMethod,
 } from "@/db/schema";
-import { type Billing, formatYen } from "@/lib/payment";
+import { formatYenJa } from "@/lib/format";
+import type { Billing } from "@/lib/payment";
 
 export type InvitationResponseMailInput = {
   eventName: string;
@@ -60,7 +61,7 @@ export function buildInvitationResponseMail(
   const subject =
     attendance === "accepted"
       ? `[Lull] 「${safeEventName}」への出席を承りました`
-      : `[Lull] 「${safeEventName}」の辞退を承りました`;
+      : `[Lull] 「${safeEventName}」の欠席を承りました`;
 
   const lead =
     prevStatus === "pending"
@@ -68,7 +69,7 @@ export function buildInvitationResponseMail(
       : `「${safeEventName}」への回答内容を更新しました。`;
 
   const responseLines = [
-    `- 発表会: ${attendance === "accepted" ? "出席" : "辞退"}`,
+    `- 発表会: ${attendance === "accepted" ? "出席" : "欠席"}`,
     `- お名前: ${guestName}`,
     `- メール: ${guestEmail}`,
   ];
@@ -99,15 +100,15 @@ export function buildInvitationResponseMail(
     billingLines.push("", "■ ご請求");
     if (billing.attendanceSubtotal > 0) {
       billingLines.push(
-        `- 参加費: ${formatYen(billing.attendanceFee)} × ${billing.attendeeCount}名 = ${formatYen(billing.attendanceSubtotal)}`,
+        `- 参加費: ${formatYenJa(billing.attendanceFee)} × ${billing.attendeeCount}名 = ${formatYenJa(billing.attendanceSubtotal)}`,
       );
     }
     if (billing.afterPartySubtotal > 0) {
       billingLines.push(
-        `- 懇親会費: ${formatYen(billing.afterPartyFee)} × ${billing.afterPartyCount}名 = ${formatYen(billing.afterPartySubtotal)}`,
+        `- 懇親会費: ${formatYenJa(billing.afterPartyFee)} × ${billing.afterPartyCount}名 = ${formatYenJa(billing.afterPartySubtotal)}`,
       );
     }
-    billingLines.push(`- 合計: ${formatYen(billing.total)}`);
+    billingLines.push(`- 合計: ${formatYenJa(billing.total)}`);
 
     billingLines.push("", "■ お支払い");
     if (paid) {

@@ -45,7 +45,7 @@ export async function acceptPerformerInvitation(
       revalidatePath(`/events/${invitation.event.id}`);
       redirect(`/events/${invitation.event.id}`);
     }
-    return { error: "この招待リンクは既に使用済みです" };
+    return { error: "この招待リンクはすでに使われています" };
   }
 
   // イベントステータスチェック（draft/published/ongoing で受諾可能）
@@ -85,8 +85,8 @@ export async function acceptPerformerInvitation(
     })
     .where(eq(performerInvitations.id, invitation.id));
 
-  revalidatePath(`/events/${invitation.event.id}/members`);
+  revalidatePath(`/events/${invitation.event.id}/performers`);
   revalidatePath(`/events/${invitation.event.id}`);
-  revalidatePath("/dashboard");
+  revalidatePath("/events");
   redirect(`/events/${invitation.event.id}`);
 }

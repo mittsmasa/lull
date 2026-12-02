@@ -1,4 +1,8 @@
 import { type Browser, expect, type Page } from "@playwright/test";
+import {
+  transitionConfirmLabels,
+  transitionLabels,
+} from "../../src/lib/event-status";
 
 export const BASE_URL = `http://localhost:${process.env.E2E_PORT ?? 3000}`;
 export const ORGANIZER_STATE = "e2e/.auth/organizer.json";
@@ -32,37 +36,30 @@ type CreateEventOptions = {
   seats?: number | "unlimited";
 };
 
-// ダッシュボードの作成ダイアログからイベントを作り、イベント ID を返す
+// イベント作成（M2 /events/new）からイベントを作り、イベント ID を返す。
+// 作成するとそのイベントのホーム（M3）へ移る
 export async function createEvent(
   page: Page,
   options: CreateEventOptions,
 ): Promise<string> {
-  await page.goto("/dashboard");
-  await page.getByRole("button", { name: "イベントを作成" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("イベント名").fill(options.name);
-  await dialog
-    .getByLabel("会場", { exact: true })
-    .fill(options.venue ?? "小さなホール");
-  await dialog.getByLabel("開催日").fill(options.date ?? "2026-12-20");
-  await dialog.getByLabel("開演時刻").fill(options.startTime ?? "14:00");
+  await page.goto("/events/new");
+  await page.getByLabel("発表会の名前").fill(options.name);
+  await page.getByLabel("開催日").fill(options.date ?? "2026-12-20");
+  await page.getByLabel("開演").fill(options.startTime ?? "14:00");
   if (options.openTime) {
-    await dialog.getByLabel("開場時刻（任意）").fill(options.openTime);
+    await page.getByLabel("開場").fill(options.openTime);
   }
-  if (options.seats === "unlimited") {
-    await dialog.getByLabel("座席数を無制限にする").check();
-  } else {
-    await dialog
-      .getByLabel("座席数", { exact: true })
-      .fill(String(options.seats ?? 3));
+  await page.getByLabel("会場").fill(options.venue ?? "小さなホール");
+  // 座席数は空欄なら無制限
+  if (options.seats !== "unlimited") {
+    await page.getByLabel("座席数").fill(String(options.seats ?? 3));
   }
-  await dialog.getByRole("button", { name: "作成", exact: true }).click();
-  await expectToast(page, "イベントを作成しました");
-  await page
-    .getByRole("link", { name: new RegExp(escapeRegExp(options.name)) })
-    .click();
-  await page.waitForURL(/\/events\/[^/]+$/);
-  const eventId = page.url().split("/").pop();
+  await page.getByRole("button", { name: "作成する", exact: true }).click();
+  await page.waitForURL(
+    (url) =>
+      /^\/events\/[^/]+$/.test(url.pathname) && !url.pathname.endsWith("/new"),
+  );
+  const eventId = new URL(page.url()).pathname.split("/").pop();
   if (!eventId) throw new Error("イベント ID を URL から取得できませんでした");
   return eventId;
 }
@@ -73,57 +70,72 @@ type EventFeeOptions = {
   paymentNote?: string;
 };
 
-// イベント詳細の編集フォームで参加費・懇親会を設定する
+// 設定（M4）で参加費・懇親会を設定して保存する
 export async function setEventFees(
   page: Page,
   eventId: string,
   options: EventFeeOptions,
 ) {
-  await page.goto(`/events/${eventId}`);
-  await page.getByRole("button", { name: "編集", exact: true }).click();
+  await page.goto(`/events/${eventId}/settings`);
   if (options.attendanceFee !== undefined) {
     await page
-      .getByLabel("参加費（円/人、0 = 無料）")
+      .getByLabel("参加費（1 人あたり・円）")
       .fill(String(options.attendanceFee));
   }
   if (options.afterParty) {
-    const partySwitch = page.getByRole("switch", { name: "懇親会を開催する" });
+    const partySwitch = page.getByRole("switch", { name: "懇親会を開く" });
     if ((await partySwitch.getAttribute("aria-checked")) !== "true") {
       await partySwitch.click();
     }
     if (options.afterParty.venue) {
       await page
-        .getByLabel("懇親会会場（任意）")
+        .getByLabel("会場", { exact: true })
         .fill(options.afterParty.venue);
     }
     if (options.afterParty.startTime) {
       await page
-        .getByLabel("懇親会開始時刻（任意）")
+        .getByLabel("開始", { exact: true })
         .fill(options.afterParty.startTime);
     }
     await page
-      .getByLabel("懇親会費（円/人、0 = 無料）")
+      .getByLabel("会費（1 人あたり・円）")
       .fill(String(options.afterParty.fee));
   }
   if (options.paymentNote !== undefined) {
-    await page.getByLabel("支払い案内文（任意）").fill(options.paymentNote);
+    await page.getByLabel("支払いの案内").fill(options.paymentNote);
   }
-  await page.getByRole("button", { name: "イベントを更新" }).click();
-  await expectToast(page, "イベントを更新しました");
+  // 設定のフォームの中に限る。PC では見出しと末尾に同じ送信ボタンが並ぶため、見出しの方を押す
+  const form = page.getByRole("form", { name: "発表会の設定" });
+  await form.getByRole("button", { name: "保存する" }).first().click();
+  // 保存の知らせはモバイル用（md:hidden）と PC 用の 2 つ。表示されている方だけを見る
+  await expect(
+    form.getByRole("status").filter({ hasText: "保存しました" }),
+  ).toBeVisible();
 }
 
-// ステータス遷移（transitionLabels: 公開する / 開催を開始 / 終了する / 下書きに戻す）
+// 段階を変える。ホームの帯の横のボタンを押し、確認ダイアログの主ボタンで確定する。
+// 引数は確認の主ボタンの文言（公開する / 開催を始める / 終了する / 下書きに戻す）。
+// 帯のボタンの文言は画面と同じ表（transitionLabels / transitionConfirmLabels）から引く
+const TRANSITION_TRIGGERS: Record<string, string> = Object.fromEntries(
+  (Object.keys(transitionLabels) as (keyof typeof transitionLabels)[]).map(
+    (status) => [transitionConfirmLabels[status], transitionLabels[status]],
+  ),
+);
+
 export async function changeEventStatus(
   page: Page,
   eventId: string,
-  transitionLabel: string,
+  confirmLabel: string,
 ) {
+  const trigger = TRANSITION_TRIGGERS[confirmLabel];
+  if (!trigger) throw new Error(`未知の段階の操作です: ${confirmLabel}`);
   await page.goto(`/events/${eventId}`);
-  await page.getByRole("button", { name: "ステータスを変更" }).click();
+  await page.getByRole("button", { name: trigger, exact: true }).click();
   await page
-    .getByRole("button", { name: transitionLabel, exact: true })
+    .getByRole("dialog")
+    .getByRole("button", { name: confirmLabel, exact: true })
     .click();
-  await expectToast(page, "ステータスを変更しました");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
 // クリップボードにコピーされた招待文から URL のパス部分を取り出す
@@ -134,36 +146,39 @@ async function readInvitationPath(page: Page): Promise<string> {
   return new URL(url).pathname;
 }
 
-// ゲスト招待リンクを発行して /i/{token} のパスを返す
+// ゲスト招待リンクを発行して /i/{token} のパスを返す（M7「招待を作る」のシート）
 export async function inviteGuest(
   page: Page,
   eventId: string,
   guestName?: string,
 ): Promise<string> {
   await page.goto(`/events/${eventId}/invitations`);
-  // ヘッダーと空状態 CTA の 2 箇所に同名ボタンがあるため first で拾う
-  await page.getByRole("button", { name: "ゲストを招待" }).first().click();
-  const dialog = page.getByRole("dialog");
+  // 見出しと空状態の 2 箇所に同名ボタンがあるため first で拾う
+  await page.getByRole("button", { name: "招待を作る" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "招待を作る" });
   if (guestName) {
-    await dialog.getByLabel("ゲスト名（任意）").fill(guestName);
+    await dialog.getByLabel("宛名（任意）").fill(guestName);
   }
-  await dialog.getByRole("button", { name: "発行してコピー" }).click();
-  await expectToast(page, /招待リンクをコピーしました/);
+  await dialog.getByRole("button", { name: "リンクを作ってコピー" }).click();
+  await expectToast(page, /招待リンク（未回答）をコピーしました/);
+  await expect(dialog).toHaveCount(0);
   return readInvitationPath(page);
 }
 
-// 出演者招待リンクを発行して /join/{token} のパスを返す
+// 出演者招待リンクを発行して /join/{token} のパスを返す。
+// PC（e2e の画面幅）は M5 の表の下にある「出演者を招く」欄で作る
 export async function invitePerformer(
   page: Page,
   eventId: string,
   displayName: string,
 ): Promise<string> {
-  await page.goto(`/events/${eventId}/members`);
-  await page.getByRole("button", { name: "出演者を招待" }).first().click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("表示名").fill(displayName);
-  await dialog.getByRole("button", { name: "発行してコピー" }).click();
-  await expectToast(page, /招待リンクをコピーしました/);
+  await page.goto(`/events/${eventId}/performers`);
+  await page.getByLabel("相手の表示名").fill(displayName);
+  await page.getByRole("button", { name: "リンクを作ってコピー" }).click();
+  await expectToast(
+    page,
+    `${displayName}さんへの招待リンク（未参加）をコピーしました`,
+  );
   return readInvitationPath(page);
 }
 
@@ -176,59 +191,58 @@ export type GuestResponse = {
   afterPartyCompanions?: string[];
 };
 
-// 招待ページの回答フォームを入力する（送信はしない）。
-// 出欠・懇親会・支払い方法の radio は sr-only input でアクセシブルネームを
-// 持たないため、ラベルテキストのクリックで選択する
+// 招待状の回答シート（?answer で開く）を返す。初回は「出欠の回答」、変更は「回答の変更」
+export function answerSheet(page: Page) {
+  return page.getByRole("dialog", { name: /出欠の回答|回答の変更/ });
+}
+
+// 招待状の回答シートを開いて入力する（送信はしない）。
+// 招待状の状態ごとに入口の文言が違う（回答前・満席・出席・欠席）ので、出ているものを押す
 export async function fillGuestResponse(page: Page, response: GuestResponse) {
-  const form = page.locator("form").filter({ hasText: "発表会の出欠" });
-  const toggle = page.getByRole("button", { name: "回答を変更する" });
-  // 招待ページは静的シェルを先に返し、本体は後から流れてくる。`isVisible()` は
-  // 待たない即時判定なので、先にどちらかが現れるまで待ってから分岐する
-  await form.or(toggle).first().waitFor();
-  if (await toggle.isVisible().catch(() => false)) {
-    await toggle.click();
+  const sheet = answerSheet(page);
+  const entry = page.getByRole("link", {
+    name: /^(出欠を回答する|欠席を伝える|変更する|出席に変更する)$/,
+  });
+  // 招待ページは静的シェルを先に返し、本体は後から流れてくる。
+  // `isVisible()` は待たない即時判定なので、先にどちらかが現れるまで待つ
+  await sheet.or(entry).first().waitFor();
+  if (!(await sheet.isVisible().catch(() => false))) {
+    await entry.click();
   }
-  await form.getByLabel("お名前").fill(response.name);
-  await form.getByLabel("メールアドレス").fill(response.email);
-  await form
-    .getByText(response.attendance === "accept" ? "出席します" : "辞退します", {
-      exact: true,
-    })
+  await sheet.waitFor();
+  // 出欠はラジオを見た目のボタン（label）で包んでいる。押すのは label
+  const attendance = response.attendance === "accept" ? "出席" : "欠席";
+  await sheet
+    .locator("label")
+    .filter({ hasText: new RegExp(`^${attendance}$`) })
     .click();
-  for (const [index, companion] of (response.companions ?? []).entries()) {
-    await form.getByRole("button", { name: "同伴者を追加" }).click();
-    await form.getByPlaceholder(`同伴者 ${index + 1} のお名前`).fill(companion);
+  await expect(sheet.getByRole("radio", { name: attendance })).toBeChecked();
+  await sheet.getByLabel(/^お名前/).fill(response.name);
+  // 変更時はメールアドレスが読み取り専用（回答後は変えられない）
+  const email = sheet.getByLabel("メールアドレス");
+  if (!(await email.getAttribute("readonly").then((v) => v !== null))) {
+    await email.fill(response.email);
   }
+  for (const [index, companion] of (response.companions ?? []).entries()) {
+    await sheet.getByRole("button", { name: /^同伴者を追加/ }).click();
+    await sheet.getByLabel(`同伴者 ${index + 1} のお名前`).fill(companion);
+  }
+  // 本人の懇親会はチェック 1 つ。チェックしなければ不参加で送られる
   if (response.afterParty !== undefined) {
-    await form
-      .getByText(response.afterParty ? "参加します" : "参加しません", {
-        exact: true,
-      })
-      .click();
+    await sheet
+      .getByRole("checkbox", { name: "本人の懇親会" })
+      .setChecked(response.afterParty);
   }
   for (const companion of response.afterPartyCompanions ?? []) {
-    await form.getByLabel(companion).check();
-  }
-  // 支払い方法は選択制が廃止され（#334）、Stripe 有効時は自動で
-  // オンライン決済になる。Stripe 無効環境でのみ残る「当日支払い」radio は
-  // required なので、存在するときだけクリックする（キーがあれば radio は
-  // 出ないため確認自体を省く）
-  if (!process.env.STRIPE_SECRET_KEY) {
-    const onsiteRadio = form.getByText("当日支払い", { exact: true });
-    const visible = await onsiteRadio
-      .waitFor({ state: "visible", timeout: 2_000 })
-      .then(() => true)
-      .catch(() => false);
-    if (visible) {
-      await onsiteRadio.click();
-    }
+    await sheet.getByRole("checkbox", { name: `${companion}の懇親会` }).check();
   }
 }
 
 export async function submitGuestResponse(page: Page) {
-  await page
-    .getByRole("button", { name: /回答を(送信|変更)する/ })
-    .last()
+  await answerSheet(page)
+    .getByRole("button", {
+      name: /^(この内容で回答する|この内容で変更する|欠席で回答する)$/,
+    })
     .click();
 }
 
@@ -241,50 +255,55 @@ export async function respondAsGuest(
   await fillGuestResponse(page, response);
   await submitGuestResponse(page);
   await expectToast(page, "回答を受け取りました");
+  // 回答を送るとシートが閉じて招待状に戻る
+  await expect(answerSheet(page)).toHaveCount(0);
 }
 
-// 初回回答後に出る PWA インストールバナーが操作を遮らないよう閉じる
-export async function dismissPwaBanner(page: Page) {
-  const banner = page.getByTestId("pwa-install-banner");
-  if (await banner.isVisible().catch(() => false)) {
-    await banner.getByRole("button", { name: "あとで" }).click();
-  }
+// 招待（M7）の上にある発表会全体の 1 行の集計を検証する
+// 例: 「出席 2 名 / 3 席（残り 1 席）・未回答 0 組・欠席 1 組」
+export async function expectInvitationSummary(page: Page, text: string) {
+  await expect(
+    page.getByRole("region", { name: "発表会全体の集計" }),
+  ).toContainText(text);
 }
 
-// ゲスト管理ページ上段のサマリセル（値が上・ラベルが下の DOM 順）を検証する。
-// ラベル文字列は一覧セクション見出しと重複しうるため先頭一致で拾う
-export async function expectInvitationStat(
-  page: Page,
-  label: string,
-  value: string,
-) {
-  const stat = page
-    .getByText(label, { exact: true })
-    .first()
-    .locator("xpath=preceding-sibling::*[1]");
-  await expect(stat).toHaveText(value);
-}
-
-// 招待一覧の行（li 要素）を名前で特定する
+// 招待一覧（PC の表）の行を名前で特定する
 export function invitationRow(page: Page, guestName: string) {
-  return page.getByRole("listitem").filter({ hasText: guestName });
+  return page.getByRole("row").filter({ hasText: guestName });
 }
 
-// 行メニューから項目を選び、確認ダイアログ（alertdialog）で実行する
+// 一覧の名前から招待の詳細（M8、一覧の上のパネル）を開き、パネルを返す
+export async function openInvitation(page: Page, guestName: string) {
+  await invitationRow(page, guestName)
+    .getByRole("link", { name: guestName, exact: true })
+    .click();
+  const panel = page.getByRole("dialog", { name: new RegExp(guestName) });
+  await panel.waitFor();
+  return panel;
+}
+
+// 招待の詳細を閉じて一覧に戻る
+export async function closeInvitation(page: Page) {
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "閉じる", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+
+// 招待の詳細（M8）を開いて操作し、確認（alertdialog）で実行してから一覧に戻る
 export async function runInvitationAction(
   page: Page,
   guestName: string,
-  menuLabel: string,
+  actionLabel: string,
   confirmLabel: string,
 ) {
-  await invitationRow(page, guestName).getByLabel("操作メニュー").click();
-  await page.getByRole("menuitem", { name: menuLabel }).click();
-  await page
-    .getByRole("alertdialog")
+  const panel = await openInvitation(page, guestName);
+  await panel.getByRole("button", { name: actionLabel, exact: true }).click();
+  const confirm = page.getByRole("alertdialog");
+  await confirm
     .getByRole("button", { name: confirmLabel, exact: true })
     .click();
-}
-
-function escapeRegExp(text: string) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await expect(confirm).toHaveCount(0);
+  await closeInvitation(page);
 }

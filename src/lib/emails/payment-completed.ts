@@ -1,6 +1,6 @@
 import type { PaidMethod } from "@/db/schema";
-import { formatEpochDatetime } from "@/lib/format";
-import { type Billing, formatYen, PAID_METHOD_LABELS } from "@/lib/payment";
+import { formatEpochDatetime, formatYenJa } from "@/lib/format";
+import { type Billing, PAID_METHOD_LABELS } from "@/lib/payment";
 
 export type PaymentCompletedMailInput = {
   eventName: string;
@@ -49,12 +49,12 @@ export function buildPaymentCompletedMail(
     const rows: string[] = [];
     if (billing.attendanceSubtotal > 0) {
       rows.push(
-        `- 参加費: ${formatYen(billing.attendanceFee)} × ${billing.attendeeCount}名 = ${formatYen(billing.attendanceSubtotal)}`,
+        `- 参加費: ${formatYenJa(billing.attendanceFee)} × ${billing.attendeeCount}名 = ${formatYenJa(billing.attendanceSubtotal)}`,
       );
     }
     if (billing.afterPartySubtotal > 0) {
       rows.push(
-        `- 懇親会費: ${formatYen(billing.afterPartyFee)} × ${billing.afterPartyCount}名 = ${formatYen(billing.afterPartySubtotal)}`,
+        `- 懇親会費: ${formatYenJa(billing.afterPartyFee)} × ${billing.afterPartyCount}名 = ${formatYenJa(billing.afterPartySubtotal)}`,
       );
     }
     // 内訳が 1 行だけなら受領額の再掲にしかならないので出さない
@@ -69,7 +69,7 @@ export function buildPaymentCompletedMail(
     `「${safeEventName}」のお支払いを承りました。`,
     "",
     "■ お支払い",
-    `- 受領額: ${formatYen(paidAmount)}`,
+    `- 受領額: ${formatYenJa(paidAmount)}`,
     `- お支払い方法: ${PAID_METHOD_LABELS[paidMethod]}`,
     `- 受領日時: ${formatEpochDatetime(paidAt)}`,
     ...breakdownLines,

@@ -2,62 +2,53 @@
 
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 
 type QrCodeProps = {
+  /** QR に入れるパス。表示中のオリジンを前に付ける */
   path: string;
-  eventName?: string;
-  eventDatetime?: string;
-  caption?: string;
+  /** 表示の一辺（px） */
+  size: number;
+  alt: string;
+  className?: string;
 };
 
-export function QrCode({
-  path,
-  eventName,
-  eventDatetime,
-  caption,
-}: QrCodeProps) {
+/**
+ * 入場パスの QR。ブラウザで生成する（オリジンは開いている端末の URL）。
+ * 生成中・失敗時は同じ大きさの面を置き、周りの配置を動かさない
+ */
+export function QrCode({ path, size, alt, className }: QrCodeProps) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
 
   useEffect(() => {
     const url = `${window.location.origin}${path}`;
-    QRCode.toDataURL(url, { width: 240, margin: 2 })
+    // 高密度ディスプレイでも潰れないよう 2 倍で描く
+    QRCode.toDataURL(url, { width: size * 2, margin: 1 })
       .then(setDataUrl)
       .catch((error) => {
         console.error("Failed to generate QR code:", error);
         setDataUrl(null);
       });
-  }, [path]);
+  }, [path, size]);
 
+  if (!dataUrl) {
+    return (
+      <div
+        role="img"
+        aria-label={`${alt}（準備中）`}
+        className={cn("shrink-0 animate-pulse bg-rule/60", className)}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
   return (
-    <div className="flex flex-col items-center gap-5 rounded-sm border border-border/50 bg-background px-6 py-8">
-      <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-        Admission Pass
-      </p>
-      {dataUrl ? (
-        // biome-ignore lint/performance/noImgElement: data URL のため next/image 不要
-        <img
-          src={dataUrl}
-          alt={`${eventName ?? "イベント"} のチェックイン用 QR コード`}
-          width={240}
-          height={240}
-          className="size-60"
-        />
-      ) : (
-        <div className="size-60 animate-pulse rounded-sm bg-muted/40" />
-      )}
-      {(eventName || eventDatetime) && (
-        <div className="flex flex-col items-center gap-1">
-          {eventName && (
-            <p className="font-serif text-base leading-tight">{eventName}</p>
-          )}
-          {eventDatetime && (
-            <p className="text-xs tabular-nums text-muted-foreground">
-              {eventDatetime}
-            </p>
-          )}
-        </div>
-      )}
-      {caption && <p className="text-xs text-muted-foreground">{caption}</p>}
-    </div>
+    // biome-ignore lint/performance/noImgElement: data URL のため next/image 不要
+    <img
+      src={dataUrl}
+      alt={alt}
+      width={size}
+      height={size}
+      className={cn("shrink-0 bg-ticket", className)}
+    />
   );
 }

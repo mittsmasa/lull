@@ -7,15 +7,12 @@ import {
   Warning,
   WarningOctagon,
 } from "@phosphor-icons/react";
-import { useTheme } from "next-themes";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme();
-
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme="light"
       className="toaster group"
       icons={{
         success: <CheckCircle className="size-4" />,
@@ -24,14 +21,18 @@ const Toaster = ({ ...props }: ToasterProps) => {
         error: <WarningOctagon className="size-4" />,
         loading: <SpinnerGap className="size-4 animate-spin" />,
       }}
-      style={
-        {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
-        } as React.CSSProperties
-      }
+      toastOptions={{
+        unstyled: false,
+        classNames: {
+          toast:
+            "!bg-ticket !text-ink !border-0 !rounded-lg !shadow-[inset_0_0_0_1.5px_var(--l-wine),0_6px_18px_rgba(43,34,32,0.16)] !font-sans !text-[13px]",
+          description: "!text-ink2",
+          actionButton:
+            "!bg-transparent !text-wine !font-bold !underline !underline-offset-[3px] !px-1",
+          cancelButton: "!bg-transparent !text-ink2",
+          icon: "!text-wine",
+        },
+      }}
       {...props}
     />
   );

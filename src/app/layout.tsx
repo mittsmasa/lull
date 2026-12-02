@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppSplash } from "@/app/_components/app-splash";
+import { SPLASH_GATE_SCRIPT } from "@/app/_components/splash-gate";
 import { SerwistProvider } from "@/components/register-sw";
-import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
-import { notoSerifJP, shipporiMincho } from "@/lib/fonts";
+import { fontVariables } from "@/lib/fonts";
 
 export const metadata: Metadata = {
   applicationName: "Lull",
@@ -31,10 +31,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F5F0E8" },
-    { media: "(prefers-color-scheme: dark)", color: "#211d18" },
-  ],
+  themeColor: "#EFE6D6",
+  colorScheme: "light",
   interactiveWidget: "resizes-content",
 };
 
@@ -44,24 +42,24 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
+    // <head> のスクリプトが描画の前に data-splash を付けるので、html の属性の食い違いは許す
     <html
       lang="ja"
-      className={`${notoSerifJP.variable} ${shipporiMincho.variable}`}
+      className={fontVariables.join(" ")}
       suppressHydrationWarning
     >
+      <head>
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: 固定の文字列で、外から値を受け取らない
+          dangerouslySetInnerHTML={{ __html: SPLASH_GATE_SCRIPT }}
+        />
+      </head>
       <body className="font-sans antialiased">
-        <ThemeProvider
-          attribute="data-theme"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <SerwistProvider swUrl="/sw.js">
-            {children}
-            <Toaster />
-            <AppSplash />
-          </SerwistProvider>
-        </ThemeProvider>
+        <SerwistProvider swUrl="/sw.js">
+          {children}
+          <Toaster />
+          <AppSplash />
+        </SerwistProvider>
       </body>
     </html>
   );

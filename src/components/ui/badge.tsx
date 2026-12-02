@@ -4,31 +4,38 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * 状態ラベル（.la-status）。色だけで区別しないよう、塗り・線・打ち消し線・「!」を使い分ける
+ */
 const badgeVariants = cva(
-  "inline-flex items-center justify-center rounded-full border border-transparent px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden",
+  "inline-flex h-[22px] w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-full px-[9px] font-bold text-xs [&>svg]:pointer-events-none [&>svg]:size-3",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground [a&]:hover:bg-primary/90",
-        secondary:
-          "bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90",
-        destructive:
-          "bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60",
-        outline:
-          "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
-        ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 [a&]:hover:underline",
+        /** 確定・前向き（出席、受領済み、いま） */
+        yes: "bg-wine text-ticket",
+        /** 待ち（回答待ち、未払い） */
+        wait: "text-wine shadow-[inset_0_0_0_1.5px_var(--l-wine)]",
+        /** 否定・対象外（欠席） */
+        no: "font-medium text-ink2 shadow-[inset_0_0_0_1px_var(--l-line)]",
+        /** 注意（返金待ち、満席） */
+        alert:
+          "bg-wine-tint text-wine before:font-extrabold before:content-['!']",
+        /** 無効になったもの */
+        off: "font-medium text-ink2 line-through",
+        /** 線も塗りもない注記（状態ではなく補足。管理画面のタブ横の「開催前」など） */
+        ghost: "font-medium text-ink2",
       },
     },
     defaultVariants: {
-      variant: "default",
+      variant: "yes",
     },
   },
 );
 
 function Badge({
   className,
-  variant = "default",
+  variant = "yes",
   asChild = false,
   ...props
 }: React.ComponentProps<"span"> &

@@ -27,9 +27,13 @@ import { isCheckoutSessionSettled } from "@/lib/stripe-payment";
 export type ResponseActionState =
   | {
       error?: string;
+      /** 画面で出し分ける失敗の種類。seat_full は送信時に満席だった */
+      code?: "seat_full";
       fieldErrors?: Record<string, string>;
     }
   | undefined;
+
+const SEAT_FULL_MESSAGE = "満席のため出席回答を受け付けられません";
 
 const companionSchema = z.object({
   name: z.string().trim().min(1).max(100),
@@ -57,7 +61,7 @@ const responseSchema = z
     if (data.attendance === "declined" && data.companions.length > 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "辞退の場合、同伴者は入力できません",
+        message: "欠席の場合、同伴者は入力できません",
         path: ["companions"],
       });
     }
@@ -67,7 +71,7 @@ const responseSchema = z
     ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "辞退の場合、懇親会には参加できません",
+        message: "欠席の場合、懇親会には参加できません",
         path: ["afterPartyAttendance"],
       });
     }
@@ -281,7 +285,7 @@ export async function respondToInvitation(
       const remaining = event.totalSeats - consumed + selfSeats;
       const needed = 1 + normalizedCompanions.length;
       if (remaining < needed) {
-        return "満席のため出席回答を受け付けられません";
+        return "seat_full" as const;
       }
     }
 
@@ -324,8 +328,8 @@ export async function respondToInvitation(
     return undefined;
   });
 
-  if (txError) {
-    return { error: txError };
+  if (txError === "seat_full") {
+    return { error: SEAT_FULL_MESSAGE, code: "seat_full" };
   }
 
   // 未決済の古い Checkout セッションを失効させる（古い金額では支払えないように）。
@@ -384,7 +388,8 @@ export async function respondToInvitation(
   });
 
   revalidatePath(`/i/${token}`);
-  revalidatePath(`/events/${event.id}/invitations`);
+  // 招待の一覧・詳細（M8）・サイドバーの件数・ホームの数字をまとめて更新する
+  revalidatePath(`/events/${event.id}`, "layout");
 }
 
 // ============================================================
@@ -408,7 +413,7 @@ export async function createCheckoutSession(
     });
     revalidatePath(`/i/${token}`);
     if (invitation) {
-      revalidatePath(`/events/${invitation.eventId}/invitations`);
+      revalidatePath(`/events/${invitation.eventId}`, "layout");
     }
   }
 
@@ -452,7 +457,7 @@ export async function confirmCheckoutPayment(
   const paid = await syncCheckoutPayment(invitation.id, sessionId);
   if (paid) {
     revalidatePath(`/i/${token}`);
-    revalidatePath(`/events/${invitation.eventId}/invitations`);
+    revalidatePath(`/events/${invitation.eventId}`, "layout");
   }
 
   return { paid };

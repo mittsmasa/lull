@@ -131,7 +131,11 @@ describe("respondToInvitation - 受諾", () => {
       attendance: "accepted",
       companions: [],
     });
-    expect(res).toEqual({ error: expect.stringContaining("満席") });
+    // 画面が満席の案内（欠席への切り替え）を出せるよう、種類をコードで返す
+    expect(res).toEqual({
+      error: expect.stringContaining("満席"),
+      code: "seat_full",
+    });
 
     const after = await db.query.invitations.findFirst({
       where: eq(invitations.id, target.id),

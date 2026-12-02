@@ -210,7 +210,13 @@ describe("updateEvent", () => {
       null,
       buildUpdateForm({ totalSeats: "2" }),
     );
-    expect(ng).toMatchObject({ error: expect.stringContaining("3名") });
+    // 欄のそばに直し方まで出せるよう、座席数の欄のエラーとして返す
+    expect(ng).toMatchObject({
+      fieldErrors: {
+        totalSeats:
+          "いまの出席は 3 名です。3 席以上にするか、空欄（無制限）にしてください。",
+      },
+    });
 
     // 3 にはできる
     const ok = await updateEvent(
@@ -305,6 +311,66 @@ describe("updateEvent", () => {
     });
   });
 
+  it("不正な入力は該当する欄の fieldErrors に入る", async () => {
+    const { event } = await setupOrganizer();
+    const ng = await updateEvent(
+      event.id,
+      null,
+      buildUpdateForm({ startTime: "7時", totalSeats: "-1" }),
+    );
+    expect(ng).toMatchObject({
+      error: "入力内容を確認してください",
+      fieldErrors: {
+        startTime: "開演時刻を「19:00」の形で入力してください。",
+        totalSeats: "座席数は 0 以上にしてください。空欄なら無制限です。",
+      },
+    });
+    expect(ng && "fieldErrors" in ng ? ng.fieldErrors : {}).not.toHaveProperty(
+      "name",
+    );
+  });
+
+  it("開場が開演より後なら開場の欄に開演時刻を添えて返す", async () => {
+    const { event } = await setupOrganizer();
+    const ng = await updateEvent(
+      event.id,
+      null,
+      buildUpdateForm({ openTime: "13:30" }),
+    );
+    expect(ng).toMatchObject({
+      fieldErrors: {
+        openTime: "開場時刻は開演時刻（13:00）以前にしてください。",
+      },
+    });
+  });
+
+  it("過去の開催日は開催日の欄のエラー", async () => {
+    const { event } = await setupOrganizer();
+    const ng = await updateEvent(
+      event.id,
+      null,
+      buildUpdateForm({ date: "2030-04-01" }),
+    );
+    expect(ng).toMatchObject({ fieldErrors: { date: expect.any(String) } });
+  });
+
+  it("Stripe の最低金額は料金の欄にも入る", async () => {
+    (globalThis as { __mockStripe?: unknown }).__mockStripe = {};
+    try {
+      const { event } = await setupOrganizer();
+      const ng = await updateEvent(
+        event.id,
+        null,
+        buildUpdateForm({ attendanceFee: "10" }),
+      );
+      expect(ng).toMatchObject({
+        fieldErrors: { attendanceFee: expect.stringContaining("50 円以上") },
+      });
+    } finally {
+      delete (globalThis as { __mockStripe?: unknown }).__mockStripe;
+    }
+  });
+
   it("ongoing / finished は編集不可", async () => {
     const { event } = await setupOrganizer({ status: "ongoing" });
     const ng = await updateEvent(
@@ -339,7 +405,7 @@ describe("deleteEvent", () => {
     });
     loginAs(user);
 
-    await expect(deleteEvent(event.id)).rejects.toThrow("REDIRECT:/dashboard");
+    await expect(deleteEvent(event.id)).rejects.toThrow("REDIRECT:/events");
     const remaining = await db.query.events.findFirst({
       where: eq(events.id, event.id),
     });
@@ -356,7 +422,7 @@ describe("deleteEvent", () => {
     });
     loginAs(user);
 
-    await expect(deleteEvent(event.id)).rejects.toThrow("REDIRECT:/dashboard");
+    await expect(deleteEvent(event.id)).rejects.toThrow("REDIRECT:/events");
   });
 
   it("published / ongoing は削除不可", async () => {

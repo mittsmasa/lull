@@ -5,12 +5,8 @@ import type Stripe from "stripe";
 import { db } from "@/db";
 import { invitations } from "@/db/schema";
 import { getBaseUrl } from "@/lib/base-url";
-import {
-  calcBilling,
-  calcDue,
-  formatYen,
-  STRIPE_MIN_AMOUNT_JPY,
-} from "@/lib/payment";
+import { formatYenJa } from "@/lib/format";
+import { calcBilling, calcDue, STRIPE_MIN_AMOUNT_JPY } from "@/lib/payment";
 import { getStripe } from "@/lib/stripe";
 import {
   isCheckoutSessionSettled,
@@ -103,7 +99,7 @@ export async function createInvitationCheckoutSession(
   // 差額が少額になった場合に、Stripe API エラーへ落とさず案内を返す
   if (due < STRIPE_MIN_AMOUNT_JPY) {
     return {
-      error: `オンライン決済は ${formatYen(STRIPE_MIN_AMOUNT_JPY)} 以上のお支払いでご利用いただけます`,
+      error: `オンライン決済は ${formatYenJa(STRIPE_MIN_AMOUNT_JPY)}以上のお支払いでご利用いただけます`,
     };
   }
 

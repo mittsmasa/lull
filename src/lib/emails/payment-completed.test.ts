@@ -43,7 +43,7 @@ describe("buildPaymentCompletedMail", () => {
   it("受領額・支払い方法・受領日時・招待状 URL が本文に含まれる", () => {
     const mail = buildPaymentCompletedMail(baseInput);
     expect(mail.text).toContain("山田花子 様");
-    expect(mail.text).toContain("- 受領額: ¥3,000");
+    expect(mail.text).toContain("- 受領額: 3,000 円");
     expect(mail.text).toContain("- お支払い方法: オンライン決済");
     expect(mail.text).toContain("- 受領日時: 2026/03/15 14:00");
     expect(mail.text).toContain("https://example.com/i/token123");
@@ -61,8 +61,8 @@ describe("buildPaymentCompletedMail", () => {
   it("受領額と請求合計が一致すれば内訳を載せる", () => {
     const mail = buildPaymentCompletedMail({ ...baseInput, billing });
     expect(mail.text).toContain("■ 内訳");
-    expect(mail.text).toContain("- 参加費: ¥500 × 2名 = ¥1,000");
-    expect(mail.text).toContain("- 懇親会費: ¥1,000 × 2名 = ¥2,000");
+    expect(mail.text).toContain("- 参加費: 500 円 × 2名 = 1,000 円");
+    expect(mail.text).toContain("- 懇親会費: 1,000 円 × 2名 = 2,000 円");
   });
 
   it("受領額と請求合計が一致しなければ内訳を載せない", () => {
@@ -73,7 +73,7 @@ describe("buildPaymentCompletedMail", () => {
       billing,
     });
     expect(mail.text).not.toContain("■ 内訳");
-    expect(mail.text).toContain("- 受領額: ¥2,000");
+    expect(mail.text).toContain("- 受領額: 2,000 円");
   });
 
   it("billing が無ければ内訳を載せない", () => {

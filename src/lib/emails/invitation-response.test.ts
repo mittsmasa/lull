@@ -39,9 +39,9 @@ describe("buildInvitationResponseMail - 懇親会・請求", () => {
 
     expect(mail.text).toContain("- 懇親会: 参加（2名）");
     expect(mail.text).toContain("- 懇親会会場: カフェ・ルル 18:30〜");
-    expect(mail.text).toContain("- 参加費: ¥500 × 2名 = ¥1,000");
-    expect(mail.text).toContain("- 懇親会費: ¥1,000 × 2名 = ¥2,000");
-    expect(mail.text).toContain("- 合計: ¥3,000");
+    expect(mail.text).toContain("- 参加費: 500 円 × 2名 = 1,000 円");
+    expect(mail.text).toContain("- 懇親会費: 1,000 円 × 2名 = 2,000 円");
+    expect(mail.text).toContain("- 合計: 3,000 円");
     expect(mail.text).toContain("当日、受付にてお支払いください。");
     expect(mail.text).toContain("お釣りのないようご準備ください");
   });
@@ -89,5 +89,18 @@ describe("buildInvitationResponseMail - 懇親会・請求", () => {
   it("懇親会未回答（null）なら懇親会の行が出ない（後方互換）", () => {
     const mail = buildInvitationResponseMail(baseInput);
     expect(mail.text).not.toContain("懇親会");
+  });
+});
+
+describe("buildInvitationResponseMail - 欠席", () => {
+  it("件名と本文を「欠席」でそろえる（招待状の画面と同じ言葉）", () => {
+    const mail = buildInvitationResponseMail({
+      ...baseInput,
+      attendance: "declined",
+      companionNames: [],
+    });
+    expect(mail.subject).toContain("欠席を承りました");
+    expect(mail.text).toContain("- 発表会: 欠席");
+    expect(mail.text).not.toContain("辞退");
   });
 });

@@ -1,17 +1,19 @@
 import "server-only";
 
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, eq, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   type AfterPartyAttendance,
   companions,
   type EventStatus,
+  eventMembers,
   events,
   type InvitationStatus,
   invitations,
   type PaidMethod,
   type PaymentMethod,
 } from "@/db/schema";
+import { canViewInvitation } from "@/lib/invitation-admin";
 
 // ============================================================
 // 型定義
@@ -302,19 +304,51 @@ export type CheckInListItem = {
   }[];
 };
 
-/** チェックイン来場者一覧取得 */
-export async function getCheckInList(
+/** 受付の名前検索・後追い用の招待。出席以外（未回答・欠席・無効化）も含む */
+export type ReceptionRosterItem = CheckInListItem & {
+  status: InvitationStatus;
+  /** 無効化された招待か（無効化すると status は declined になる） */
+  invalidated: boolean;
+};
+
+/**
+ * 受付の一覧を見る人。scope は lib/reception の receptionRosterScope で役割から決める。
+ * own は出席以外の招待を、memberId が発行したものに絞る
+ */
+export type ReceptionRosterViewer =
+  | { scope: "all" }
+  | { scope: "own"; memberId: string };
+
+/**
+ * 受付の一覧。出席以外の招待も status 付きで返す（K7: 欠席・未回答も
+ * 薄く出し、押すと理由を見せる）。来場の記録は出席の招待にしかできない。
+ * 出席の招待（無効化されていない）は誰の発行でも返し、それ以外は viewer の範囲だけ返す。
+ * own の「発行者が自分」は canViewInvitation と同じ規則。ほかの人の欠席・未回答を DB から
+ * 取り出さないよう、関数を呼ばず SQL の条件（memberId の一致）で書く
+ */
+export async function getReceptionRoster(
   eventId: string,
-): Promise<CheckInListItem[]> {
+  viewer: ReceptionRosterViewer,
+): Promise<ReceptionRosterItem[]> {
   const rows = await db.query.invitations.findMany({
     where: and(
       eq(invitations.eventId, eventId),
-      eq(invitations.status, "accepted"),
+      viewer.scope === "all"
+        ? undefined
+        : or(
+            and(
+              eq(invitations.status, "accepted"),
+              isNull(invitations.invalidatedAt),
+            ),
+            eq(invitations.memberId, viewer.memberId),
+          ),
     ),
     columns: {
       id: true,
       guestName: true,
       inviterDisplayName: true,
+      status: true,
+      invalidatedAt: true,
       checkedIn: true,
       checkedInAt: true,
       afterPartyAttendance: true,
@@ -337,8 +371,9 @@ export async function getCheckInList(
     },
   });
 
-  return rows.map(({ member, ...r }) => ({
+  return rows.map(({ member, invalidatedAt, ...r }) => ({
     ...r,
+    invalidated: invalidatedAt !== null,
     inviterDisplayName: resolveInviterDisplayName(member, r.inviterDisplayName),
   }));
 }
@@ -421,4 +456,132 @@ export async function getPaymentSummary(
     afterPartyCompanionCount,
     afterPartyTotalCount: afterPartyGuestCount + afterPartyCompanionCount,
   };
+}
+
+// ============================================================
+// 管理画面の招待 1 件（M8）
+// ============================================================
+
+export type AdminInvitationDetail = {
+  id: string;
+  token: string;
+  guestName: string | null;
+  guestEmail: string | null;
+  status: InvitationStatus;
+  invalidatedAt: number | null;
+  respondedAt: number | null;
+  memberId: string | null;
+  inviterDisplayName: string;
+  createdAt: number;
+  checkedIn: boolean;
+  checkedInAt: number | null;
+  afterPartyAttendance: AfterPartyAttendance | null;
+  paymentMethod: PaymentMethod | null;
+  paidAt: number | null;
+  paidMethod: PaidMethod | null;
+  paidAmount: number | null;
+  companions: {
+    id: string;
+    name: string;
+    checkedIn: boolean;
+    checkedInAt: number | null;
+    afterPartyAttending: boolean;
+  }[];
+  /** 同伴者の数（一覧の InvitationItem と同じ値） */
+  companionCount: number;
+  /** 懇親会に参加する同伴者の数（一覧の InvitationItem と同じ値） */
+  afterPartyCompanionCount: number;
+};
+
+/**
+ * 管理画面で招待 1 件を開く。見られるのは canViewInvitation（M7 の一覧と同じ規則）が許すものだけで、
+ * それ以外は null（画面は 404）。
+ * - そのイベントの主催者
+ * - その招待を発行した出演者（memberId が自分）
+ * 別イベントの招待、メンバーでない人、同じイベントのほかの出演者が発行した招待は null
+ */
+export async function getInvitationForAdmin({
+  eventId,
+  invitationId,
+  userId,
+}: {
+  eventId: string;
+  invitationId: string;
+  userId: string;
+}): Promise<AdminInvitationDetail | null> {
+  const viewer = await db.query.eventMembers.findFirst({
+    where: and(
+      eq(eventMembers.eventId, eventId),
+      eq(eventMembers.userId, userId),
+    ),
+    columns: { id: true, role: true },
+  });
+  if (!viewer) return null;
+
+  const invitation = await db.query.invitations.findFirst({
+    where: and(
+      eq(invitations.id, invitationId),
+      eq(invitations.eventId, eventId),
+    ),
+    with: {
+      member: { columns: { displayName: true } },
+      companions: {
+        columns: {
+          id: true,
+          name: true,
+          checkedIn: true,
+          checkedInAt: true,
+          afterPartyAttending: true,
+        },
+      },
+    },
+  });
+  if (!invitation) return null;
+  if (!canViewInvitation(viewer, invitation)) return null;
+
+  return {
+    id: invitation.id,
+    token: invitation.token,
+    guestName: invitation.guestName,
+    guestEmail: invitation.guestEmail,
+    status: invitation.status,
+    invalidatedAt: invitation.invalidatedAt,
+    respondedAt: invitation.respondedAt,
+    memberId: invitation.memberId,
+    inviterDisplayName: resolveInviterDisplayName(
+      invitation.member,
+      invitation.inviterDisplayName,
+    ),
+    createdAt: invitation.createdAt,
+    checkedIn: invitation.checkedIn,
+    checkedInAt: invitation.checkedInAt,
+    afterPartyAttendance: invitation.afterPartyAttendance,
+    paymentMethod: invitation.paymentMethod,
+    paidAt: invitation.paidAt,
+    paidMethod: invitation.paidMethod,
+    paidAmount: invitation.paidAmount,
+    companions: invitation.companions,
+    companionCount: invitation.companions.length,
+    afterPartyCompanionCount: invitation.companions.filter(
+      (c) => c.afterPartyAttending,
+    ).length,
+  };
+}
+
+/**
+ * 出演者が発行した招待の数（無効化を含む）。出演者のサイドバーの「招待」の件数。
+ * canViewInvitation の出演者の範囲（memberId が自分）を SQL で数える
+ */
+export async function countInvitationsIssuedBy(
+  eventId: string,
+  memberId: string,
+): Promise<number> {
+  const row = await db
+    .select({ count: count() })
+    .from(invitations)
+    .where(
+      and(eq(invitations.eventId, eventId), eq(invitations.memberId, memberId)),
+    )
+    .get();
+  return row?.count ?? 0;
 }

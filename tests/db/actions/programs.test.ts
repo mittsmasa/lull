@@ -5,7 +5,7 @@ import {
   deleteProgram,
   reorderPrograms,
   updateProgram,
-} from "@/app/(main)/events/[eventId]/programs/_actions";
+} from "@/app/(main)/events/[eventId]/(app)/(tabbed)/program/_actions";
 import { db } from "@/db";
 import { programPerformers, programPieces, programs } from "@/db/schema";
 import {

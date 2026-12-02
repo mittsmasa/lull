@@ -11,6 +11,7 @@ import {
   events,
   VALID_TRANSITIONS,
 } from "@/db/schema";
+import { canDeleteEvent, canEditEvent } from "@/lib/event-status";
 import { isValidOnlineFee, STRIPE_MIN_AMOUNT_JPY } from "@/lib/payment";
 import { getConsumedSeats } from "@/lib/queries/invitations";
 import { requireSession } from "@/lib/session";
@@ -20,47 +21,102 @@ import { isStripeEnabled } from "@/lib/stripe";
 // Zod バリデーションスキーマ
 // ============================================================
 
+// エラー文は欄のそばにそのまま出すため、直し方まで書く
 const createEventSchema = z.object({
-  name: z.string().min(1).max(100),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  startTime: z.string().regex(/^\d{2}:\d{2}$/),
+  name: z
+    .string()
+    .min(1, "発表会の名前を入力してください。")
+    .max(100, "発表会の名前は 100 文字までにしてください。"),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "開催日を選んでください。"),
+  startTime: z
+    .string()
+    .regex(/^\d{2}:\d{2}$/, "開演時刻を「19:00」の形で入力してください。"),
   openTime: z
     .string()
-    .regex(/^\d{2}:\d{2}$/)
+    .regex(/^\d{2}:\d{2}$/, "開場時刻を「18:30」の形で入力してください。")
     .optional(),
-  venue: z.string().min(1).max(200),
-  address: z.string().max(300).optional(),
-  totalSeats: z.number().int().min(0).max(9999),
+  venue: z
+    .string()
+    .min(1, "会場を入力してください。")
+    .max(200, "会場は 200 文字までにしてください。"),
+  address: z
+    .string()
+    .max(300, "住所は 300 文字までにしてください。")
+    .optional(),
+  totalSeats: z
+    .number("座席数は数字で入力してください。")
+    .int("座席数は整数で入力してください。")
+    .min(0, "座席数は 0 以上にしてください。空欄なら無制限です。")
+    .max(9999, "座席数は 9999 席までにしてください。"),
 });
 
+// 欄のエラー文は createEventSchema と同じく直し方まで書く
 const updateEventSchema = z.object({
-  name: z.string().min(1).max(100).optional(),
+  name: z
+    .string()
+    .min(1, "発表会の名前を入力してください。")
+    .max(100, "発表会の名前は 100 文字までにしてください。")
+    .optional(),
   date: z
     .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "開催日を選んでください。")
     .optional(),
   startTime: z
     .string()
-    .regex(/^\d{2}:\d{2}$/)
+    .regex(/^\d{2}:\d{2}$/, "開演時刻を「19:00」の形で入力してください。")
     .optional(),
   openTime: z
     .string()
-    .regex(/^\d{2}:\d{2}$/)
+    .regex(/^\d{2}:\d{2}$/, "開場時刻を「18:30」の形で入力してください。")
     .nullable()
     .optional(),
-  venue: z.string().min(1).max(200).optional(),
-  address: z.string().max(300).nullable().optional(),
-  totalSeats: z.number().int().min(0).max(9999).optional(),
-  attendanceFee: z.number().int().min(0).max(1000000).optional(),
+  venue: z
+    .string()
+    .min(1, "会場を入力してください。")
+    .max(200, "会場は 200 文字までにしてください。")
+    .optional(),
+  address: z
+    .string()
+    .max(300, "住所は 300 文字までにしてください。")
+    .nullable()
+    .optional(),
+  totalSeats: z
+    .number("座席数は数字で入力してください。")
+    .int("座席数は整数で入力してください。")
+    .min(0, "座席数は 0 以上にしてください。空欄なら無制限です。")
+    .max(9999, "座席数は 9999 席までにしてください。")
+    .optional(),
+  attendanceFee: z
+    .number("参加費は数字で入力してください。")
+    .int("参加費は整数で入力してください。")
+    .min(0, "参加費は 0 円以上にしてください。")
+    .max(1000000, "参加費は 1,000,000 円までにしてください。")
+    .optional(),
   afterPartyEnabled: z.boolean().optional(),
-  afterPartyVenue: z.string().max(200).nullable().optional(),
+  afterPartyVenue: z
+    .string()
+    .max(200, "懇親会の会場は 200 文字までにしてください。")
+    .nullable()
+    .optional(),
   afterPartyStartTime: z
     .string()
-    .regex(/^\d{2}:\d{2}$/)
+    .regex(
+      /^\d{2}:\d{2}$/,
+      "懇親会の開始時刻を「21:00」の形で入力してください。",
+    )
     .nullable()
     .optional(),
-  afterPartyFee: z.number().int().min(0).max(1000000).optional(),
-  paymentNote: z.string().max(500).nullable().optional(),
+  afterPartyFee: z
+    .number("懇親会費は数字で入力してください。")
+    .int("懇親会費は整数で入力してください。")
+    .min(0, "懇親会費は 0 円以上にしてください。")
+    .max(1000000, "懇親会費は 1,000,000 円までにしてください。")
+    .optional(),
+  paymentNote: z
+    .string()
+    .max(500, "支払いの案内は 500 文字までにしてください。")
+    .nullable()
+    .optional(),
 });
 
 // ============================================================
@@ -149,7 +205,7 @@ export async function createEvent(
   const today = jstNow.toISOString().split("T")[0];
   if (date < today) {
     return {
-      fieldErrors: { date: "開催日は当日以降にしてください" },
+      fieldErrors: { date: "開催日は当日以降にしてください。" },
       fields,
     };
   }
@@ -157,7 +213,9 @@ export async function createEvent(
   // openTime バリデーション（startTime 以前であること）
   if (openDatetime && openDatetime > startDatetime) {
     return {
-      fieldErrors: { openTime: "開場時刻は開演時刻以前にしてください" },
+      fieldErrors: {
+        openTime: `開場時刻は開演時刻（${startTime}）以前にしてください。`,
+      },
       fields,
     };
   }
@@ -181,16 +239,47 @@ export async function createEvent(
     displayName: (session.user.name || "名称未設定").slice(0, 50),
   });
 
-  revalidatePath("/dashboard");
+  revalidatePath("/events");
 
   return { event: newEvent };
 }
 
+export type UpdateEventFieldErrors = Partial<
+  Record<
+    | "name"
+    | "date"
+    | "startTime"
+    | "openTime"
+    | "venue"
+    | "address"
+    | "totalSeats"
+    | "attendanceFee"
+    | "afterPartyVenue"
+    | "afterPartyStartTime"
+    | "afterPartyFee"
+    | "paymentNote",
+    string
+  >
+>;
+
+export type UpdateEventState =
+  | { error: string; fieldErrors?: UpdateEventFieldErrors }
+  | { event: typeof events.$inferSelect }
+  | null;
+
+/** 欄に寄せられるエラーは fieldErrors に入れ、フォーム全体の文は error に入れる */
+function invalid(
+  fieldErrors: UpdateEventFieldErrors,
+  error = "入力内容を確認してください",
+): UpdateEventState {
+  return { error, fieldErrors };
+}
+
 export async function updateEvent(
   eventId: string,
-  _prevState: { error: string } | { event: unknown } | null,
+  _prevState: UpdateEventState,
   formData: FormData,
-) {
+): Promise<UpdateEventState> {
   const session = await requireSession();
 
   // 主催者権限チェック
@@ -214,7 +303,7 @@ export async function updateEvent(
     return { error: "イベントが見つかりません" };
   }
 
-  if (event.status !== "draft" && event.status !== "published") {
+  if (!canEditEvent(event.status)) {
     return { error: "このステータスではイベントを編集できません" };
   }
 
@@ -255,7 +344,14 @@ export async function updateEvent(
   });
 
   if (!parsed.success) {
-    return { error: "入力内容を確認してください" };
+    const flat = z.flattenError(parsed.error).fieldErrors;
+    const fieldErrors: UpdateEventFieldErrors = {};
+    for (const [key, messages] of Object.entries(flat)) {
+      if (messages && messages.length > 0) {
+        fieldErrors[key as keyof UpdateEventFieldErrors] = messages[0];
+      }
+    }
+    return invalid(fieldErrors);
   }
 
   const { date, startTime, openTime, ...rest } = parsed.data;
@@ -264,20 +360,25 @@ export async function updateEvent(
   // Stripe Checkout (JPY) は合計 ¥50 未満のセッション生成を拒否するため、
   // 決済時に必ず失敗する設定を保存させない
   if (isStripeEnabled()) {
-    const minFeeError = (label: string) => ({
-      error: `${label}は 0 円（無料）または ${STRIPE_MIN_AMOUNT_JPY} 円以上で設定してください（オンライン決済の最低金額）`,
-    });
+    const minFeeMessage = (label: string) =>
+      `${label}は 0 円（無料）または ${STRIPE_MIN_AMOUNT_JPY} 円以上で設定してください（オンライン決済の最低金額）`;
     if (
       rest.attendanceFee !== undefined &&
       !isValidOnlineFee(rest.attendanceFee)
     ) {
-      return minFeeError("参加費");
+      return invalid(
+        { attendanceFee: minFeeMessage("参加費") },
+        minFeeMessage("参加費"),
+      );
     }
     if (
       rest.afterPartyFee !== undefined &&
       !isValidOnlineFee(rest.afterPartyFee)
     ) {
-      return minFeeError("懇親会費");
+      return invalid(
+        { afterPartyFee: minFeeMessage("懇親会費") },
+        minFeeMessage("懇親会費"),
+      );
     }
   }
 
@@ -291,9 +392,9 @@ export async function updateEvent(
     if (rest.totalSeats > 0) {
       const consumed = await getConsumedSeats(eventId);
       if (rest.totalSeats < consumed) {
-        return {
-          error: `現在の出席数（${consumed}名）より少ない座席数には変更できません`,
-        };
+        return invalid({
+          totalSeats: `いまの出席は ${consumed} 名です。${consumed} 席以上にするか、空欄（無制限）にしてください。`,
+        });
       }
     }
     updateData.totalSeats = rest.totalSeats;
@@ -341,7 +442,7 @@ export async function updateEvent(
   const jstNow = new Date(Date.now() + 9 * 60 * 60 * 1000);
   const today = jstNow.toISOString().split("T")[0];
   if (finalDate < today) {
-    return { error: "開催日は当日以降にしてください" };
+    return invalid({ date: "開催日は当日以降にしてください。" });
   }
 
   // openDatetime バリデーション（startDatetime 以前）
@@ -350,7 +451,9 @@ export async function updateEvent(
       ? updateData.openDatetime
       : event.openDatetime;
   if (finalOpenDatetime && finalOpenDatetime > finalStartDatetime) {
-    return { error: "開場時刻は開演時刻以前にしてください" };
+    return invalid({
+      openTime: `開場時刻は開演時刻（${finalStartDatetime.split("T")[1]}）以前にしてください。`,
+    });
   }
 
   // updatedAt は $onUpdateFn により自動設定
@@ -360,8 +463,9 @@ export async function updateEvent(
     .where(eq(events.id, eventId))
     .returning();
 
-  revalidatePath("/dashboard");
-  revalidatePath(`/events/${eventId}`);
+  revalidatePath("/events");
+  // サイドバーと設定・ホームの両方に出るため layout ごと更新する
+  revalidatePath(`/events/${eventId}`, "layout");
 
   return { event: updated };
 }
@@ -390,7 +494,7 @@ export async function deleteEvent(eventId: string) {
     return { error: "イベントが見つかりません" };
   }
 
-  if (event.status !== "draft" && event.status !== "finished") {
+  if (!canDeleteEvent(event.status)) {
     return {
       error: "draft または finished ステータスのイベントのみ削除できます",
     };
@@ -398,8 +502,8 @@ export async function deleteEvent(eventId: string) {
 
   await db.delete(events).where(eq(events.id, eventId));
 
-  revalidatePath("/dashboard");
-  redirect("/dashboard");
+  revalidatePath("/events");
+  redirect("/events");
 }
 
 export async function updateEventStatus(
@@ -441,8 +545,9 @@ export async function updateEventStatus(
     .where(eq(events.id, eventId))
     .returning();
 
-  revalidatePath("/dashboard");
-  revalidatePath(`/events/${eventId}`);
+  revalidatePath("/events");
+  // 段階はサイドバー・タブの押せる / 押せないにも効くため layout ごと更新する
+  revalidatePath(`/events/${eventId}`, "layout");
 
   return { event: updated };
 }

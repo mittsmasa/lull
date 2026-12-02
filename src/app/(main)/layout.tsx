@@ -1,23 +1,11 @@
-import { Suspense } from "react";
-import { AppHeader } from "@/app/_components/app-header";
-import { HeaderConfigProvider } from "@/app/_components/header-config";
-import { NavEvents, NavEventsSkeleton } from "@/app/_components/nav-events";
-
+/**
+ * ログイン後の画面。共通のヘッダーは持たない。
+ * イベント一覧・作成は自前の上部バー、イベント内は `events/[eventId]/(app)/layout.tsx` の枠を使う。各画面が自分の <main> を持つ。
+ */
 export default function MainLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return (
-    <HeaderConfigProvider>
-      <AppHeader
-        eventsSlot={
-          <Suspense fallback={<NavEventsSkeleton />}>
-            <NavEvents />
-          </Suspense>
-        }
-      />
-      <main>{children}</main>
-    </HeaderConfigProvider>
-  );
+  return children;
 }

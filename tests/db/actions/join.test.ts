@@ -167,7 +167,7 @@ describe("acceptPerformerInvitation", () => {
 
     const result = await acceptPerformerInvitation(inv.token, "出演者");
     expect(result).toMatchObject({
-      error: "この招待リンクは既に使用済みです",
+      error: "この招待リンクはすでに使われています",
     });
   });
 });
