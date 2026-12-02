@@ -58,7 +58,7 @@ describe("getSeatSummary", () => {
     expect(summary).toEqual({ totalSeats: 10, consumed: 1, remaining: 9 });
   });
 
-  it("totalSeats が 0 のときは remaining = null（無制限扱い）", async () => {
+  it("totalSeats が null（無制限）のときは remaining = null", async () => {
     const event = await createEvent({ totalSeats: null });
     await addInvitation({ eventId: event.id, status: "accepted" });
 

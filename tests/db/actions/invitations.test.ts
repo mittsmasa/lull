@@ -19,7 +19,7 @@ import { loginAs } from "../helpers/auth";
 
 async function setupOrganizer(
   eventOverrides: {
-    totalSeats?: number;
+    totalSeats?: number | null;
     status?: "draft" | "published" | "ongoing" | "finished";
   } = {},
 ) {
@@ -177,6 +177,26 @@ describe("proxyChangeStatus", () => {
     });
     expect(after?.status).toBe("accepted");
     expect(after?.respondedAt).toBeTruthy();
+  });
+
+  it("declined → accepted: 座席が無制限（null）なら、出席が何件あっても成功する", async () => {
+    const { event, memberId } = await setupOrganizer({ totalSeats: null });
+    for (let i = 0; i < 3; i++) {
+      await addInvitation({ eventId: event.id, memberId, status: "accepted" });
+    }
+    const target = await addInvitation({
+      eventId: event.id,
+      memberId,
+      status: "declined",
+    });
+
+    const result = await proxyChangeStatus(event.id, target.id, "accepted");
+    expect(result).toBeUndefined();
+
+    const after = await db.query.invitations.findFirst({
+      where: eq(invitations.id, target.id),
+    });
+    expect(after?.status).toBe("accepted");
   });
 
   it("declined → accepted: 満席時はエラー", async () => {
