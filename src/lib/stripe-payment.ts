@@ -1,11 +1,11 @@
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { after } from "next/server";
 import { db } from "@/db";
-import { invitations } from "@/db/schema";
+import { invitations, payments } from "@/db/schema";
 import { sendPaymentCompletedMail } from "@/lib/notifications/payment-completed";
-import { calcBilling } from "@/lib/payment";
+import { calcBilling, toPaymentRecord } from "@/lib/payment";
 
 /**
  * Checkout セッションのうち入金記録に必要な最小限のフィールド。
@@ -36,17 +36,18 @@ export function isPaymentSettled(result: RecordCheckoutPaymentResult): boolean {
 }
 
 /**
- * 入金記録済みセッション ID リスト（",cs_a,cs_b," 形式）に含まれるか。
+ * この Checkout セッションの受領を記録済みか。
  *
  * 差額決済により 1 招待が複数の Checkout セッションを持ちうるため、
  * 「この招待は支払済みか」ではなく「このセッションを記録済みか」で冪等性を取る。
- * 区切りのカンマごと検索するため、ID の前方一致では誤判定しない
+ * 取消済みの行（主催者が解除した受領）も記録済みとして数える。解除後に
+ * webhook が再送されても、受領が復活しないようにするため
  */
-export function isCheckoutSessionSettled(
-  settledIds: string | null,
+export function isCheckoutSessionRecorded(
+  rows: readonly { checkoutSessionId: string | null }[],
   sessionId: string,
 ): boolean {
-  return (settledIds ?? "").includes(`,${sessionId},`);
+  return rows.some((row) => row.checkoutSessionId === sessionId);
 }
 
 /**
@@ -57,10 +58,10 @@ export function isCheckoutSessionSettled(
  * webhook が届かない・遅延する環境でも決済がゲストに反映されるよう、
  * 両経路から同じ処理を呼べるようにしてある（Stripe 推奨の二重フルフィルメント）。
  *
- * 受領額は上書きせず加算する（差額決済で 1 招待が複数回決済されるため）。
- * 冪等性は「このセッション ID が settled リストに無い行だけを更新する条件付き
- * UPDATE」で担保するため、webhook と成功ページの確認が同時に走っても
- * 二重加算は起きない。
+ * 受領は payments に 1 行ずつ足す（差額決済で 1 招待が複数回決済されるため）。
+ * 冪等性は payments.checkout_session_id の一意制約で担保する。webhook と
+ * 成功ページの確認が同時に走っても、後着の INSERT は何も入れないので
+ * 二重記録は起きない。
  *
  * @param options.expectedInvitationId 指定時、セッションの metadata がこの招待を
  *   指していなければ記録しない（招待トークン経由の呼び出しで他招待の
@@ -98,7 +99,7 @@ export async function recordStripeCheckoutPayment(
 
   const invitation = await db.query.invitations.findFirst({
     where: eq(invitations.id, invitationId),
-    with: { event: true, companions: true },
+    with: { event: true, companions: true, payments: true },
   });
   // 招待が見つからない（削除済み・metadata 不整合）
   if (!invitation) {
@@ -108,15 +109,13 @@ export async function recordStripeCheckoutPayment(
     return "invitation_not_found";
   }
 
-  // 同一セッションの再送・二重配信への冪等性（下の条件付き UPDATE と二重の防御）
-  if (
-    isCheckoutSessionSettled(invitation.settledCheckoutSessionIds, session.id)
-  ) {
+  // 同一セッションの再送・二重配信への冪等性（下の一意制約と二重の防御）
+  if (isCheckoutSessionRecorded(invitation.payments, session.id)) {
     return "already_recorded";
   }
 
   // JPY はゼロ小数通貨のため amount_total は円の整数値がそのまま届く
-  // （100 で割る変換は不要）。paid_amount には額面どおり加算する
+  // （100 で割る変換は不要）。額面どおり記録する
   const amountTotal = session.amount_total ?? 0;
 
   // 現時点の請求額と照合。不一致でも額面どおり記録し、差額は管理画面・受付の
@@ -136,46 +135,46 @@ export async function recordStripeCheckoutPayment(
       ).length,
     },
   );
-  const receivedTotal = (invitation.paidAmount ?? 0) + amountTotal;
+  const receivedTotal =
+    toPaymentRecord(invitation.payments).paidAmount + amountTotal;
   if (receivedTotal !== billing.total) {
     console.warn(
       `[stripe-payment] amount mismatch for invitation ${invitationId}: received ${receivedTotal} (this session ${amountTotal}), current billing ${billing.total} (session ${session.id})`,
     );
   }
 
-  const now = Date.now();
-  const updated = await db
-    .update(invitations)
-    .set({
-      // 受領額は累計なので、日時も最後に受領した時刻に合わせる
-      // （「この時点で合計 ¥X を受領済み」と読める組み合わせにする）
-      paidAt: now,
-      paidMethod: "stripe",
-      paidAmount: sql`coalesce(${invitations.paidAmount}, 0) + ${amountTotal}`,
-      stripeCheckoutSessionId: session.id,
-      settledCheckoutSessionIds: sql`coalesce(${invitations.settledCheckoutSessionIds}, ',') || ${`${session.id},`}`,
+  const recorded = await db
+    .insert(payments)
+    .values({
+      invitationId: invitation.id,
+      amount: amountTotal,
+      method: "stripe",
+      receivedAt: Date.now(),
+      checkoutSessionId: session.id,
     })
-    // このセッションをまだ記録していない行だけを更新する。webhook と成功ページ
-    // からの確認が同時に走っても、後着は 0 行更新となり二重加算にならない
-    .where(
-      and(
-        eq(invitations.id, invitation.id),
-        sql`instr(coalesce(${invitations.settledCheckoutSessionIds}, ','), ${`,${session.id},`}) = 0`,
-      ),
-    )
-    .returning({ id: invitations.id });
+    // 同じセッションの行があれば何も入れない。webhook と成功ページからの
+    // 確認が同時に走っても、後着は 0 行となり二重記録にならない
+    .onConflictDoNothing({ target: payments.checkoutSessionId })
+    .returning({ id: payments.id });
 
-  // 0 行 = 直前に別経路が記録した（読み取りから UPDATE までの間の競合）
-  if (updated.length === 0) {
+  // 0 行 = 直前に別経路が記録した（読み取りから INSERT までの間の競合）
+  const payment = recorded[0];
+  if (!payment) {
     return "already_recorded";
   }
+
+  // 決済に使われたセッションを最新として残す（以前の実装と同じ。監査用）
+  await db
+    .update(invitations)
+    .set({ stripeCheckoutSessionId: session.id })
+    .where(eq(invitations.id, invitation.id));
 
   // 決済完了をゲストに知らせる。
   // 通知の発火をこの関数に置くのは、記録経路が webhook・招待状ページの確認・
   // 受付の決済 QR と複数あるうえ、今後も増えうるため。呼び出し側に置くと
-  // 追加のたびに通知漏れが起きる。条件付き UPDATE により "recorded" を返すのは
+  // 追加のたびに通知漏れが起きる。一意制約により "recorded" を返すのは
   // 全経路を通じて 1 回だけなので、ここに置けば二重送信も起きない
-  after(() => sendPaymentCompletedMail(invitation.id));
+  after(() => sendPaymentCompletedMail(payment.id));
 
   return "recorded";
 }

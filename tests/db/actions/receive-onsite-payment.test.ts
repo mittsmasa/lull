@@ -12,6 +12,7 @@ import {
   addInvitation,
   createEvent,
   createUser,
+  listPayments,
 } from "../factories";
 import { loginAs, logout } from "../helpers/auth";
 
@@ -54,14 +55,19 @@ describe("receiveOnsitePayment", () => {
     // 参加費 500×2 + 懇親会 1000×2 = 3000
     expect(result.payment.paidAmount).toBe(3000);
     // 現金は取り扱わないため、受領記録は常に電子決済
-    expect(result.payment.paidMethod).toBe("electronic");
+    expect(result.payment.receipts).toEqual([
+      expect.objectContaining({ amount: 3000, method: "electronic" }),
+    ]);
 
-    const after = await db.query.invitations.findFirst({
-      where: eq(invitations.id, inv.id),
+    const rows = await listPayments(inv.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].receivedAt).toBeTruthy();
+    expect(rows[0]).toMatchObject({
+      amount: 3000,
+      method: "electronic",
+      checkoutSessionId: null,
+      voidedAt: null,
     });
-    expect(after?.paidAt).toBeTruthy();
-    expect(after?.paidMethod).toBe("electronic");
-    expect(after?.paidAmount).toBe(3000);
   });
 
   it("全額受領済みなら二重受領を拒否する", async () => {
@@ -72,16 +78,38 @@ describe("receiveOnsitePayment", () => {
       status: "accepted",
       afterPartyAttendance: "declined",
       paymentMethod: "onsite",
-      paidAt: 1000,
-      paidMethod: "cash",
-      paidAmount: 500,
+      payments: [{ amount: 500, method: "cash", receivedAt: 1000 }],
     });
 
     const result = await receiveOnsitePayment(event.id, inv.id);
     expect(result).toMatchObject({ ok: false, code: "already_paid" });
+    // 行は増えない
+    expect(await listPayments(inv.id)).toHaveLength(1);
   });
 
-  it("差額あり（受領額 < 現請求額）なら受領でき、paid_method が stripe の場合は上書きしない", async () => {
+  it("全額受領したあとの 2 回目の受領は行を足さず already_paid を返す", async () => {
+    const { event, memberId } = await setupMember();
+    const inv = await addInvitation({
+      eventId: event.id,
+      memberId,
+      status: "accepted",
+      afterPartyAttendance: "declined",
+      paymentMethod: "onsite",
+    });
+
+    const first = await receiveOnsitePayment(event.id, inv.id);
+    if (!first.ok) throw new Error(first.error);
+    expect(first.payment.paidAmount).toBe(500);
+
+    const second = await receiveOnsitePayment(event.id, inv.id);
+    expect(second).toMatchObject({ ok: false, code: "already_paid" });
+
+    const rows = await listPayments(inv.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ amount: 500, method: "electronic" });
+  });
+
+  it("差額あり（受領額 < 現請求額）なら差額を電子決済の行として足し、Stripe の行はそのまま残す", async () => {
     const { event, memberId } = await setupMember();
     // Stripe で ¥500 支払い後に懇親会参加へ変更 → 現請求 ¥1,500
     const inv = await addInvitation({
@@ -90,23 +118,42 @@ describe("receiveOnsitePayment", () => {
       status: "accepted",
       afterPartyAttendance: "attending",
       paymentMethod: "prepaid",
-      paidAt: 1000,
-      paidMethod: "stripe",
-      paidAmount: 500,
       stripeCheckoutSessionId: "cs_test_audit",
+      payments: [
+        { amount: 500, receivedAt: 1000, checkoutSessionId: "cs_test_audit" },
+      ],
     });
 
     const result = await receiveOnsitePayment(event.id, inv.id);
     if (!result.ok) throw new Error(result.error);
     expect(result.payment.paidAmount).toBe(1500);
-    // 一部 Stripe 決済済みの事実を記録に残す
-    expect(result.payment.paidMethod).toBe("stripe");
+    // 一部 Stripe 決済済みの事実は、受領の内訳として残る
+    expect(result.payment.receipts).toEqual([
+      expect.objectContaining({ amount: 500, method: "stripe" }),
+      expect.objectContaining({ amount: 1000, method: "electronic" }),
+    ]);
+
+    const rows = await listPayments(inv.id);
+    expect(rows).toHaveLength(2);
+    // Stripe の行は変わらない
+    expect(rows[0]).toMatchObject({
+      amount: 500,
+      method: "stripe",
+      receivedAt: 1000,
+      checkoutSessionId: "cs_test_audit",
+      voidedAt: null,
+    });
+    // 差額だけを電子決済として足す
+    expect(rows[1]).toMatchObject({
+      amount: 1000,
+      method: "electronic",
+      checkoutSessionId: null,
+      voidedAt: null,
+    });
 
     const after = await db.query.invitations.findFirst({
       where: eq(invitations.id, inv.id),
     });
-    expect(after?.paidAmount).toBe(1500);
-    expect(after?.paidMethod).toBe("stripe");
     // セッション ID は監査用に保持
     expect(after?.stripeCheckoutSessionId).toBe("cs_test_audit");
   });
@@ -180,7 +227,8 @@ describe("lookupInvitationByToken - 支払い情報", () => {
     expect(result.invitation.afterPartyCount).toBe(2);
     // 参加費 500×3 + 懇親会 1000×2 = 3500
     expect(result.invitation.payment.billing.total).toBe(3500);
-    expect(result.invitation.payment.paidAt).toBeNull();
+    expect(result.invitation.payment.paidAmount).toBe(0);
+    expect(result.invitation.payment.receipts).toEqual([]);
     expect(result.invitation.payment.paymentMethod).toBe("onsite");
   });
 });

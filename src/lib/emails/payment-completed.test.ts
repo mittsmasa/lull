@@ -5,6 +5,7 @@ import { buildPaymentCompletedMail } from "./payment-completed";
 const baseInput = {
   eventName: "春の発表会",
   guestName: "山田花子",
+  receivedAmount: 3000,
   paidAmount: 3000,
   paidMethod: "stripe" as const,
   // JST 2026/03/15 14:00
@@ -44,7 +45,7 @@ describe("buildPaymentCompletedMail", () => {
     const mail = buildPaymentCompletedMail(baseInput);
     expect(mail.text).toContain("山田花子 様");
     expect(mail.text).toContain("- 受領額: 3,000 円");
-    expect(mail.text).toContain("- お支払い方法: オンライン決済");
+    expect(mail.text).toContain("- お支払い方法: カード");
     expect(mail.text).toContain("- 受領日時: 2026/03/15 14:00");
     expect(mail.text).toContain("https://example.com/i/token123");
   });
@@ -65,10 +66,11 @@ describe("buildPaymentCompletedMail", () => {
     expect(mail.text).toContain("- 懇親会費: 1,000 円 × 2名 = 2,000 円");
   });
 
-  it("受領額と請求合計が一致しなければ内訳を載せない", () => {
+  it("受領の合計と請求合計が一致しなければ内訳を載せない", () => {
     // 決済後に同伴者が増えた等で現請求額が動いたケース
     const mail = buildPaymentCompletedMail({
       ...baseInput,
+      receivedAmount: 2000,
       paidAmount: 2000,
       billing,
     });
@@ -93,10 +95,29 @@ describe("buildPaymentCompletedMail", () => {
     );
     const mail = buildPaymentCompletedMail({
       ...baseInput,
+      receivedAmount: 1500,
       paidAmount: 1500,
       billing: attendanceOnly,
     });
     expect(mail.text).not.toContain("■ 内訳");
+  });
+
+  it("差額のお支払いでは今回の額と、これまでを含む合計を載せる", () => {
+    const mail = buildPaymentCompletedMail({
+      ...baseInput,
+      receivedAmount: 1000,
+      paidAmount: 3000,
+      billing,
+    });
+    expect(mail.text).toContain("- 受領額: 1,000 円");
+    expect(mail.text).toContain("- 受領済みの合計: 3,000 円");
+    // 合計が請求額にそろったので内訳も載る
+    expect(mail.text).toContain("■ 内訳");
+  });
+
+  it("1 回目のお支払いでは合計の行を出さない", () => {
+    const mail = buildPaymentCompletedMail(baseInput);
+    expect(mail.text).not.toContain("受領済みの合計");
   });
 
   it("現金受領でも方法ラベルが正しく出る", () => {

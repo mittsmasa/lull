@@ -49,9 +49,8 @@ const roster = [
     checkedInAt: at(42),
     afterPartyAttendance: "attending" as const,
     paymentMethod: "onsite" as const,
-    paidAt: null,
-    paidMethod: null,
-    paidAmount: null,
+    paidAmount: 0,
+    receipts: [],
     companions: [
       companion("hanako", "山田 花子"),
       companion("yota", "山田 陽太"),
@@ -67,9 +66,16 @@ const roster = [
     checkedInAt: at(38),
     afterPartyAttendance: null,
     paymentMethod: "prepaid" as const,
-    paidAt: at(0),
-    paidMethod: "stripe" as const,
     paidAmount: 2000,
+    receipts: [
+      {
+        id: "receipt-1",
+        amount: 2000,
+        method: "stripe" as const,
+        receivedAt: at(0),
+        checkoutSessionId: null,
+      },
+    ],
     companions: [
       companion("yui", "山本 結衣", { checkedIn: true, checkedInAt: at(38) }),
     ],
@@ -84,9 +90,8 @@ const roster = [
     checkedInAt: null,
     afterPartyAttendance: null,
     paymentMethod: null,
-    paidAt: null,
-    paidMethod: null,
-    paidAmount: null,
+    paidAmount: 0,
+    receipts: [],
     companions: [],
   },
   {
@@ -99,9 +104,8 @@ const roster = [
     checkedInAt: null,
     afterPartyAttendance: null,
     paymentMethod: null,
-    paidAt: null,
-    paidMethod: null,
-    paidAmount: null,
+    paidAmount: 0,
+    receipts: [],
     companions: [],
   },
   {
@@ -114,9 +118,16 @@ const roster = [
     checkedInAt: at(35),
     afterPartyAttendance: null,
     paymentMethod: "prepaid" as const,
-    paidAt: at(0),
-    paidMethod: "stripe" as const,
     paidAmount: 1000,
+    receipts: [
+      {
+        id: "receipt-2",
+        amount: 1000,
+        method: "stripe" as const,
+        receivedAt: at(0),
+        checkoutSessionId: null,
+      },
+    ],
     companions: [companion("komatsu", "小松 亮")],
   },
   {
@@ -129,9 +140,16 @@ const roster = [
     checkedInAt: null,
     afterPartyAttendance: null,
     paymentMethod: "prepaid" as const,
-    paidAt: at(0),
-    paidMethod: "stripe" as const,
     paidAmount: 1000,
+    receipts: [
+      {
+        id: "receipt-3",
+        amount: 1000,
+        method: "stripe" as const,
+        receivedAt: at(0),
+        checkoutSessionId: null,
+      },
+    ],
     companions: [],
   },
 ];

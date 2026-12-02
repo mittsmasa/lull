@@ -84,12 +84,11 @@ export function PaymentSection({
             <dd>
               <span className="text-ink">
                 <span className="font-num">
-                  {(received.paidAmount ?? 0).toLocaleString("ja-JP")}
+                  {received.paidAmount.toLocaleString("ja-JP")}
                 </span>{" "}
                 円
               </span>
-              {received.paidMethod &&
-                `（${PAID_METHOD_LABELS[received.paidMethod]}）`}
+              {`（${[...new Set(received.receipts.map((r) => PAID_METHOD_LABELS[r.method]))].join(" ・ ")}）`}
             </dd>
           </div>
         )}

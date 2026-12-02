@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { PaidMethod } from "@/db/schema";
 import type { ReceptionRosterItem } from "./queries/invitations";
 import {
   alreadyCheckedInMessage,
@@ -49,13 +50,26 @@ function item(over: Partial<ReceptionRosterItem> = {}): ReceptionRosterItem {
     checkedInAt: null,
     afterPartyAttendance: null,
     paymentMethod: null,
-    paidAt: null,
-    paidMethod: null,
-    paidAmount: null,
+    paidAmount: 0,
+    receipts: [],
     companions: [],
     ...over,
   };
 }
+
+/** 受領 1 回分（取消されていない）を持つ招待の受領 */
+const received = (amount: number, method: PaidMethod = "stripe") => ({
+  paidAmount: amount,
+  receipts: [
+    {
+      id: `r-${amount}`,
+      amount,
+      method,
+      receivedAt: 1,
+      checkoutSessionId: null,
+    },
+  ],
+});
 
 const companion = (id: string, name: string, over = {}) => ({
   id,
@@ -184,13 +198,10 @@ describe("selectGroup", () => {
 
   it("一部受領なら差額を due に、過受領は 0 にする", () => {
     expect(
-      selectGroup(
-        item({ paidAt: 1, paidAmount: 400, paidMethod: "stripe" }),
-        fees,
-      ).payment.due,
+      selectGroup(item({ ...received(400, "stripe") }), fees).payment.due,
     ).toBe(600);
     const over = selectGroup(
-      item({ paidAt: 1, paidAmount: 5000, paidMethod: "stripe" }),
+      item({ ...received(5000, "stripe") }),
       fees,
     ).payment;
     expect([over.due, over.fullyPaid]).toEqual([0, true]);

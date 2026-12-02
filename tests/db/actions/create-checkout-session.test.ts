@@ -9,6 +9,7 @@ import {
   addInvitation,
   createEvent,
   createUser,
+  listPayments,
 } from "../factories";
 
 type MockStripe = {
@@ -79,9 +80,7 @@ describe("createCheckoutSession - ガード条件", () => {
     // 参加費 500 + 懇親会 1000 = 1500 を全額受領済み
     const { inv } = await setupInvitation({
       invitationOverrides: {
-        paidAt: 1000,
-        paidMethod: "stripe",
-        paidAmount: 1500,
+        payments: [{ amount: 1500, receivedAt: 1000 }],
       },
     });
     const res = await createCheckoutSession(inv.token);
@@ -222,11 +221,14 @@ describe("createCheckoutSession - 正常系と金額", () => {
     // 参加費 500 + 懇親会 1000 = 1500 のうち 500 受領済み → 差額 1000
     const { inv } = await setupInvitation({
       invitationOverrides: {
-        paidAt: 12345,
-        paidMethod: "stripe",
-        paidAmount: 500,
         stripeCheckoutSessionId: "cs_test_settled",
-        settledCheckoutSessionIds: ",cs_test_settled,",
+        payments: [
+          {
+            amount: 500,
+            receivedAt: 12345,
+            checkoutSessionId: "cs_test_settled",
+          },
+        ],
       },
     });
 
@@ -253,9 +255,7 @@ describe("createCheckoutSession - 正常系と金額", () => {
     // 請求 1500 に対し 1480 受領済み → 差額 20
     const { inv } = await setupInvitation({
       invitationOverrides: {
-        paidAt: 12345,
-        paidMethod: "manual",
-        paidAmount: 1480,
+        payments: [{ amount: 1480, method: "manual", receivedAt: 12345 }],
       },
     });
     const res = await createCheckoutSession(inv.token);
@@ -336,9 +336,12 @@ describe("createCheckoutSession - 正常系と金額", () => {
     const after = await db.query.invitations.findFirst({
       where: eq(invitations.id, inv.id),
     });
-    expect(after?.paidAt).toBeTruthy();
-    expect(after?.paidMethod).toBe("stripe");
-    expect(after?.paidAmount).toBe(1500);
+    const rows = await listPayments(inv.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].receivedAt).toBeTruthy();
+    expect(rows[0].method).toBe("stripe");
+    expect(rows[0].amount).toBe(1500);
+    expect(rows[0].checkoutSessionId).toBe("cs_test_old");
     expect(after?.stripeCheckoutSessionId).toBe("cs_test_old");
   });
 

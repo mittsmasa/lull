@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { EventStatus, InvitationStatus } from "@/db/schema";
+import type { Receipt } from "@/lib/payment";
 import {
+  findReceivedAmount,
   type InvitationViewKind,
   selectInvitationView,
   summarizeGuestPayment,
@@ -12,6 +14,17 @@ type Row = [
   /** 無効化 */ boolean,
   InvitationViewKind,
   /** 回答シートを開けるか */ boolean,
+];
+
+/** 受領 1 回分の一覧 */
+const receiptsOf = (amount: number): Receipt[] => [
+  {
+    id: "r1",
+    amount,
+    method: "stripe",
+    receivedAt: 1,
+    checkoutSessionId: null,
+  },
 ];
 
 describe("selectInvitationView: 段階 × 回答 × 無効化", () => {
@@ -109,7 +122,8 @@ describe("summarizeGuestPayment", () => {
     expect(
       summarizeGuestPayment({
         billingTotal: 0,
-        paidAmount: null,
+        paidAmount: 0,
+        receipts: [],
         stripeEnabled: true,
       }),
     ).toEqual({ kind: "none" });
@@ -120,6 +134,7 @@ describe("summarizeGuestPayment", () => {
       summarizeGuestPayment({
         billingTotal: 6000,
         paidAmount: 3000,
+        receipts: receiptsOf(3000),
         stripeEnabled: true,
       }),
     ).toEqual({
@@ -127,6 +142,7 @@ describe("summarizeGuestPayment", () => {
       due: 3000,
       billingTotal: 6000,
       paidAmount: 3000,
+      receipts: receiptsOf(3000),
       online: true,
     });
   });
@@ -136,6 +152,7 @@ describe("summarizeGuestPayment", () => {
       summarizeGuestPayment({
         billingTotal: 1040,
         paidAmount: 1000,
+        receipts: receiptsOf(1000),
         stripeEnabled: true,
       }),
     ).toMatchObject({ kind: "due", due: 40, online: false });
@@ -146,6 +163,7 @@ describe("summarizeGuestPayment", () => {
       summarizeGuestPayment({
         billingTotal: 50,
         paidAmount: 0,
+        receipts: [],
         stripeEnabled: true,
       }),
     ).toMatchObject({ kind: "due", due: 50, online: true });
@@ -155,7 +173,8 @@ describe("summarizeGuestPayment", () => {
     expect(
       summarizeGuestPayment({
         billingTotal: 6000,
-        paidAmount: null,
+        paidAmount: 0,
+        receipts: [],
         stripeEnabled: false,
       }),
     ).toMatchObject({ kind: "due", due: 6000, online: false });
@@ -166,9 +185,15 @@ describe("summarizeGuestPayment", () => {
       summarizeGuestPayment({
         billingTotal: 6000,
         paidAmount: 6000,
+        receipts: receiptsOf(6000),
         stripeEnabled: true,
       }),
-    ).toEqual({ kind: "paid", billingTotal: 6000, paidAmount: 6000 });
+    ).toEqual({
+      kind: "paid",
+      billingTotal: 6000,
+      paidAmount: 6000,
+      receipts: receiptsOf(6000),
+    });
   });
 
   it("欠席に変わって請求 0 円でも受領があれば refund", () => {
@@ -176,8 +201,52 @@ describe("summarizeGuestPayment", () => {
       summarizeGuestPayment({
         billingTotal: 0,
         paidAmount: 3000,
+        receipts: receiptsOf(3000),
         stripeEnabled: true,
       }),
-    ).toEqual({ kind: "refund", billingTotal: 0, paidAmount: 3000 });
+    ).toEqual({
+      kind: "refund",
+      billingTotal: 0,
+      paidAmount: 3000,
+      receipts: receiptsOf(3000),
+    });
+  });
+});
+
+describe("findReceivedAmount", () => {
+  const card: Receipt = {
+    id: "card",
+    amount: 3000,
+    method: "stripe",
+    receivedAt: 1,
+    checkoutSessionId: "cs_card",
+  };
+  const desk: Receipt = {
+    id: "desk",
+    amount: 3000,
+    method: "electronic",
+    receivedAt: 2,
+    checkoutSessionId: null,
+  };
+
+  it("session_id に一致する受領の額を返す", () => {
+    expect(findReceivedAmount({ receipts: [card, desk] }, "cs_card")).toBe(
+      3000,
+    );
+  });
+
+  it("session_id がなければ額を出さない", () => {
+    expect(findReceivedAmount({ receipts: [card] }, null)).toBeUndefined();
+  });
+
+  it("この招待の受領に一致しなければ額を出さない（取消済み・他の招待のセッション）", () => {
+    // 取消済みの受領は toPaymentRecord で receipts から外れている
+    expect(findReceivedAmount({ receipts: [desk] }, "cs_card")).toBeUndefined();
+  });
+
+  it("額が 0 の受領なら額を出さない", () => {
+    expect(
+      findReceivedAmount({ receipts: [{ ...card, amount: 0 }] }, "cs_card"),
+    ).toBeUndefined();
   });
 });
