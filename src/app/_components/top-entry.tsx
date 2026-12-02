@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { SignInButton } from "@/app/_components/sign-in-button";
 import { getGuestToken } from "@/components/guest-token-store";
 import { Ticket, TicketCut } from "@/components/lull/ticket";
 import { Button } from "@/components/ui/button";
+import { formatMonthDayDot, formatTime } from "@/lib/format";
+import { client } from "@/lib/rpc";
 
 const FEATURES = [
   { label: "招待", text: "ゲストにリンクを送り、出欠と人数を集める" },
@@ -18,12 +20,52 @@ const subscribe = () => () => {};
 const useGuestToken = () =>
   useSyncExternalStore(subscribe, getGuestToken, () => null);
 
+type GuestInvitationSummary =
+  | { state: "loading" }
+  | { state: "loaded"; eventName: string; startDatetime: string }
+  /** 見つからない・無効・通信エラー。券は見出しの既定文言で出す */
+  | { state: "failed" };
+
+/** 券に出すイベント名と開演日時を token から取る */
+function useGuestInvitationSummary(token: string | null) {
+  // どの token の結果かを一緒に持ち、token が変わったら読み込み中に戻す
+  const [result, setResult] = useState<{
+    token: string;
+    summary: GuestInvitationSummary;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    client.api.invitations[":token"].summary
+      .$get({ param: { token } }, { init: { signal: controller.signal } })
+      .then(async (res) => {
+        if (res.status !== 200) {
+          setResult({ token, summary: { state: "failed" } });
+          return;
+        }
+        const body = await res.json();
+        setResult({ token, summary: { state: "loaded", ...body } });
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return;
+        setResult({ token, summary: { state: "failed" } });
+      });
+    return () => controller.abort();
+  }, [token]);
+
+  if (!token) return null;
+  if (result?.token !== token) return { state: "loading" } as const;
+  return result.summary;
+}
+
 /**
  * トップの入口。主催者・出演者は Google でログイン。
  * この端末で招待状を開いたことがあれば、ゲストが迷わず戻れるよう招待状の券を先に出す（G5）
  */
 export function TopEntry({ callbackURL }: { callbackURL: string }) {
   const token = useGuestToken();
+  const summary = useGuestInvitationSummary(token);
 
   return (
     <div className="flex flex-1 flex-col gap-[18px] lg:flex-none">
@@ -34,13 +76,43 @@ export function TopEntry({ callbackURL }: { callbackURL: string }) {
         >
           <p className="text-[13px] text-ink2">この端末で開いた招待状</p>
           <Ticket tilt raised>
-            <div className="flex flex-col gap-1 px-4 py-3.5">
+            <div
+              className="flex flex-col gap-1 px-4 py-3.5"
+              aria-busy={summary?.state === "loading"}
+            >
               <span className="self-start bg-wine px-2 font-num text-[10px] text-ticket uppercase leading-5 tracking-[0.08em]">
                 Invitation
               </span>
-              <h2 id="guest-card-title" className="font-bold text-base">
-                受け取った招待状
-              </h2>
+              {summary?.state === "loaded" ? (
+                <>
+                  <h2 id="guest-card-title" className="font-bold text-base">
+                    {summary.eventName}
+                  </h2>
+                  <p className="font-num text-ink2 text-xs">
+                    {formatMonthDayDot(summary.startDatetime)} ・{" "}
+                    {formatTime(summary.startDatetime)}
+                  </p>
+                </>
+              ) : summary?.state === "loading" ? (
+                <>
+                  {/* 見出しの読み上げは保ち、見た目は 2 行ぶんの帯にする */}
+                  <h2 id="guest-card-title" className="sr-only">
+                    受け取った招待状
+                  </h2>
+                  <span
+                    aria-hidden="true"
+                    className="my-0.5 block h-5 w-3/4 rounded bg-rule/60 motion-safe:animate-pulse"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="block h-3.5 w-28 rounded bg-rule/60 motion-safe:animate-pulse"
+                  />
+                </>
+              ) : (
+                <h2 id="guest-card-title" className="font-bold text-base">
+                  受け取った招待状
+                </h2>
+              )}
             </div>
             <TicketCut />
             <div className="px-4 py-3.5">

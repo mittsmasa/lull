@@ -248,6 +248,28 @@ export async function getInvitationByToken(
   };
 }
 
+export type InvitationSummarySource = {
+  status: InvitationStatus;
+  invalidatedAt: number | null;
+  event: { name: string; startDatetime: string; status: EventStatus };
+};
+
+/**
+ * トークンから、トップの招待状カード（G5）に出す概要の材料を取得する。
+ * 出してよいかの判定は呼び出し側が招待状の表示と同じ関数で行う
+ */
+export async function getInvitationSummaryByToken(
+  token: string,
+): Promise<InvitationSummarySource | undefined> {
+  return db.query.invitations.findFirst({
+    where: eq(invitations.token, token),
+    columns: { status: true, invalidatedAt: true },
+    with: {
+      event: { columns: { name: true, startDatetime: true, status: true } },
+    },
+  });
+}
+
 /** 座席消費数を計算 */
 export async function getConsumedSeats(eventId: string): Promise<number> {
   const acceptedGuests = await db
