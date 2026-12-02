@@ -684,7 +684,7 @@ function FinishedBody({
               {formatYenNumber(money.refundPendingAmount)}円
             </Badge>
             <span className="text-ink2 text-xs">
-              欠席者に残った入金。集計には含めない
+              出席していない招待に残った入金。集計には含めない
             </span>
           </>
         )}
@@ -712,7 +712,7 @@ function FinishedBody({
         </span>
         {money.refundPendingCount > 0 ? (
           <Badge variant="alert">
-            {formatYenNumber(money.refundPendingAmount)}円 ・ 欠席者
+            {formatYenNumber(money.refundPendingAmount)}円 ・ 出席していない招待
           </Badge>
         ) : (
           <span className="text-ink2 text-xs">返金待ちはありません</span>
