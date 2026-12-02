@@ -11,6 +11,7 @@ import {
   addInvitation,
   createEvent,
   createUser,
+  listPayments,
 } from "../factories";
 import { loginAs, logout } from "../helpers/auth";
 
@@ -129,9 +130,7 @@ describe("createOnsiteCheckoutSession", () => {
     // 請求 500 のうち 100 受領済み → 差額 400
     const { event, inv } = await setup({
       invitationOverrides: {
-        paidAt: 1000,
-        paidMethod: "electronic",
-        paidAmount: 100,
+        payments: [{ amount: 100, method: "electronic", receivedAt: 1000 }],
       },
     });
 
@@ -150,9 +149,7 @@ describe("createOnsiteCheckoutSession", () => {
     enableStripe();
     const { event, inv } = await setup({
       invitationOverrides: {
-        paidAt: 1000,
-        paidMethod: "stripe",
-        paidAmount: 500,
+        payments: [{ amount: 500, receivedAt: 1000 }],
       },
     });
 
@@ -182,14 +179,24 @@ describe("checkInvitationPayment", () => {
 
     const res = await checkInvitationPayment(event.id, inv.id);
     if (!res.ok) throw new Error(res.error);
-    expect(res.payment.paidAt).toBeTruthy();
-    expect(res.payment.paidMethod).toBe("stripe");
     expect(res.payment.paidAmount).toBe(500);
+    expect(res.payment.receipts).toEqual([
+      expect.objectContaining({
+        amount: 500,
+        method: "stripe",
+        checkoutSessionId: "cs_test_paid",
+        receivedAt: expect.any(Number),
+      }),
+    ]);
 
-    const after = await db.query.invitations.findFirst({
-      where: eq(invitations.id, inv.id),
+    const rows = await listPayments(inv.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      amount: 500,
+      method: "stripe",
+      checkoutSessionId: "cs_test_paid",
+      voidedAt: null,
     });
-    expect(after?.paidAt).toBeTruthy();
   });
 
   it("未決済のセッションでは入金を記録しない", async () => {
@@ -206,7 +213,8 @@ describe("checkInvitationPayment", () => {
 
     const res = await checkInvitationPayment(event.id, inv.id);
     if (!res.ok) throw new Error(res.error);
-    expect(res.payment.paidAt).toBeNull();
+    expect(res.payment.paidAmount).toBe(0);
+    expect(res.payment.receipts).toEqual([]);
   });
 
   it("セッション未生成なら Stripe に問い合わせず現状を返す", async () => {
@@ -215,7 +223,8 @@ describe("checkInvitationPayment", () => {
 
     const res = await checkInvitationPayment(event.id, inv.id);
     if (!res.ok) throw new Error(res.error);
-    expect(res.payment.paidAt).toBeNull();
+    expect(res.payment.paidAmount).toBe(0);
+    expect(res.payment.receipts).toEqual([]);
     expect(res.payment.billing.total).toBe(500);
     expect(mock.checkout.sessions.retrieve).not.toHaveBeenCalled();
   });

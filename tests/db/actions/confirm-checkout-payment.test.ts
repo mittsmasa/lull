@@ -9,6 +9,7 @@ import {
   addInvitation,
   createEvent,
   createUser,
+  listPayments,
 } from "../factories";
 import { clearAfterTasks, flushAfter } from "../helpers/after";
 import { clearSentMails, sentMails } from "../helpers/mail";
@@ -89,10 +90,14 @@ describe("confirmCheckoutPayment", () => {
     const after = await db.query.invitations.findFirst({
       where: eq(invitations.id, inv.id),
     });
-    expect(after?.paidAt).toBeTruthy();
-    expect(after?.paidMethod).toBe("stripe");
+    const rows = await listPayments(inv.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].receivedAt).toBeTruthy();
+    expect(rows[0].method).toBe("stripe");
     // JPY はゼロ小数通貨: amount_total の 3000 がそのまま入る
-    expect(after?.paidAmount).toBe(3000);
+    expect(rows[0].amount).toBe(3000);
+    expect(rows[0].checkoutSessionId).toBe("cs_test_paid");
+    expect(rows[0].voidedAt).toBeNull();
     expect(after?.stripeCheckoutSessionId).toBe("cs_test_paid");
   });
 
@@ -109,10 +114,7 @@ describe("confirmCheckoutPayment", () => {
     const res = await confirmCheckoutPayment(inv.token, "cs_test_paid");
     expect(res).toEqual({ paid: false });
 
-    const after = await db.query.invitations.findFirst({
-      where: eq(invitations.id, inv.id),
-    });
-    expect(after?.paidAt).toBeNull();
+    expect(await listPayments(inv.id)).toEqual([]);
   });
 
   it("他招待のセッション ID を渡されても記録しない", async () => {
@@ -129,30 +131,26 @@ describe("confirmCheckoutPayment", () => {
     errorSpy.mockRestore();
 
     for (const id of [inv.id, other.id]) {
-      const after = await db.query.invitations.findFirst({
-        where: eq(invitations.id, id),
-      });
-      expect(after?.paidAt).toBeNull();
+      expect(await listPayments(id)).toEqual([]);
     }
   });
 
   it("このセッションを記録済みなら Stripe に問い合わせず paid を返す", async () => {
     const stripe = enableStripe();
     const { inv } = await setupInvitation({
-      paidAt: 11111,
-      paidMethod: "stripe",
-      paidAmount: 3000,
-      settledCheckoutSessionIds: ",cs_test_paid,",
+      payments: [
+        { amount: 3000, receivedAt: 11111, checkoutSessionId: "cs_test_paid" },
+      ],
     });
 
     const res = await confirmCheckoutPayment(inv.token, "cs_test_paid");
     expect(res).toEqual({ paid: true });
     expect(stripe.checkout.sessions.retrieve).not.toHaveBeenCalled();
 
-    const after = await db.query.invitations.findFirst({
-      where: eq(invitations.id, inv.id),
-    });
-    expect(after?.paidAt).toBe(11111);
+    // 記録済みの行はそのまま（行も増えない）
+    const rows = await listPayments(inv.id);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].receivedAt).toBe(11111);
   });
 
   it("Checkout セッション ID の形式でなければ問い合わせない", async () => {
@@ -174,10 +172,7 @@ describe("confirmCheckoutPayment", () => {
     expect(res).toEqual({ paid: false });
     errorSpy.mockRestore();
 
-    const after = await db.query.invitations.findFirst({
-      where: eq(invitations.id, inv.id),
-    });
-    expect(after?.paidAt).toBeNull();
+    expect(await listPayments(inv.id)).toEqual([]);
   });
 
   it("この経路で記録できたときはゲストに決済完了メールを送る", async () => {
@@ -205,10 +200,9 @@ describe("confirmCheckoutPayment", () => {
     const { inv } = await setupInvitation({
       guestName: "山田花子",
       guestEmail: "hanako@example.com",
-      paidAt: 11111,
-      paidMethod: "stripe",
-      paidAmount: 3000,
-      settledCheckoutSessionIds: ",cs_test_paid,",
+      payments: [
+        { amount: 3000, receivedAt: 11111, checkoutSessionId: "cs_test_paid" },
+      ],
     });
     stripe.checkout.sessions.retrieve.mockResolvedValue(
       paidSession({ metadata: { invitationId: inv.id } }),

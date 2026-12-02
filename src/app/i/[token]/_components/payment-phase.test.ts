@@ -7,12 +7,22 @@ const due: GuestPaymentState = {
   due: 6000,
   billingTotal: 6000,
   paidAmount: 0,
+  receipts: [],
   online: true,
 };
 const paid: GuestPaymentState = {
   kind: "paid",
   billingTotal: 6000,
   paidAmount: 6000,
+  receipts: [
+    {
+      id: "r1",
+      amount: 6000,
+      method: "stripe",
+      receivedAt: 1,
+      checkoutSessionId: "cs_1",
+    },
+  ],
 };
 const base = {
   state: due,
