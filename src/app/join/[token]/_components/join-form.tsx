@@ -1,19 +1,18 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { acceptPerformerInvitation } from "@/app/join/[token]/_actions";
 import { authClient } from "@/lib/auth-client";
 import { sessionStorageKeys } from "@/lib/hooks/storage-keys";
 import { useSessionStorage } from "@/lib/hooks/use-session-storage";
 import {
-  type JoinFormEvent,
-  type JoinFormStatus,
-  JoinFormView,
-} from "./join-form-view";
-
-const NAME_REQUIRED = "表示名を入力してください。";
-const NETWORK_FAILURE =
-  "通信できませんでした。電波のよい場所で、もう一度参加してください。";
+  decideAutoJoin,
+  NETWORK_FAILURE,
+  parseDisplayName,
+  selectJoinFormStatus,
+} from "./join-form-state";
+import { type JoinFormEvent, JoinFormView } from "./join-form-view";
 
 type JoinFormProps = {
   token: string;
@@ -58,7 +57,9 @@ export function JoinForm({
           const result = await acceptPerformerInvitation(token, name);
           // 成功時は redirect されるため、ここに来るのは失敗だけ
           if (result?.error) setFailure(result.error);
-        } catch {
+        } catch (e) {
+          // 成功時の redirect は Next の内部エラーとして届くので、通信失敗にせず投げ直す
+          unstable_rethrow(e);
           setFailure(NETWORK_FAILURE);
         }
       });
@@ -69,26 +70,31 @@ export function JoinForm({
   // Google から戻った直後の自動参加。ref ガードで 1 回だけ送る
   useEffect(() => {
     if (autoJoinTriggered.current) return;
-    if (!signedIn || pendingFlag !== "true") return;
+    const decision = decideAutoJoin({
+      signedIn,
+      pendingFlag,
+      savedDisplayName,
+    });
+    if (decision.kind === "none") return;
 
     autoJoinTriggered.current = true;
     removePendingFlag();
     // 失敗してもやり直せるよう、入れた表示名を戻しておく
     setDisplayName(savedDisplayName);
-    const name = savedDisplayName.trim();
-    if (!name) {
-      setNameError(NAME_REQUIRED);
+    if (decision.kind === "nameRequired") {
+      setNameError(decision.error);
       return;
     }
-    submitJoin(name);
+    submitJoin(decision.name);
   }, [signedIn, pendingFlag, savedDisplayName, removePendingFlag, submitJoin]);
 
   const handleSubmit = () => {
-    const name = displayName.trim();
-    if (!name) {
-      setNameError(NAME_REQUIRED);
+    const parsed = parseDisplayName(displayName);
+    if (!parsed.ok) {
+      setNameError(parsed.error);
       return;
     }
+    const { name } = parsed;
     setNameError(undefined);
     if (signedIn) {
       submitJoin(name);
@@ -102,11 +108,7 @@ export function JoinForm({
     });
   };
 
-  const status: JoinFormStatus = isPending
-    ? "joining"
-    : failure
-      ? "failed"
-      : "idle";
+  const status = selectJoinFormStatus({ isPending, failure });
 
   return (
     <JoinFormView

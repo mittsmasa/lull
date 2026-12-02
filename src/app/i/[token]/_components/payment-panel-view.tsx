@@ -231,5 +231,9 @@ export function PaymentPanelView({
           )}
         </section>
       );
+    default: {
+      const unreachable: never = state;
+      throw new Error(`未知のお支払いの段階: ${JSON.stringify(unreachable)}`);
+    }
   }
 }
