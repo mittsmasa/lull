@@ -55,6 +55,11 @@ export type InvitationView =
       canAnswer: false;
     };
 
+/** 残席が 0 以下か。座席が無制限（null）なら満席にならない */
+export function isSeatFull(remainingSeats: number | null): boolean {
+  return remainingSeats !== null && remainingSeats <= 0;
+}
+
 export function selectInvitationView(
   input: InvitationViewInput,
 ): InvitationView {
@@ -76,8 +81,10 @@ export function selectInvitationView(
 
   // ここから公開中・開催中
   if (invitationStatus === "pending") {
-    const isFull = remainingSeats !== null && remainingSeats <= 0;
-    return { kind: isFull ? "full" : "before", canAnswer: true };
+    return {
+      kind: isSeatFull(remainingSeats) ? "full" : "before",
+      canAnswer: true,
+    };
   }
   const canChange = eventStatus === "published";
   if (invitationStatus === "declined") {

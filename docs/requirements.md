@@ -488,14 +488,14 @@ pending ──→ accepted
 
 [v0-design-aesthetic-guidance](https://github.com/mittsmasa/v0-design-aesthetic-guidance) に準拠する。「余白が、語る。情報を詰め込むのではなく、大切なことだけを、丁寧に届ける」が基本理念。
 
-- **フォント**: `font-sans`（Noto Serif JP）を本文・UI 要素、`font-serif`（Shippori Mincho）を見出し・ロゴに使用
-- **カラー**: 生成り（kinari）ベースの暖色系。primary はテラコッタ、accent はキャメル、foreground は墨色
+- **フォント**: `font-sans`（M PLUS Rounded 1c）を本文・UI 要素、`font-disp`（Archivo）を欧文見出し、`font-mono`（DM Mono）を数字・時刻・ラベルに使用
+- **カラー**: 紙（`--l-paper`）を地、券（`--l-card`）を作業面にし、キーカラーはワイン（`--l-wine`）、文字は墨（`--l-ink`）。定義は `src/app/globals.css`。ダークモードは持たない
 - **余白**: 「呼吸する余白」— 密度より間を重視。セクション間は十分な gap を確保
-- **角丸**: `rounded-sm` を基本（過度な丸みはカジュアルになりすぎるため避ける）
-- **タイポグラフィ**: 見出しに `font-serif font-light tracking-wide`、本文に `leading-relaxed`、キャプションに `text-xs tracking-[0.2em] uppercase`
-- **カード**: 情報を詰め込まず、呼吸のある構成。タイトルに `font-serif font-light tracking-wide`
+- **角丸**: ボタン・入力欄は `rounded-md`（6px）、ダイアログ・カードは `rounded-xl`
+- **タイポグラフィ**: 見出しは `font-bold`、本文に `leading-relaxed`、数字・ラベルに `font-mono`
+- **カード**: 情報を詰め込まず、呼吸のある構成
 - **モーション**: 0.2〜0.4秒 ease-out、hover scale は 1.02 以下。派手なアニメーションは非推奨
-- **フォーム**: Label + Input を `flex flex-col gap-2` で縦並び。合成フォームは `rounded-sm border bg-card p-8` + `gap-6`
+- **フォーム**: Label + Input を `flex flex-col gap-2` で縦並び
 - **アイコン**: Phosphor Icons（`@phosphor-icons/react`）を使用。ウェイトは `light` を基本とし、アクティブ状態や強調には `regular` を使用する。アイコンは最小限に留め、「アイコンがなくても伝わる」ことを優先する。サイズは `size-4`〜`size-5`（16〜20px）、色は `text-muted-foreground` を基本とする
 
 ### 6.2 アーキテクチャ・実装規約

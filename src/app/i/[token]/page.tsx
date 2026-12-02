@@ -227,6 +227,11 @@ async function InvitationResponseContent({
         />
       );
       break;
+    default: {
+      // view の 3 つ目の形は kind が union なので、view ではなく kind で網羅を確かめる
+      const unreachable: never = view.kind;
+      throw new Error(`未知の招待状の表示: ${unreachable}`);
+    }
   }
 
   return (

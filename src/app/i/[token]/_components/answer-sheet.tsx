@@ -367,6 +367,7 @@ function AnswerForm({
                 id={fieldId("guestName")}
                 className="h-[46px]"
                 value={guestName}
+                maxLength={100}
                 autoComplete="name"
                 onChange={(e) => setGuestName(e.target.value)}
                 aria-invalid={!!fieldErrors.guestName || undefined}
@@ -376,7 +377,9 @@ function AnswerForm({
               />
               {fieldErrors.guestName && (
                 <FieldError id={fieldId("guestName-err")}>
-                  お名前を入力してください。
+                  {guestName.trim()
+                    ? "お名前は 100 文字以内で入力してください。"
+                    : "お名前を入力してください。"}
                 </FieldError>
               )}
             </div>
@@ -468,6 +471,7 @@ function AnswerForm({
                   <Input
                     className="h-[46px] flex-1"
                     value={c.name}
+                    maxLength={100}
                     placeholder="お名前"
                     aria-label={`同伴者 ${index + 1} のお名前`}
                     onChange={(e) =>
