@@ -1,3 +1,4 @@
+import { Bone, LoadingRegion } from "@/components/lull/skeleton";
 import { cn } from "@/lib/utils";
 
 /**
@@ -55,14 +56,20 @@ export function PageHead({
 }
 
 /** 読み込み中の骨格（見出し・1 行・一覧） */
-export function PageSkeletonBody({ rows = 5 }: { rows?: number }) {
-  const bar = "animate-pulse rounded bg-rule motion-reduce:animate-none";
+export function PageSkeletonBody({
+  subject,
+  rows = 5,
+}: {
+  /** 読み込んでいるもの（「演目」「招待」など） */
+  subject: string;
+  rows?: number;
+}) {
   return (
-    <PageBody>
-      <div role="status" aria-label="読み込んでいます" className="contents">
+    <LoadingRegion subject={subject}>
+      <PageBody>
         <div className="flex min-h-12 items-center justify-between">
-          <span className={cn(bar, "h-6 w-28")} />
-          <span className={cn(bar, "h-9 w-28")} />
+          <Bone className="h-6 w-28" />
+          <Bone className="h-9 w-28 rounded-md" />
         </div>
         <div className={cn(surfaceClass, "flex flex-col gap-0 px-3.5 py-1")}>
           {Array.from({ length: rows }, (_, i) => (
@@ -71,11 +78,11 @@ export function PageSkeletonBody({ rows = 5 }: { rows?: number }) {
               key={i}
               className="flex min-h-[52px] items-center border-rule border-b border-dotted last:border-b-0"
             >
-              <span className={cn(bar, "h-4 w-1/2")} />
+              <Bone className="w-1/2" />
             </span>
           ))}
         </div>
-      </div>
-    </PageBody>
+      </PageBody>
+    </LoadingRegion>
   );
 }

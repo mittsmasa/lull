@@ -156,3 +156,18 @@ body:has([data-event-tabbar]) [data-sonner-toaster] {
     80px + env(safe-area-inset-bottom)
   ) !important;
 }
+
+/*
+ * 読み込みの骨格。待ちが 200ms を超えたときだけ opacity で出す（短い待ちでちらつかせない）。
+ * 位置は動かさないので reduced-motion でも残す
+ */
+@keyframes lull-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.lull-skeleton-in {
+  animation: lull-fade-in 150ms ease-out 200ms both;
+}
+

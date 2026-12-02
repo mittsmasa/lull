@@ -1,0 +1,46 @@
+import { cn } from "@/lib/utils";
+
+/**
+ * 骨格の 1 本。文字や部品が入る場所を、罫の色の角丸の棒で示す。
+ * 大きさと角の丸みは `className` で決める（例: `h-4 w-1/2`、`h-[46px] w-full rounded-md`）。
+ * 骨格は置く場所ごとに形が違うので、ここだけは className で寸法を受け取る。
+ */
+export function Bone({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "block h-4 rounded bg-rule motion-safe:animate-pulse",
+        className,
+      )}
+    />
+  );
+}
+
+/**
+ * 読み込み中の領域。読み上げでは「{subject}を読み込んでいます」と伝え、
+ * 見た目は 200ms 待ってから opacity で出す（短い待ちではちらつかせない）。
+ * 中には `Bone` と、実物と同じ枠（券の地、区切り線など）を置く。
+ */
+export function LoadingRegion({
+  subject,
+  className,
+  children,
+}: {
+  /** 読み込んでいるもの。「招待」「設定」など */
+  subject: string;
+  /** 実物と同じ並びにするための枠の className */
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      className={cn("lull-skeleton-in", className)}
+    >
+      <span className="sr-only">{subject}を読み込んでいます</span>
+      {children}
+    </div>
+  );
+}

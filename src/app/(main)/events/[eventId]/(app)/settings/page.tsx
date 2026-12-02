@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Bone, LoadingRegion } from "@/components/lull/skeleton";
 import { canDeleteEvent, canEditEvent } from "@/lib/event-status";
 import { getEventDetail, getEventMembership } from "@/lib/queries/events";
 import { requireSessionForRender } from "@/lib/session";
@@ -84,18 +85,38 @@ async function SettingsContent({
   return <SettingsView event={event} reason={reason} footer={footer} />;
 }
 
+/**
+ * 設定の骨格。モバイルの固定バー（56px）と、欄ごとの見出し・入力欄を SettingsForm と同じ並びで出す。
+ * バーを骨格でも確保しておき、読み込み後に上から割り込ませない
+ */
 function SettingsSkeleton() {
-  const bar = "animate-pulse rounded bg-rule motion-reduce:animate-none";
   return (
-    <div
-      role="status"
-      aria-label="読み込んでいます"
-      className="flex flex-col gap-3 px-[18px] py-4 md:max-w-[860px] md:px-8 md:py-6"
-    >
-      <span className={`h-6 w-32 ${bar}`} />
-      {["a", "b", "c"].map((key) => (
-        <span key={key} className="h-28 rounded-[10px] bg-ticket md:bg-paper" />
-      ))}
-    </div>
+    <LoadingRegion subject="設定">
+      <div className="sticky top-0 z-30 grid min-h-14 grid-cols-[72px_1fr_72px] items-center gap-2.5 bg-paper px-[18px] py-2.5 md:hidden">
+        <Bone className="h-3 w-8" />
+        <Bone className="w-10 justify-self-center" />
+        <Bone className="h-9 w-14 justify-self-end rounded-md" />
+      </div>
+      <div className="flex flex-col gap-3 pb-10 md:max-w-[860px] md:gap-[18px] md:px-8 md:py-6">
+        <div className="hidden items-end justify-between md:flex">
+          <div className="flex flex-col gap-1">
+            <Bone className="h-4 w-16" />
+            <Bone className="h-7 w-14" />
+          </div>
+          <Bone className="h-11 w-24 rounded-md" />
+        </div>
+        <div className="md:hidden" />
+        {["basics", "seats", "fee"].map((key) => (
+          <div
+            key={key}
+            className="flex flex-col gap-2.5 border-rule border-t px-[18px] pt-3.5 first-of-type:border-t-0 md:gap-3 md:rounded-[10px] md:border-t-0 md:bg-paper md:p-4"
+          >
+            <Bone className="w-20" />
+            <Bone className="h-3 w-24" />
+            <Bone className="h-11 w-full rounded-md" />
+          </div>
+        ))}
+      </div>
+    </LoadingRegion>
   );
 }

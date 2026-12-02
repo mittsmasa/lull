@@ -21,7 +21,7 @@ export default function ProgramPage(
   props: PageProps<"/events/[eventId]/program">,
 ) {
   return (
-    <Suspense fallback={<PageSkeletonBody rows={6} />}>
+    <Suspense fallback={<PageSkeletonBody subject="演目" rows={6} />}>
       <ProgramContent params={props.params} />
     </Suspense>
   );

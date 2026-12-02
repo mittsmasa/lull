@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HandArt } from "@/components/lull/hand-art";
+import { Bone, LoadingRegion } from "@/components/lull/skeleton";
 import { Button } from "@/components/ui/button";
 import { formatDateJa } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -241,16 +242,16 @@ export function JoinExpired({
 /** 読み込み中。帯の形と、重なるパネルの骨格だけ先に出す */
 export function JoinSkeleton() {
   return (
-    <div role="status" aria-label="読み込み中">
+    <LoadingRegion subject="出演者の招待">
       <div className="h-[200px] bg-wine lg:h-[170px]" />
       <JoinOver width="ticket">
         <div className="flex flex-col gap-3 rounded-md bg-ticket px-4 py-3.5 shadow-[0_2px_0_rgba(43,34,32,0.12)]">
-          <span className="block h-4 w-1/3 rounded-sm bg-rule/60 motion-safe:animate-pulse" />
-          <span className="block h-4 w-2/3 rounded-sm bg-rule/60 motion-safe:animate-pulse" />
-          <span className="mt-2 block h-[46px] w-full rounded-md bg-rule/40 motion-safe:animate-pulse" />
+          <Bone className="w-1/3" />
+          <Bone className="w-2/3" />
+          <Bone className="mt-2 h-[46px] w-full rounded-md" />
         </div>
-        <span className="block h-[46px] w-full rounded-md bg-rule/40 motion-safe:animate-pulse" />
+        <Bone className="h-[46px] w-full rounded-md" />
       </JoinOver>
-    </div>
+    </LoadingRegion>
   );
 }

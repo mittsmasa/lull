@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { LoadingRegion } from "@/components/lull/skeleton";
 import { canCheckIn } from "@/lib/event-status";
 import { getEventMembership } from "@/lib/queries/events";
 import {
@@ -78,14 +79,10 @@ async function ReceptionContent({
 /** 読み込み中。カメラの面と下端の操作の形を先に出す */
 function ReceptionSkeleton() {
   return (
-    <div
-      role="status"
-      aria-label="読み込んでいます"
-      className="flex min-h-dvh flex-col bg-paper"
-    >
+    <LoadingRegion subject="受付" className="flex min-h-dvh flex-col bg-paper">
       <div className="min-h-14" />
       <div className="flex-1 bg-ink md:mx-6 md:mb-6 md:h-[440px] md:flex-none md:rounded-xl" />
       <div className="h-[88px] md:hidden" />
-    </div>
+    </LoadingRegion>
   );
 }

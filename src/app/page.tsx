@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { SkeletonBlock } from "@/app/_components/skeleton";
 import { TopEntry } from "@/app/_components/top-entry";
+import { Bone, LoadingRegion } from "@/components/lull/skeleton";
 import { getSessionForRender, validateReturnTo } from "@/lib/session";
 
 /** M0 サインイン / G5 トップの招待状への導線 */
@@ -19,13 +19,7 @@ export default function Page(props: PageProps<"/">) {
             当日の受付をひとつに。
           </p>
         </div>
-        <Suspense
-          fallback={
-            <div className="mt-auto flex flex-col gap-2 lg:mt-0">
-              <SkeletonBlock className="h-14 rounded-md" />
-            </div>
-          }
-        >
+        <Suspense fallback={<TopEntrySkeleton />}>
           <SignInGate searchParams={props.searchParams} />
         </Suspense>
       </main>
@@ -45,4 +39,29 @@ async function SignInGate({
   }
 
   return <TopEntry callbackURL={callbackURL} />;
+}
+
+/** 入口の骨格。招待状の券が無いとき（いちばん多い形）の TopEntry と同じ並び */
+function TopEntrySkeleton() {
+  return (
+    <LoadingRegion
+      subject="ログイン"
+      className="flex flex-1 flex-col gap-[18px] lg:flex-none"
+    >
+      <div className="flex flex-col gap-1.5 lg:hidden">
+        {["w-56", "w-52", "w-48"].map((w) => (
+          <div key={w} className="flex min-h-6 items-center gap-2.5">
+            <Bone className="h-[22px] w-11 rounded-full" />
+            <Bone className={`h-3 ${w}`} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-auto flex flex-col gap-2 lg:mt-0 lg:gap-3.5 lg:rounded-[10px] lg:bg-ticket lg:p-7">
+        <Bone className="hidden h-7 w-40 lg:block" />
+        <Bone className="h-14 w-full rounded-md" />
+        <Bone className="h-3 w-full" />
+        <Bone className="h-3 w-1/3" />
+      </div>
+    </LoadingRegion>
+  );
 }

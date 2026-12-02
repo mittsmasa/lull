@@ -14,7 +14,7 @@ export default function InvitationsPage(
   props: PageProps<"/events/[eventId]/invitations">,
 ) {
   return (
-    <Suspense fallback={<PageSkeletonBody rows={6} />}>
+    <Suspense fallback={<PageSkeletonBody subject="招待" rows={6} />}>
       <InvitationsContent params={props.params} />
     </Suspense>
   );

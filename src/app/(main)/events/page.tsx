@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AccountMenu } from "@/app/(main)/_components/account-menu";
+import { Bone, LoadingRegion } from "@/components/lull/skeleton";
 import { Button } from "@/components/ui/button";
 import { getEventsByUserId } from "@/lib/queries/events";
 import { requireSessionForRender } from "@/lib/session";
@@ -42,9 +43,8 @@ async function EventListContent() {
 
 function EventListSkeleton() {
   return (
-    <div
-      role="status"
-      aria-label="読み込んでいます"
+    <LoadingRegion
+      subject="発表会"
       className="grid gap-2.5 md:grid-cols-2 md:gap-4"
     >
       {["a", "b"].map((key) => (
@@ -52,11 +52,11 @@ function EventListSkeleton() {
           key={key}
           className="flex h-[120px] flex-col gap-3 rounded-[10px] bg-ticket p-4 md:bg-paper"
         >
-          <span className="h-[22px] w-16 animate-pulse rounded-full bg-rule motion-reduce:animate-none" />
-          <span className="h-4 w-2/3 animate-pulse rounded bg-rule motion-reduce:animate-none" />
-          <span className="h-3 w-1/2 animate-pulse rounded bg-rule motion-reduce:animate-none" />
+          <Bone className="h-[22px] w-16 rounded-full" />
+          <Bone className="w-2/3" />
+          <Bone className="h-3 w-1/2" />
         </div>
       ))}
-    </div>
+    </LoadingRegion>
   );
 }

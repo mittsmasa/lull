@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect, within } from "storybook/test";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -35,6 +36,7 @@ import { EmptyState } from "./empty-state";
 import { HandArt } from "./hand-art";
 import { Meter } from "./meter";
 import { FieldError, Notice } from "./notice";
+import { Bone, LoadingRegion } from "./skeleton";
 import { Ticket, TicketCut, TicketField } from "./ticket";
 
 /** キャンバスの Kit.dc.html と同じ並びの部品の見本 */
@@ -253,4 +255,33 @@ export const AlertDialogOpen: Story = {
       </AlertDialogContent>
     </AlertDialog>
   ),
+};
+
+/** 読み込み中の骨格。管理の一覧と同じ並び（見出しと操作、52px の行） */
+export const Loading: Story = {
+  render: () => (
+    <div className="w-[390px] bg-paper py-3">
+      <LoadingRegion subject="招待" className="flex flex-col gap-3 px-[18px]">
+        <div className="flex min-h-12 items-center justify-between">
+          <Bone className="h-6 w-28" />
+          <Bone className="h-9 w-28 rounded-md" />
+        </div>
+        <div className="flex flex-col rounded-[10px] bg-ticket px-3.5 py-1">
+          {["w-1/2", "w-2/3", "w-5/12"].map((w) => (
+            <span
+              key={w}
+              className="flex min-h-[52px] items-center border-rule border-b border-dotted last:border-b-0"
+            >
+              <Bone className={w} />
+            </span>
+          ))}
+        </div>
+      </LoadingRegion>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const status = within(canvasElement).getByRole("status");
+    await expect(status).toHaveAttribute("aria-busy", "true");
+    await expect(status).toHaveTextContent("招待を読み込んでいます");
+  },
 };

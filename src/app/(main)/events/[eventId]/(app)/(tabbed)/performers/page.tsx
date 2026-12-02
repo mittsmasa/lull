@@ -18,7 +18,7 @@ export default function PerformersPage(
   props: PageProps<"/events/[eventId]/performers">,
 ) {
   return (
-    <Suspense fallback={<PageSkeletonBody rows={5} />}>
+    <Suspense fallback={<PageSkeletonBody subject="出演者" rows={5} />}>
       <PerformersContent params={props.params} />
     </Suspense>
   );

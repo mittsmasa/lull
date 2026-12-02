@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { Bone, LoadingRegion } from "@/components/lull/skeleton";
 import { type RecentReply, selectRecentReplies } from "@/lib/event-home";
 import {
   getEventDetail,
@@ -74,14 +75,12 @@ async function EventHomeContent({
 }
 
 function HomeSkeleton() {
-  const bar = "animate-pulse rounded bg-rule motion-reduce:animate-none";
   return (
-    <div
-      role="status"
-      aria-label="読み込んでいます"
+    <LoadingRegion
+      subject="ホーム"
       className="flex flex-col gap-3 px-[18px] pb-6 md:gap-[18px] md:px-8 md:py-6"
     >
-      <span className={`h-6 w-64 ${bar}`} />
+      <Bone className="h-6 w-64" />
       <span className="h-[68px] rounded-[10px] bg-ticket md:h-[86px] md:bg-paper" />
       <div className="grid gap-2.5 md:grid-cols-3 md:gap-3">
         {["a", "b", "c"].map((key) => (
@@ -91,6 +90,6 @@ function HomeSkeleton() {
           />
         ))}
       </div>
-    </div>
+    </LoadingRegion>
   );
 }
