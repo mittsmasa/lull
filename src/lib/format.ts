@@ -12,6 +12,7 @@
  * | `Ja` | 単位を漢字で書く（"年月日"、"円"） |
  * | `Padded` | 月日を 2 桁にそろえる |
  * | `Yen` | 金額（円の整数）。`formatYen` は "¥1,000"、`formatYenJa` は "1,000 円" |
+ * | `Number` | 単位を付けず数字だけ |
  *
  * | 関数 | 例 |
  * |---|---|
@@ -22,11 +23,15 @@
  * | formatMonthDayDot | 2.13 SAT |
  * | formatDateDot | 2027.2.13 SAT |
  * | formatDateDotPadded | 2027.02.13 SAT |
+ * | formatDatetimeWeekday | 2027/2/13（土）19:00（時刻が無ければ日付まで） |
+ * | formatMonthDay | 2/13 |
  * | formatEpochDatetime | 2026/03/15 14:00 |
  * | formatEpochTime | 18:42 |
+ * | formatEpochMonthDay | 12/1 |
  * | formatEpochMonthDayJa | 12月1日 |
  * | formatYen | ¥1,000 |
  * | formatYenJa | 1,000 円 |
+ * | formatYenNumber | 61,000（単位は呼び出し側で小さく添える） |
  */
 
 /**
@@ -177,7 +182,7 @@ const WEEKDAYS_JA = ["日", "月", "火", "水", "木", "金", "土"] as const;
  * 管理画面の日時表記: "2027/2/13（土）19:00"。時刻が無ければ日付まで。
  * タイムゾーンを経由せず文字列から組み立てる（SSR でずれない）
  */
-export function formatEventDateJa(datetime: string): string {
+export function formatDatetimeWeekday(datetime: string): string {
   const p = parseDateParts(datetime);
   if (!p) return datetime;
   const week =
@@ -206,6 +211,6 @@ export function formatEpochMonthDay(ts: number): string {
 }
 
 /** 金額の数字だけ（"61,000"）。単位「円」は呼び出し側で小さく添える */
-export function formatAmount(amount: number): string {
+export function formatYenNumber(amount: number): string {
   return amount.toLocaleString("ja-JP");
 }

@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildDraftChecklist,
   type DraftChecklistInput,
   type NextActionInput,
+  selectDraftChecklist,
   selectEventCardFigure,
   selectNextAction,
+  selectRecentReplies,
 } from "./event-home";
 
 const stats: NextActionInput["stats"] = {
@@ -113,7 +114,7 @@ describe("selectNextAction", () => {
   });
 });
 
-describe("buildDraftChecklist", () => {
+describe("selectDraftChecklist", () => {
   const input: DraftChecklistInput = {
     eventId: "e1",
     event: {
@@ -134,7 +135,7 @@ describe("buildDraftChecklist", () => {
   };
 
   it("デザインの例（3 / 4）を組み立てる", () => {
-    const items = buildDraftChecklist(input);
+    const items = selectDraftChecklist(input);
     expect(items.map((i) => [i.label, i.done])).toEqual([
       ["日時と会場", true],
       ["料金", true],
@@ -156,7 +157,7 @@ describe("buildDraftChecklist", () => {
   });
 
   it("料金が無ければ未完了にし、無料で公開されると知らせる", () => {
-    const [, fees] = buildDraftChecklist({
+    const [, fees] = selectDraftChecklist({
       ...input,
       event: { ...input.event, attendanceFee: 0, afterPartyEnabled: false },
     });
@@ -168,7 +169,7 @@ describe("buildDraftChecklist", () => {
   });
 
   it("出演者もプログラムも無い・座席無制限", () => {
-    const items = buildDraftChecklist({
+    const items = selectDraftChecklist({
       ...input,
       event: { ...input.event, totalSeats: 0 },
       stats: {
@@ -185,7 +186,7 @@ describe("buildDraftChecklist", () => {
   });
 
   it("時刻がすべて決まっていればプログラムは済み", () => {
-    const items = buildDraftChecklist({
+    const items = selectDraftChecklist({
       ...input,
       stats: { ...input.stats, untimedProgramCount: 0 },
     });
@@ -230,5 +231,78 @@ describe("selectEventCardFigure", () => {
     expect(
       selectEventCardFigure({ ...card, status: "finished" }).meter,
     ).toBeUndefined();
+  });
+});
+
+describe("selectRecentReplies", () => {
+  type Inv = Parameters<typeof selectRecentReplies>[0][number];
+  const inv = (id: string, overrides: Partial<Inv> = {}): Inv => ({
+    id,
+    guestName: id,
+    status: "accepted",
+    invalidatedAt: null,
+    respondedAt: 100,
+    memberId: "m-organizer",
+    companionCount: 0,
+    afterPartyAttendance: null,
+    afterPartyCompanionCount: 0,
+    inviterDisplayName: "主催",
+    ...overrides,
+  });
+  const organizer = { id: "m-organizer", role: "organizer" as const };
+  const performer = { id: "m-performer", role: "performer" as const };
+  const opts = { limit: 5, afterPartyEnabled: true };
+
+  it("出演者は自分が発行した招待の回答だけを見る", () => {
+    const replies = selectRecentReplies(
+      [
+        inv("mine", { memberId: "m-performer" }),
+        inv("others", { memberId: "m-other" }),
+        inv("organizer's", { memberId: "m-organizer" }),
+      ],
+      performer,
+      opts,
+    );
+    expect(replies.map((r) => r.id)).toEqual(["mine"]);
+  });
+
+  it("主催者はだれが発行した招待の回答も見る", () => {
+    const replies = selectRecentReplies(
+      [inv("a", { memberId: "m-performer" }), inv("b", { memberId: null })],
+      organizer,
+      opts,
+    );
+    expect(replies).toHaveLength(2);
+  });
+
+  it("未回答と無効化された招待を外し、回答の新しい順に limit 件", () => {
+    const replies = selectRecentReplies(
+      [
+        inv("old", { respondedAt: 1 }),
+        inv("pending", { status: "pending", respondedAt: null }),
+        inv("invalidated", { invalidatedAt: 5, respondedAt: 9 }),
+        inv("declined", { status: "declined", respondedAt: 3 }),
+        inv("new", { respondedAt: 4 }),
+      ],
+      organizer,
+      { ...opts, limit: 2 },
+    );
+    expect(replies.map((r) => r.id)).toEqual(["new", "declined"]);
+  });
+
+  it("懇親会の人数は懇親会が無効なら 0", () => {
+    const answered = inv("a", {
+      afterPartyAttendance: "attending",
+      afterPartyCompanionCount: 1,
+    });
+    expect(
+      selectRecentReplies([answered], organizer, opts)[0].afterPartyCount,
+    ).toBe(2);
+    expect(
+      selectRecentReplies([answered], organizer, {
+        ...opts,
+        afterPartyEnabled: false,
+      })[0].afterPartyCount,
+    ).toBe(0);
   });
 });

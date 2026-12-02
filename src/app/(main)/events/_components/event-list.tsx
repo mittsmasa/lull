@@ -7,8 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { EventStatus, MemberRole } from "@/db/schema";
 import { selectEventCardFigure } from "@/lib/event-home";
+import { eventPath } from "@/lib/event-routes";
 import { statusLabels, statusVariants } from "@/lib/event-status";
-import { formatInviteDate, formatTime } from "@/lib/format";
+import { formatDateDot, formatTime } from "@/lib/format";
 
 export type EventListItem = {
   id: string;
@@ -89,7 +90,7 @@ function EventCard({ event }: { event: EventListItem }) {
   const figure = selectEventCardFigure(event);
   return (
     <Link
-      href={`/events/${event.id}`}
+      href={eventPath(event.id)}
       className="flex h-full flex-col gap-2.5 rounded-[10px] bg-ticket p-4 transition-shadow hover:shadow-[inset_0_0_0_1.5px_var(--l-line)] md:bg-paper"
     >
       <div className="flex items-center justify-between gap-2.5">
@@ -105,8 +106,7 @@ function EventCard({ event }: { event: EventListItem }) {
       </span>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-ink2 text-xs">
         <span className="font-num">
-          {formatInviteDate(event.startDatetime, "long")}{" "}
-          {formatTime(event.startDatetime)}
+          {formatDateDot(event.startDatetime)} {formatTime(event.startDatetime)}
         </span>
         <span>
           {figure.label} <span className="font-num">{figure.value}</span>{" "}

@@ -1,4 +1,4 @@
-import { formatAmount, formatEventDateJa } from "@/lib/format";
+import { formatDatetimeWeekday, formatYenNumber } from "@/lib/format";
 import {
   type SettingsEvent,
   SettingsHeading,
@@ -42,7 +42,7 @@ export function SettingsView({
               <Row label="名前">{event.name}</Row>
               <Row label="日時">
                 <span className="font-num">
-                  {formatEventDateJa(event.startDatetime.split("T")[0])}
+                  {formatDatetimeWeekday(event.startDatetime.split("T")[0])}
                   {open && ` 開場 ${open} ・`} 開演 {time(event.startDatetime)}
                 </span>
               </Row>
@@ -71,7 +71,7 @@ export function SettingsView({
                 <>
                   参加費{" "}
                   <span className="font-num">
-                    {formatAmount(event.attendanceFee)}
+                    {formatYenNumber(event.attendanceFee)}
                   </span>{" "}
                   円 / 人
                 </>
@@ -85,7 +85,7 @@ export function SettingsView({
                 <>
                   会費{" "}
                   <span className="font-num">
-                    {formatAmount(event.afterPartyFee)}
+                    {formatYenNumber(event.afterPartyFee)}
                   </span>{" "}
                   円 / 人
                   {event.afterPartyStartTime &&

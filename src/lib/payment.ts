@@ -43,6 +43,25 @@ export type Billing = {
 };
 
 /**
+ * 懇親会に参加する人数（本人 + 参加する同伴者）。請求・ホームの集計・最近の回答で同じ数を使う。
+ * - 出席でなければ 0
+ * - 懇親会が無効なら、回答が残っていても 0（後から無効にした場合も含む）
+ * - 本人が参加でないとき、同伴者だけの参加はない（action 側でも強制するが二重に防ぐ）
+ */
+export function countAfterPartyHeads(
+  settings: Pick<FeeSettings, "afterPartyEnabled">,
+  answer: Pick<
+    BillingAnswer,
+    "status" | "afterPartyAttendance" | "afterPartyCompanionCount"
+  >,
+): number {
+  if (answer.status !== "accepted" || !settings.afterPartyEnabled) return 0;
+  return answer.afterPartyAttendance === "attending"
+    ? 1 + answer.afterPartyCompanionCount
+    : 0;
+}
+
+/**
  * 現在の設定と回答から請求額を算出する。
  * 請求額は保存せず、常にこの関数で動的に計算する（受領記録とは非対称）。
  *
@@ -69,12 +88,7 @@ export function calcBilling(
   const attendeeCount = 1 + answer.companionCount;
   const attendanceSubtotal = settings.attendanceFee * attendeeCount;
 
-  // 懇親会が無効なら（後から無効化された場合も含め）懇親会費は請求しない。
-  // 本人が参加でないとき、同伴者だけの参加はない（action 側でも強制するが二重に防ぐ）
-  const afterPartyCount =
-    settings.afterPartyEnabled && answer.afterPartyAttendance === "attending"
-      ? 1 + answer.afterPartyCompanionCount
-      : 0;
+  const afterPartyCount = countAfterPartyHeads(settings, answer);
   const afterPartySubtotal = settings.afterPartyFee * afterPartyCount;
 
   return {

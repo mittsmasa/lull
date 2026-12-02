@@ -11,6 +11,7 @@ import {
   events,
   VALID_TRANSITIONS,
 } from "@/db/schema";
+import { canDeleteEvent, canEditEvent } from "@/lib/event-status";
 import { isValidOnlineFee, STRIPE_MIN_AMOUNT_JPY } from "@/lib/payment";
 import { getConsumedSeats } from "@/lib/queries/invitations";
 import { requireSession } from "@/lib/session";
@@ -263,7 +264,7 @@ export async function updateEvent(
     return { error: "イベントが見つかりません" };
   }
 
-  if (event.status !== "draft" && event.status !== "published") {
+  if (!canEditEvent(event.status)) {
     return { error: "このステータスではイベントを編集できません" };
   }
 
@@ -455,7 +456,7 @@ export async function deleteEvent(eventId: string) {
     return { error: "イベントが見つかりません" };
   }
 
-  if (event.status !== "draft" && event.status !== "finished") {
+  if (!canDeleteEvent(event.status)) {
     return {
       error: "draft または finished ステータスのイベントのみ削除できます",
     };

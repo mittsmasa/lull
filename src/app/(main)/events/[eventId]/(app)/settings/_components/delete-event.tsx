@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
-import { describedBy, FormField } from "@/app/(main)/_components/form-field";
+import { FormField } from "@/app/(main)/_components/form-field";
 import { deleteEvent } from "@/app/(main)/events/_actions";
 import { Notice } from "@/components/lull/notice";
 import { Button } from "@/components/ui/button";
@@ -122,7 +122,6 @@ function DeleteEventDialog({
             error={mismatchMessage}
           >
             <Input
-              id={inputId}
               value={typed}
               placeholder={eventName}
               autoComplete="off"
@@ -130,10 +129,6 @@ function DeleteEventDialog({
                 setTyped(e.target.value);
                 setMismatch(false);
               }}
-              aria-invalid={mismatch ? true : undefined}
-              aria-describedby={describedBy(inputId, {
-                error: mismatchMessage,
-              })}
             />
           </FormField>
           {error && (

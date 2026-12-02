@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { type RecentReply, selectRecentReplies } from "@/lib/event-home";
 import {
   getEventDetail,
   getEventMembership,
@@ -8,7 +9,7 @@ import {
 } from "@/lib/queries/events";
 import { getInvitationsByEventId } from "@/lib/queries/invitations";
 import { requireSessionForRender } from "@/lib/session";
-import { EventHome, type RecentReply } from "../../_components/event-home";
+import { EventHome } from "../../_components/event-home";
 
 /** M3 ホーム（段階ごと） */
 export default function EventHomePage(props: PageProps<"/events/[eventId]">) {
@@ -40,28 +41,10 @@ async function EventHomeContent({
   let recentReplies: RecentReply[] = [];
   if (event.status === "published") {
     const invitations = await getInvitationsByEventId(eventId);
-    recentReplies = invitations
-      .filter(
-        (i) =>
-          i.respondedAt !== null &&
-          i.invalidatedAt === null &&
-          i.status !== "pending" &&
-          (member.role === "organizer" || i.memberId === member.id),
-      )
-      .sort((a, b) => (b.respondedAt ?? 0) - (a.respondedAt ?? 0))
-      .slice(0, RECENT_REPLY_LIMIT)
-      .map((i) => ({
-        id: i.id,
-        name: i.guestName,
-        companionCount: i.companionCount,
-        status: i.status,
-        afterPartyCount:
-          i.status === "accepted" && i.afterPartyAttendance === "attending"
-            ? 1 + i.afterPartyCompanionCount
-            : 0,
-        inviterDisplayName: i.inviterDisplayName,
-        respondedAt: i.respondedAt ?? 0,
-      }));
+    recentReplies = selectRecentReplies(invitations, member, {
+      limit: RECENT_REPLY_LIMIT,
+      afterPartyEnabled: event.afterPartyEnabled,
+    });
   }
 
   // 集計した時刻は「18:51 時点」として出す。要求ごとの時刻なので prerender から外す

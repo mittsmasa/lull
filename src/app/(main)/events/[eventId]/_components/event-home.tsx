@@ -9,20 +9,21 @@ import { Button } from "@/components/ui/button";
 import {
   EVENT_STATUSES,
   type EventStatus,
-  type InvitationStatus,
   type MemberRole,
   VALID_TRANSITIONS,
 } from "@/db/schema";
 import {
-  buildDraftChecklist,
   type NextAction,
+  type RecentReply,
+  selectDraftChecklist,
   selectNextAction,
 } from "@/lib/event-home";
+import { eventPath } from "@/lib/event-routes";
 import { statusLabels } from "@/lib/event-status";
 import {
-  formatAmount,
   formatEpochMonthDay,
   formatEpochTime,
+  formatYenNumber,
 } from "@/lib/format";
 import type { EventStats } from "@/lib/queries/events";
 import { cn } from "@/lib/utils";
@@ -42,18 +43,6 @@ export type HomeEvent = {
 };
 
 /** PC の「最近の回答」1 行 */
-export type RecentReply = {
-  id: string;
-  /** 回答者の名前（無ければ宛名なし） */
-  name: string | null;
-  companionCount: number;
-  status: InvitationStatus;
-  /** 懇親会の人数（本人を含む） */
-  afterPartyCount: number;
-  inviterDisplayName: string;
-  respondedAt: number;
-};
-
 type Props = {
   event: HomeEvent;
   role: MemberRole;
@@ -251,7 +240,7 @@ function DraftBody({
   stats: EventStats;
   canPublish: boolean;
 }) {
-  const items = buildDraftChecklist({ eventId: event.id, event, stats });
+  const items = selectDraftChecklist({ eventId: event.id, event, stats });
   const doneCount = items.filter((i) => i.done).length;
 
   return (
@@ -369,7 +358,7 @@ function PublishedBody({
   stats: EventStats;
   recentReplies: RecentReply[];
 }) {
-  const invitations = `/events/${event.id}/invitations`;
+  const invitations = eventPath(event.id, "invitations");
   const unlimited = event.totalSeats === 0;
   return (
     <>
@@ -520,15 +509,15 @@ function MoneyCard({
       ) : (
         <>
           <span className="font-num text-lg md:hidden">
-            {formatAmount(money.paidTotal)} / {formatAmount(money.billingTotal)}{" "}
-            円
+            {formatYenNumber(money.paidTotal)} /{" "}
+            {formatYenNumber(money.billingTotal)} 円
           </span>
           <span className={cn(num, "hidden md:block")}>
-            {formatAmount(money.paidTotal)}
+            {formatYenNumber(money.paidTotal)}
             <span className="ml-1 font-sans text-ink2 text-xs">円</span>
           </span>
           <span className="hidden text-ink2 text-xs md:block">
-            請求 {formatAmount(money.billingTotal)} 円
+            請求 {formatYenNumber(money.billingTotal)} 円
           </span>
           <MoneyFlags
             unpaid={money.unpaidCount}
@@ -597,7 +586,7 @@ function OngoingBody({
         <h2 className={eyebrow}>Collect at desk</h2>
         <span className="flex flex-wrap items-center justify-between gap-2 md:flex-col md:items-start md:gap-1">
           <span className={cn(num, "text-lg md:text-[26px]")}>
-            {formatAmount(stats.money.dueTotal)}
+            {formatYenNumber(stats.money.dueTotal)}
             <span className="ml-1 font-sans text-ink2 text-xs md:text-xs">
               円
             </span>
@@ -661,7 +650,7 @@ function FinishedBody({
   stats: EventStats;
 }) {
   const { money } = stats;
-  const reception = `/events/${event.id}/reception`;
+  const reception = eventPath(event.id, "reception");
   return (
     <div className="grid gap-2.5 md:grid-cols-3 md:gap-3">
       <section className={cn(surface, "gap-1")}>
@@ -682,8 +671,8 @@ function FinishedBody({
       <section className={cn(surface, "gap-1 md:hidden")}>
         <h2 className={eyebrow}>Money</h2>
         <span className="font-num text-lg">
-          {formatAmount(money.paidTotal)} / {formatAmount(money.billingTotal)}{" "}
-          円
+          {formatYenNumber(money.paidTotal)} /{" "}
+          {formatYenNumber(money.billingTotal)} 円
         </span>
         {money.unpaidCount > 0 && (
           <Badge variant="wait">未払い {money.unpaidCount} 組</Badge>
@@ -692,7 +681,7 @@ function FinishedBody({
           <>
             <Badge variant="alert">
               返金待ち {money.refundPendingCount} 組{" "}
-              {formatAmount(money.refundPendingAmount)}円
+              {formatYenNumber(money.refundPendingAmount)}円
             </Badge>
             <span className="text-ink2 text-xs">
               欠席者に残った入金。集計には含めない
@@ -704,11 +693,11 @@ function FinishedBody({
       <section className={cn(surface, "hidden gap-1 md:flex")}>
         <h2 className={eyebrow}>Received</h2>
         <span className={num}>
-          {formatAmount(money.paidTotal)}
+          {formatYenNumber(money.paidTotal)}
           <span className="ml-1 font-sans text-ink2 text-xs">円</span>
         </span>
         <span className="text-ink2 text-xs">
-          請求 {formatAmount(money.billingTotal)} 円
+          請求 {formatYenNumber(money.billingTotal)} 円
         </span>
         {money.unpaidCount > 0 && (
           <Badge variant="wait">未払い {money.unpaidCount} 組</Badge>
@@ -723,7 +712,7 @@ function FinishedBody({
         </span>
         {money.refundPendingCount > 0 ? (
           <Badge variant="alert">
-            {formatAmount(money.refundPendingAmount)}円 ・ 欠席者
+            {formatYenNumber(money.refundPendingAmount)}円 ・ 欠席者
           </Badge>
         ) : (
           <span className="text-ink2 text-xs">返金待ちはありません</span>

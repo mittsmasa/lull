@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { EventStatus } from "@/db/schema";
+import { eventPath } from "@/lib/event-routes";
 
 export type SettingsEvent = {
   id: string;
@@ -36,7 +37,7 @@ export function SettingsTopBar({
   return (
     <header className="sticky top-0 z-30 grid min-h-14 grid-cols-[72px_1fr_72px] items-center gap-2.5 bg-paper px-[18px] py-2.5 md:hidden">
       <Link
-        href={`/events/${eventId}`}
+        href={eventPath(eventId)}
         className="text-[13px] text-ink underline underline-offset-[3px]"
       >
         戻る

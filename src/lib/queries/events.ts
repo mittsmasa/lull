@@ -12,7 +12,8 @@ import {
   performerInvitations,
   programs,
 } from "@/db/schema";
-import { type MoneySummary, summarizeMoney } from "@/lib/payment";
+import { summarizeGuestRows } from "@/lib/event-stats";
+import type { MoneySummary } from "@/lib/payment";
 
 export type EventWithRole = {
   id: string;
@@ -35,7 +36,8 @@ export type EventWithRole = {
   checkedInCount: number;
 };
 
-// 一覧カードに出す段階ごとの数字。イベントごとの相関サブクエリで 1 回の select に収める
+// 一覧カードに出す段階ごとの数字。イベントごとの相関サブクエリで 1 回の select に収める。
+// 出席・来場の人数は getEventStats と同じ定義（出席かつ無効化されていない招待の本人 + 同伴者。event-stats.ts）
 const cardFigures = {
   programCount:
     sql<number>`(SELECT count(*) FROM programs p WHERE p.event_id = ${events.id})`.mapWith(
@@ -135,7 +137,7 @@ export type EventStats = {
   invitationDeclined: number;
   /** accepted 招待に紐づく同伴者数（無効化済み招待は除外） */
   acceptedCompanions: number;
-  /** 出席予定の総人数（accepted 本人 + その同伴者） */
+  /** 出席予定の総人数（accepted 本人 + その同伴者。無効化済みは除く。一覧カードの attendeeCount と同じ定義） */
   expectedAttendees: number;
   checkedInGuests: number;
   checkedInCompanions: number;
@@ -282,36 +284,12 @@ export const getEventStats = cache(async function getEventStats(
     }),
   ]);
 
-  // 出席の集計は無効化済みを除く（ほかの件数と同じ）。欠席・無効化で受領が残るものは返金待ちに数える
-  const billingRows = guestRows
-    .filter((r) => !(r.status === "accepted" && r.invalidatedAt !== null))
-    .map((r) => ({
-      status: r.status,
-      companionCount: r.companions.length,
-      afterPartyAttendance: r.afterPartyAttendance,
-      afterPartyCompanionCount: r.companions.filter(
-        (c) => c.afterPartyAttending,
-      ).length,
-      paidAt: r.paidAt,
-      paidMethod: r.paidMethod,
-      paidAmount: r.paidAmount,
-    }));
-  const attending = billingRows.filter((r) => r.status === "accepted");
-  const afterPartyAttendees = fees?.afterPartyEnabled
-    ? attending
-        .filter((r) => r.afterPartyAttendance === "attending")
-        .reduce((sum, r) => sum + 1 + r.afterPartyCompanionCount, 0)
-    : 0;
-  const notArrivedGroupCount = guestRows.filter(
-    (r) =>
-      r.status === "accepted" &&
-      r.invalidatedAt === null &&
-      (!r.checkedIn || r.companions.some((c) => !c.checkedIn)),
-  ).length;
-  const money = summarizeMoney(
-    billingRows,
-    fees ?? { attendanceFee: 0, afterPartyEnabled: false, afterPartyFee: 0 },
-  );
+  // 懇親会・来場待ち・お金は招待ごとの行から純粋関数で出す（event-stats.ts）
+  const { afterPartyAttendees, notArrivedGroupCount, money } =
+    summarizeGuestRows(
+      guestRows,
+      fees ?? { attendanceFee: 0, afterPartyEnabled: false, afterPartyFee: 0 },
+    );
 
   const invitationAccepted = invitationStats?.accepted ?? 0;
   const acceptedCompanions = companionStats?.total ?? 0;

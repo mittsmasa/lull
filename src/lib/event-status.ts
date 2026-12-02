@@ -16,10 +16,18 @@ export const statusVariants: Record<EventStatus, "yes" | "wait" | "no"> = {
   finished: "no",
 };
 
-/** 段階を進めるボタンのラベル（遷移先の段階で引く）。確認ダイアログの主ボタンは別に持つ */
+/** 段階を進めるボタンのラベル（遷移先の段階で引く）。確認ダイアログの主ボタンは transitionConfirmLabels */
 export const transitionLabels: Record<EventStatus, string> = {
   draft: "下書きに戻す",
   published: "招待状を公開する",
+  ongoing: "開催を始める",
+  finished: "終了する",
+};
+
+/** 段階を変える確認ダイアログの主ボタンのラベル（遷移先の段階で引く）。確認のタイトルと同じ動詞にそろえる */
+export const transitionConfirmLabels: Record<EventStatus, string> = {
+  draft: "下書きに戻す",
+  published: "公開する",
   ongoing: "開催を始める",
   finished: "終了する",
 };
@@ -43,11 +51,11 @@ export const canCheckIn = (status: EventStatus): boolean =>
 export const canReceivePayment = (status: EventStatus): boolean =>
   status === "ongoing";
 
-/** 設定（日時・会場・料金など）を編集できる段階か。サーバーの updateEvent と同じ条件 */
+/** 設定（日時・会場・料金など）を編集できる段階か。サーバーの updateEvent もこれで判定する */
 export const canEditEvent = (status: EventStatus): boolean =>
   status === "draft" || status === "published";
 
-/** 発表会を削除できる段階か。サーバーの deleteEvent と同じ条件 */
+/** 発表会を削除できる段階か。サーバーの deleteEvent もこれで判定する */
 export const canDeleteEvent = (status: EventStatus): boolean =>
   status === "draft" || status === "finished";
 
@@ -86,7 +94,7 @@ export type EventTabState =
  * ページ側の判定（招待の発行は公開中・開催中だけ、など）はそのまま残す。
  * ここはナビで先に知らせるための規則
  */
-export function eventTabState(
+export function selectEventTabState(
   tab: EventTab,
   status: EventStatus,
 ): EventTabState {

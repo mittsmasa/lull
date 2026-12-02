@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useId, useRef } from "react";
 import { toast } from "sonner";
-import { describedBy, FormField } from "@/app/(main)/_components/form-field";
+import { FormField } from "@/app/(main)/_components/form-field";
 import {
   type CreateEventState,
   createEvent,
@@ -109,13 +109,10 @@ export function CreateEventForm() {
           error={errors.name}
         >
           <Input
-            id={ids.name}
             name="name"
             required
             maxLength={100}
             defaultValue={fields?.name}
-            aria-invalid={errors.name ? true : undefined}
-            aria-describedby={describedBy(ids.name, { error: errors.name })}
           />
         </FormField>
 
@@ -128,14 +125,11 @@ export function CreateEventForm() {
               error={errors.date}
             >
               <Input
-                id={ids.date}
                 type="date"
                 name="date"
                 required
                 defaultValue={fields?.date}
                 className="font-num"
-                aria-invalid={errors.date ? true : undefined}
-                aria-describedby={describedBy(ids.date, { error: errors.date })}
               />
             </FormField>
           </div>
@@ -146,42 +140,29 @@ export function CreateEventForm() {
             error={errors.startTime}
           >
             <Input
-              id={ids.startTime}
               type="time"
               name="startTime"
               required
               defaultValue={fields?.startTime}
               className="font-num"
-              aria-invalid={errors.startTime ? true : undefined}
-              aria-describedby={describedBy(ids.startTime, {
-                error: errors.startTime,
-              })}
             />
           </FormField>
           <FormField id={ids.openTime} label="開場" error={errors.openTime}>
             <Input
-              id={ids.openTime}
               type="time"
               name="openTime"
               defaultValue={fields?.openTime}
               className="font-num"
-              aria-invalid={errors.openTime ? true : undefined}
-              aria-describedby={describedBy(ids.openTime, {
-                error: errors.openTime,
-              })}
             />
           </FormField>
         </div>
 
         <FormField id={ids.venue} label="会場" required error={errors.venue}>
           <Input
-            id={ids.venue}
             name="venue"
             required
             maxLength={200}
             defaultValue={fields?.venue}
-            aria-invalid={errors.venue ? true : undefined}
-            aria-describedby={describedBy(ids.venue, { error: errors.venue })}
           />
         </FormField>
 
@@ -192,15 +173,9 @@ export function CreateEventForm() {
           error={errors.address}
         >
           <Input
-            id={ids.address}
             name="address"
             maxLength={300}
             defaultValue={fields?.address}
-            aria-invalid={errors.address ? true : undefined}
-            aria-describedby={describedBy(ids.address, {
-              hint: true,
-              error: errors.address,
-            })}
           />
         </FormField>
 
@@ -212,7 +187,6 @@ export function CreateEventForm() {
             error={errors.totalSeats}
           >
             <Input
-              id={ids.totalSeats}
               name="totalSeats"
               type="number"
               inputMode="numeric"
@@ -220,11 +194,6 @@ export function CreateEventForm() {
               max={9999}
               defaultValue={seatsDefault}
               className="font-num"
-              aria-invalid={errors.totalSeats ? true : undefined}
-              aria-describedby={describedBy(ids.totalSeats, {
-                hint: true,
-                error: errors.totalSeats,
-              })}
             />
           </FormField>
         </div>

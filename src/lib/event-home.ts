@@ -1,6 +1,12 @@
-import type { EventStatus } from "@/db/schema";
-import { formatAmount, formatEventDateJa, formatMonthDay } from "@/lib/format";
-import type { MoneySummary } from "@/lib/payment";
+import type { EventStatus, InvitationStatus, MemberRole } from "@/db/schema";
+import { eventPath } from "@/lib/event-routes";
+import {
+  formatDatetimeWeekday,
+  formatMonthDay,
+  formatYenNumber,
+} from "@/lib/format";
+import { countAfterPartyHeads, type MoneySummary } from "@/lib/payment";
+import type { InvitationItem } from "@/lib/queries/invitations";
 
 // イベントのホーム（M3）と一覧（M1）で「何を出すか」を決める純関数。
 // 画面の部品は結果を描くだけにし、段階ごとの分岐はここに集める。
@@ -40,7 +46,6 @@ export function selectNextAction({
   status,
   stats,
 }: NextActionInput): NextAction {
-  const base = `/events/${eventId}`;
   switch (status) {
     case "draft":
       return {
@@ -53,7 +58,7 @@ export function selectNextAction({
               ? `演目は ${stats.programCount} 件。予定時刻が未定のものが ${stats.untimedProgramCount} 件あります。`
               : `演目は ${stats.programCount} 件。公開の前に並びを確かめてください。`,
         link: {
-          href: `${base}/program`,
+          href: eventPath(eventId, "program"),
           label: "プログラムへ",
           tone: "primary",
         },
@@ -67,7 +72,7 @@ export function selectNextAction({
             ? `未回答が ${stats.invitationPending} 組あります。リンクを送り直すなら招待の一覧から。`
             : undefined,
         link: {
-          href: `${base}/invitations`,
+          href: eventPath(eventId, "invitations"),
           label: "招待を作る",
           tone: "primary",
         },
@@ -77,7 +82,7 @@ export function selectNextAction({
         heading: "次にやること",
         title: "来場者を受け付ける",
         link: {
-          href: `${base}/reception`,
+          href: eventPath(eventId, "reception"),
           label: "受付を開く",
           tone: "primary",
         },
@@ -111,12 +116,16 @@ export function selectNextAction({
         link:
           refund > 0 || unpaid > 0
             ? {
-                href: `${base}/invitations?filter=${refund > 0 ? "refund" : "unpaid"}`,
+                href: eventPath(
+                  eventId,
+                  "invitations",
+                  `filter=${refund > 0 ? "refund" : "unpaid"}`,
+                ),
                 label: "招待で確認する",
                 tone: "secondary",
               }
             : {
-                href: `${base}/reception`,
+                href: eventPath(eventId, "reception"),
                 label: "来場を後から記録",
                 tone: "secondary",
               },
@@ -164,20 +173,22 @@ export type DraftChecklistInput = {
  * - 出演者: 主催者のほかに 1 人以上参加していれば済み
  * - プログラム: 演目があり、予定時刻の未定が無ければ済み
  */
-export function buildDraftChecklist({
+export function selectDraftChecklist({
   eventId,
   event,
   stats,
 }: DraftChecklistInput): ChecklistItem[] {
-  const base = `/events/${eventId}`;
-  const settings: HomeLink = { href: `${base}/settings`, label: "設定" };
+  const settings: HomeLink = {
+    href: eventPath(eventId, "settings"),
+    label: "設定",
+  };
   const seats =
     event.totalSeats === 0 ? "座席は無制限" : `${event.totalSeats} 席`;
   const hasFees = event.attendanceFee > 0 || event.afterPartyEnabled;
   const feeParts = [
-    `${formatAmount(event.attendanceFee)} 円`,
+    `${formatYenNumber(event.attendanceFee)} 円`,
     event.afterPartyEnabled
-      ? `懇親会 ${formatAmount(event.afterPartyFee)} 円`
+      ? `懇親会 ${formatYenNumber(event.afterPartyFee)} 円`
       : null,
   ].filter((p): p is string => p !== null);
   const performerParts = [
@@ -195,7 +206,7 @@ export function buildDraftChecklist({
       key: "schedule",
       label: "日時と会場",
       done: true,
-      summary: `${formatEventDateJa(event.startDatetime)} ・ ${event.venue} ・ ${seats}`,
+      summary: `${formatDatetimeWeekday(event.startDatetime)} ・ ${event.venue} ・ ${seats}`,
       shortSummary: `${formatMonthDay(event.startDatetime)} ${event.venue}`,
       link: settings,
     },
@@ -206,8 +217,10 @@ export function buildDraftChecklist({
       summary: hasFees ? feeParts.join(" ・ ") : "未設定（無料で公開されます）",
       shortSummary: hasFees
         ? [
-            formatAmount(event.attendanceFee),
-            event.afterPartyEnabled ? formatAmount(event.afterPartyFee) : null,
+            formatYenNumber(event.attendanceFee),
+            event.afterPartyEnabled
+              ? formatYenNumber(event.afterPartyFee)
+              : null,
           ]
             .filter((p): p is string => p !== null)
             .join(" + ")
@@ -228,7 +241,7 @@ export function buildDraftChecklist({
         stats.performerInvitationPendingCount === 0
           ? "まだいません"
           : performerParts.join(" ・ "),
-      link: { href: `${base}/performers`, label: "出演者" },
+      link: { href: eventPath(eventId, "performers"), label: "出演者" },
     },
     {
       key: "program",
@@ -243,7 +256,7 @@ export function buildDraftChecklist({
         stats.untimedProgramCount > 0
           ? `時刻未定 ${stats.untimedProgramCount}`
           : undefined,
-      link: { href: `${base}/program`, label: "プログラム" },
+      link: { href: eventPath(eventId, "program"), label: "プログラム" },
     },
   ];
 }
@@ -303,4 +316,60 @@ export function selectEventCardFigure(event: {
             : undefined,
       };
   }
+}
+
+export type RecentReply = {
+  id: string;
+  /** 回答者の名前（無ければ宛名なし） */
+  name: string | null;
+  companionCount: number;
+  status: InvitationStatus;
+  /** 懇親会の人数（本人を含む。countAfterPartyHeads） */
+  afterPartyCount: number;
+  inviterDisplayName: string;
+  respondedAt: number;
+};
+
+/**
+ * ホーム（公開中）の「最近の回答」。
+ * - 回答済み（出席・欠席）で無効化されていない招待だけ
+ * - 出演者は自分が発行した招待だけ見る（招待一覧と同じ範囲）。主催者はすべて
+ * - 回答の新しい順に limit 件
+ */
+export function selectRecentReplies(
+  invitations: Pick<
+    InvitationItem,
+    | "id"
+    | "guestName"
+    | "status"
+    | "invalidatedAt"
+    | "respondedAt"
+    | "memberId"
+    | "companionCount"
+    | "afterPartyAttendance"
+    | "afterPartyCompanionCount"
+    | "inviterDisplayName"
+  >[],
+  viewer: { id: string; role: MemberRole },
+  options: { limit: number; afterPartyEnabled: boolean },
+): RecentReply[] {
+  return invitations
+    .filter(
+      (i) =>
+        i.respondedAt !== null &&
+        i.invalidatedAt === null &&
+        i.status !== "pending" &&
+        (viewer.role === "organizer" || i.memberId === viewer.id),
+    )
+    .sort((a, b) => (b.respondedAt ?? 0) - (a.respondedAt ?? 0))
+    .slice(0, options.limit)
+    .map((i) => ({
+      id: i.id,
+      name: i.guestName,
+      companionCount: i.companionCount,
+      status: i.status,
+      afterPartyCount: countAfterPartyHeads(options, i),
+      inviterDisplayName: i.inviterDisplayName,
+      respondedAt: i.respondedAt ?? 0,
+    }));
 }

@@ -6,15 +6,16 @@ import { toast } from "sonner";
 import { AccountMenu } from "@/app/(main)/_components/account-menu";
 import { signOutAndReload } from "@/app/(main)/_components/sign-out";
 import { Badge } from "@/components/ui/badge";
+import { eventPath, eventTabOfSegment } from "@/lib/event-routes";
 import {
   EVENT_TABS,
   type EventTab,
   eventTabLabels,
-  eventTabState,
+  selectEventTabState,
   statusLabels,
   statusVariants,
 } from "@/lib/event-status";
-import { formatInviteDate } from "@/lib/format";
+import { formatMonthDayDot } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { EventNavData } from "./event-nav-data";
 
@@ -29,18 +30,6 @@ function useEventSegment(): string | null {
   return segments[0] ?? null;
 }
 
-/** いま開いているタブ */
-function activeTabOf(segment: string | null): EventTab | null {
-  if (segment === null) return "home";
-  return (EVENT_TABS as readonly string[]).includes(segment)
-    ? (segment as EventTab)
-    : null;
-}
-
-function tabHref(eventId: string, tab: EventTab): string {
-  return tab === "home" ? `/events/${eventId}` : `/events/${eventId}/${tab}`;
-}
-
 // ============================================================
 // サイドバー（PC）
 // ============================================================
@@ -50,7 +39,7 @@ const sideItem =
 
 export function SideNav({ nav }: { nav: EventNavData }) {
   const segment = useEventSegment();
-  const active = activeTabOf(segment);
+  const active = eventTabOfSegment(segment);
   const showCounts = nav.status === "draft" || nav.status === "published";
   const countOf: Partial<Record<EventTab, number>> = {
     program: nav.counts.program,
@@ -75,7 +64,7 @@ export function SideNav({ nav }: { nav: EventNavData }) {
         </p>
         <p className="text-ink2 text-xs">
           <span className="font-num">
-            {formatInviteDate(nav.startDatetime, "short")}
+            {formatMonthDayDot(nav.startDatetime)}
           </span>
           {" ・ "}
           {nav.role === "organizer" ? "主催" : "出演"}
@@ -86,7 +75,7 @@ export function SideNav({ nav }: { nav: EventNavData }) {
       </div>
 
       {EVENT_TABS.map((tab) => {
-        const state = eventTabState(tab, nav.status);
+        const state = selectEventTabState(tab, nav.status);
         const label = eventTabLabels[tab];
         if (state.kind === "locked") {
           return (
@@ -110,7 +99,7 @@ export function SideNav({ nav }: { nav: EventNavData }) {
         return (
           <Link
             key={tab}
-            href={tabHref(nav.eventId, tab)}
+            href={eventPath(nav.eventId, tab)}
             aria-current={active === tab ? "page" : undefined}
             className={cn(
               sideItem,
@@ -135,7 +124,7 @@ export function SideNav({ nav }: { nav: EventNavData }) {
       <div className="mt-auto flex flex-col gap-0.5 pt-6">
         {nav.role === "organizer" && (
           <Link
-            href={`/events/${nav.eventId}/settings`}
+            href={eventPath(nav.eventId, "settings")}
             aria-current={segment === "settings" ? "page" : undefined}
             className={cn(
               sideItem,
@@ -178,7 +167,7 @@ export function SideNavFallback() {
 export function TopBar({ nav }: { nav: EventNavData }) {
   const segment = useEventSegment();
   const isOrganizer = nav.role === "organizer";
-  const settingsHref = `/events/${nav.eventId}/settings`;
+  const settingsHref = eventPath(nav.eventId, "settings");
   // ホームの右上に「設定」（M3）。開催中は編集できないため出さない（M3-ongoing）
   const showSettings =
     isOrganizer && segment === null && nav.status !== "ongoing";
@@ -231,7 +220,7 @@ function TabMark({ on }: { on: boolean }) {
 }
 
 export function TabBar({ nav }: { nav: EventNavData }) {
-  const active = activeTabOf(useEventSegment());
+  const active = eventTabOfSegment(useEventSegment());
   return (
     <nav
       aria-label="発表会のタブ"
@@ -239,7 +228,7 @@ export function TabBar({ nav }: { nav: EventNavData }) {
       className="fixed inset-x-0 bottom-0 z-40 grid h-[calc(68px+env(safe-area-inset-bottom))] grid-cols-5 border-rule border-t bg-paper pb-[env(safe-area-inset-bottom)]"
     >
       {EVENT_TABS.map((tab) => {
-        const state = eventTabState(tab, nav.status);
+        const state = selectEventTabState(tab, nav.status);
         const label = eventTabLabels[tab];
         if (state.kind === "locked") {
           return (
@@ -260,7 +249,7 @@ export function TabBar({ nav }: { nav: EventNavData }) {
         return (
           <Link
             key={tab}
-            href={tabHref(nav.eventId, tab)}
+            href={eventPath(nav.eventId, tab)}
             aria-current={on ? "page" : undefined}
             className={cn(tabItem, on && "font-bold text-wine")}
           >

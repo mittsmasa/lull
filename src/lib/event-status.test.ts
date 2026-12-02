@@ -1,96 +1,79 @@
 import { describe, expect, it } from "vitest";
-import { EVENT_STATUSES } from "@/db/schema";
+import type { EventStatus } from "@/db/schema";
 import {
   canCheckIn,
   canDeleteEvent,
   canEditEvent,
   canReceivePayment,
-  eventTabState,
+  type EventTab,
+  selectEventTabState,
 } from "./event-status";
 
-describe("canCheckIn", () => {
-  it("ongoing と finished で true を返す", () => {
-    expect(canCheckIn("ongoing")).toBe(true);
-    expect(canCheckIn("finished")).toBe(true);
-  });
-
-  it("draft と published で false を返す", () => {
-    expect(canCheckIn("draft")).toBe(false);
-    expect(canCheckIn("published")).toBe(false);
-  });
-
-  it("全ステータスを網羅している", () => {
-    expect(EVENT_STATUSES.map(canCheckIn)).toEqual([false, false, true, true]);
-  });
+describe("段階ごとに受け付ける操作", () => {
+  // 段階名で引く。EVENT_STATUSES の並び順には依存しない
+  it.each<[EventStatus, boolean, boolean, boolean, boolean]>([
+    // status, checkIn, receivePayment, edit, delete
+    ["draft", false, false, true, true],
+    ["published", false, false, true, false],
+    ["ongoing", true, true, false, false],
+    ["finished", true, false, false, true],
+  ])(
+    "%s: 受付 %s / 会費受領 %s / 編集 %s / 削除 %s",
+    (status, checkIn, receivePayment, edit, del) => {
+      expect(canCheckIn(status)).toBe(checkIn);
+      expect(canReceivePayment(status)).toBe(receivePayment);
+      expect(canEditEvent(status)).toBe(edit);
+      expect(canDeleteEvent(status)).toBe(del);
+    },
+  );
 });
 
-describe("canReceivePayment", () => {
-  it("ongoing でのみ true を返す", () => {
-    expect(canReceivePayment("ongoing")).toBe(true);
+describe("selectEventTabState", () => {
+  it.each<[EventTab, EventStatus, ReturnType<typeof selectEventTabState>]>([
+    [
+      "invitations",
+      "draft",
+      {
+        kind: "locked",
+        hint: "公開後",
+        reason: "招待状を公開すると、ゲストの招待を作れます。",
+      },
+    ],
+    ["invitations", "published", { kind: "open" }],
+    ["invitations", "ongoing", { kind: "open" }],
+    ["invitations", "finished", { kind: "open" }],
+    [
+      "reception",
+      "draft",
+      {
+        kind: "locked",
+        hint: "当日",
+        reason: "開催を始めると、受付を開けます。",
+      },
+    ],
+    [
+      "reception",
+      "published",
+      {
+        kind: "locked",
+        hint: "当日",
+        reason: "開催を始めると、受付を開けます。",
+      },
+    ],
+    ["reception", "ongoing", { kind: "open", note: "開催中" }],
+    ["reception", "finished", { kind: "open", note: "後追い" }],
+  ])("%s タブ × %s", (tab, status, expected) => {
+    expect(selectEventTabState(tab, status)).toEqual(expected);
   });
 
-  it("finished では false を返す（会計は終了とともに締める）", () => {
-    expect(canReceivePayment("finished")).toBe(false);
-  });
-
-  it("draft と published で false を返す", () => {
-    expect(canReceivePayment("draft")).toBe(false);
-    expect(canReceivePayment("published")).toBe(false);
-  });
-});
-
-describe("canEditEvent / canDeleteEvent", () => {
-  it("編集は下書きと公開中、削除は下書きと終了だけ", () => {
-    expect(EVENT_STATUSES.map(canEditEvent)).toEqual([
-      true,
-      true,
-      false,
-      false,
-    ]);
-    expect(EVENT_STATUSES.map(canDeleteEvent)).toEqual([
-      true,
-      false,
-      false,
-      true,
-    ]);
-  });
-});
-
-describe("eventTabState", () => {
-  it("下書きでは招待と受付が押せず、理由を返す", () => {
-    expect(eventTabState("invitations", "draft")).toMatchObject({
-      kind: "locked",
-      hint: "公開後",
-    });
-    expect(eventTabState("reception", "draft")).toMatchObject({
-      kind: "locked",
-      hint: "当日",
-    });
-  });
-
-  it("公開中は招待が押せ、受付はまだ押せない", () => {
-    expect(eventTabState("invitations", "published")).toEqual({
-      kind: "open",
-    });
-    expect(eventTabState("reception", "published").kind).toBe("locked");
-  });
-
-  it("開催中と終了の受付は押せ、段階の印を付ける", () => {
-    expect(eventTabState("reception", "ongoing")).toEqual({
-      kind: "open",
-      note: "開催中",
-    });
-    expect(eventTabState("reception", "finished")).toEqual({
-      kind: "open",
-      note: "後追い",
-    });
-  });
-
-  it("ホーム・プログラム・出演者はどの段階でも押せる", () => {
-    for (const tab of ["home", "program", "performers"] as const) {
-      for (const status of EVENT_STATUSES) {
-        expect(eventTabState(tab, status)).toEqual({ kind: "open" });
-      }
-    }
+  it.each<[EventTab, EventStatus]>([
+    ["home", "draft"],
+    ["home", "finished"],
+    ["program", "draft"],
+    ["program", "ongoing"],
+    ["performers", "draft"],
+    ["performers", "finished"],
+  ])("%s タブは %s でも押せる", (tab, status) => {
+    expect(selectEventTabState(tab, status)).toEqual({ kind: "open" });
   });
 });

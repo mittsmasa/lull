@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
-import { describedBy, FormField } from "@/app/(main)/_components/form-field";
+import { FormField } from "@/app/(main)/_components/form-field";
 import {
   type UpdateEventFieldErrors,
   updateEvent,
@@ -140,6 +140,7 @@ export function SettingsForm({
       <form
         id={formId}
         ref={formRef}
+        aria-label="発表会の設定"
         onSubmit={handleSubmit}
         onChange={markDirty}
         className="flex flex-col gap-3 pb-10 md:max-w-[860px] md:gap-[18px] md:px-8 md:py-6"
@@ -172,13 +173,10 @@ export function SettingsForm({
             error={errors.name}
           >
             <Input
-              id={ids.name}
               name="name"
               required
               maxLength={100}
               defaultValue={event.name}
-              aria-invalid={errors.name ? true : undefined}
-              aria-describedby={describedBy(ids.name, { error: errors.name })}
             />
           </FormField>
           <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-[2fr_1fr_1fr] md:gap-4">
@@ -190,16 +188,11 @@ export function SettingsForm({
                 error={errors.date}
               >
                 <Input
-                  id={ids.date}
                   type="date"
                   name="date"
                   required
                   defaultValue={event.startDatetime.split("T")[0]}
                   className="font-num"
-                  aria-invalid={errors.date ? true : undefined}
-                  aria-describedby={describedBy(ids.date, {
-                    error: errors.date,
-                  })}
                 />
               </FormField>
             </div>
@@ -210,41 +203,28 @@ export function SettingsForm({
               error={errors.startTime}
             >
               <Input
-                id={ids.startTime}
                 type="time"
                 name="startTime"
                 required
                 defaultValue={time(event.startDatetime)}
                 className="font-num"
-                aria-invalid={errors.startTime ? true : undefined}
-                aria-describedby={describedBy(ids.startTime, {
-                  error: errors.startTime,
-                })}
               />
             </FormField>
             <FormField id={ids.openTime} label="開場" error={errors.openTime}>
               <Input
-                id={ids.openTime}
                 type="time"
                 name="openTime"
                 defaultValue={time(event.openDatetime)}
                 className="font-num"
-                aria-invalid={errors.openTime ? true : undefined}
-                aria-describedby={describedBy(ids.openTime, {
-                  error: errors.openTime,
-                })}
               />
             </FormField>
           </div>
           <FormField id={ids.venue} label="会場" required error={errors.venue}>
             <Input
-              id={ids.venue}
               name="venue"
               required
               maxLength={200}
               defaultValue={event.venue}
-              aria-invalid={errors.venue ? true : undefined}
-              aria-describedby={describedBy(ids.venue, { error: errors.venue })}
             />
           </FormField>
           <FormField
@@ -254,15 +234,9 @@ export function SettingsForm({
             error={errors.address}
           >
             <Input
-              id={ids.address}
               name="address"
               maxLength={300}
               defaultValue={event.address ?? ""}
-              aria-invalid={errors.address ? true : undefined}
-              aria-describedby={describedBy(ids.address, {
-                hint: true,
-                error: errors.address,
-              })}
             />
           </FormField>
           <div className="md:w-80">
@@ -273,7 +247,6 @@ export function SettingsForm({
               error={errors.totalSeats}
             >
               <Input
-                id={ids.totalSeats}
                 name="totalSeats"
                 type="number"
                 inputMode="numeric"
@@ -281,11 +254,6 @@ export function SettingsForm({
                 max={9999}
                 defaultValue={event.totalSeats === 0 ? "" : event.totalSeats}
                 className="font-num"
-                aria-invalid={errors.totalSeats ? true : undefined}
-                aria-describedby={describedBy(ids.totalSeats, {
-                  hint: true,
-                  error: errors.totalSeats,
-                })}
               />
             </FormField>
           </div>
@@ -300,7 +268,6 @@ export function SettingsForm({
               error={errors.attendanceFee}
             >
               <Input
-                id={ids.attendanceFee}
                 name="attendanceFee"
                 type="number"
                 inputMode="numeric"
@@ -308,11 +275,6 @@ export function SettingsForm({
                 max={1000000}
                 defaultValue={event.attendanceFee}
                 className="font-num"
-                aria-invalid={errors.attendanceFee ? true : undefined}
-                aria-describedby={describedBy(ids.attendanceFee, {
-                  hint: true,
-                  error: errors.attendanceFee,
-                })}
               />
             </FormField>
           </div>
@@ -349,7 +311,6 @@ export function SettingsForm({
                   error={errors.afterPartyFee}
                 >
                   <Input
-                    id={ids.afterPartyFee}
                     name="afterPartyFee"
                     type="number"
                     inputMode="numeric"
@@ -357,11 +318,6 @@ export function SettingsForm({
                     max={1000000}
                     defaultValue={event.afterPartyFee}
                     className="font-num"
-                    aria-invalid={errors.afterPartyFee ? true : undefined}
-                    aria-describedby={describedBy(ids.afterPartyFee, {
-                      hint: true,
-                      error: errors.afterPartyFee,
-                    })}
                   />
                 </FormField>
               </div>
@@ -372,12 +328,10 @@ export function SettingsForm({
                   error={errors.afterPartyStartTime}
                 >
                   <Input
-                    id={ids.afterPartyStartTime}
                     type="time"
                     name="afterPartyStartTime"
                     defaultValue={event.afterPartyStartTime ?? ""}
                     className="font-num"
-                    aria-invalid={errors.afterPartyStartTime ? true : undefined}
                   />
                 </FormField>
                 <FormField
@@ -386,11 +340,9 @@ export function SettingsForm({
                   error={errors.afterPartyVenue}
                 >
                   <Input
-                    id={ids.afterPartyVenue}
                     name="afterPartyVenue"
                     maxLength={200}
                     defaultValue={event.afterPartyVenue ?? ""}
-                    aria-invalid={errors.afterPartyVenue ? true : undefined}
                   />
                 </FormField>
               </div>
@@ -410,16 +362,10 @@ export function SettingsForm({
             error={errors.paymentNote}
           >
             <Textarea
-              id={ids.paymentNote}
               name="paymentNote"
               maxLength={500}
               rows={3}
               defaultValue={event.paymentNote ?? ""}
-              aria-invalid={errors.paymentNote ? true : undefined}
-              aria-describedby={describedBy(ids.paymentNote, {
-                hint: true,
-                error: errors.paymentNote,
-              })}
             />
           </FormField>
         </Section>

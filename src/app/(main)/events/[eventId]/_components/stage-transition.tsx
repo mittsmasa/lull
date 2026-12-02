@@ -15,7 +15,11 @@ import {
   ResponsiveModalTrigger,
 } from "@/components/ui/responsive-modal";
 import type { EventStatus } from "@/db/schema";
-import { statusLabels, transitionLabels } from "@/lib/event-status";
+import {
+  statusLabels,
+  transitionConfirmLabels,
+  transitionLabels,
+} from "@/lib/event-status";
 import { cn } from "@/lib/utils";
 
 type TransitionCopy = {
@@ -35,7 +39,7 @@ const COPY: Record<EventStatus, TransitionCopy> = {
     eyebrow: "Publish",
     title: "招待状を公開する",
     body: "メンバーがゲストの招待を作れるようになり、ゲストは招待状から回答できます。あとから下書きに戻せます。",
-    confirm: "公開する",
+    confirm: transitionConfirmLabels.published,
     done: "招待状を公開しました",
     variant: "outline",
   },
@@ -43,7 +47,7 @@ const COPY: Record<EventStatus, TransitionCopy> = {
     eyebrow: "Back to draft",
     title: "下書きに戻す",
     body: "ゲストの招待状は「準備中」になり、回答を受け付けなくなります。作った招待と届いた回答は残ります。",
-    confirm: "下書きに戻す",
+    confirm: transitionConfirmLabels.draft,
     done: "下書きに戻しました",
     variant: "quiet",
   },
@@ -51,7 +55,7 @@ const COPY: Record<EventStatus, TransitionCopy> = {
     eyebrow: "Open the doors",
     title: "開催を始める",
     body: "受付が使えるようになります。ゲストは回答を変更できなくなり、イベントの設定も編集できなくなります。公開中には戻せません。",
-    confirm: "開催を始める",
+    confirm: transitionConfirmLabels.ongoing,
     done: "開催を始めました",
     variant: "outline",
   },
@@ -59,7 +63,7 @@ const COPY: Record<EventStatus, TransitionCopy> = {
     eyebrow: "Close",
     title: "発表会を終了する",
     body: "新しい回答と受付での会費の受領ができなくなります。来場の後追い記録はできます。元に戻せません。",
-    confirm: "終了する",
+    confirm: transitionConfirmLabels.finished,
     done: "発表会を終了しました",
     variant: "quiet",
   },

@@ -5,6 +5,7 @@ import {
   calcChangeFloor,
   calcDue,
   calcShortfall,
+  countAfterPartyHeads,
   isFullyPaid,
   isPaid,
   isRefundPending,
@@ -18,6 +19,52 @@ const settings = {
   afterPartyEnabled: true,
   afterPartyFee: 1000,
 };
+
+describe("countAfterPartyHeads", () => {
+  const on = { afterPartyEnabled: true };
+  it("出席して参加する本人と、参加する同伴者を数える", () => {
+    expect(
+      countAfterPartyHeads(on, {
+        status: "accepted",
+        afterPartyAttendance: "attending",
+        afterPartyCompanionCount: 2,
+      }),
+    ).toBe(3);
+  });
+
+  it("懇親会が無効なら回答が残っていても 0", () => {
+    expect(
+      countAfterPartyHeads(
+        { afterPartyEnabled: false },
+        {
+          status: "accepted",
+          afterPartyAttendance: "attending",
+          afterPartyCompanionCount: 1,
+        },
+      ),
+    ).toBe(0);
+  });
+
+  it("出席でなければ 0", () => {
+    expect(
+      countAfterPartyHeads(on, {
+        status: "declined",
+        afterPartyAttendance: "attending",
+        afterPartyCompanionCount: 1,
+      }),
+    ).toBe(0);
+  });
+
+  it("本人が不参加なら同伴者だけの参加は数えない", () => {
+    expect(
+      countAfterPartyHeads(on, {
+        status: "accepted",
+        afterPartyAttendance: "declined",
+        afterPartyCompanionCount: 1,
+      }),
+    ).toBe(0);
+  });
+});
 
 describe("calcBilling", () => {
   it("参加費 + 懇親会費: 本人 + 同伴者 1、全員懇親会参加 → 500×2 + 1000×2 = 3000", () => {

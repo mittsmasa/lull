@@ -1,4 +1,8 @@
 import { type Browser, expect, type Page } from "@playwright/test";
+import {
+  transitionConfirmLabels,
+  transitionLabels,
+} from "../../src/lib/event-status";
 
 export const BASE_URL = `http://localhost:${process.env.E2E_PORT ?? 3000}`;
 export const ORGANIZER_STATE = "e2e/.auth/organizer.json";
@@ -100,18 +104,23 @@ export async function setEventFees(
   if (options.paymentNote !== undefined) {
     await page.getByLabel("支払いの案内").fill(options.paymentNote);
   }
-  await page.getByRole("button", { name: "保存する" }).first().click();
-  await expect(page.getByText("保存しました").first()).toBeVisible();
+  // 設定のフォームの中に限る。PC では見出しと末尾に同じ送信ボタンが並ぶため、見出しの方を押す
+  const form = page.getByRole("form", { name: "発表会の設定" });
+  await form.getByRole("button", { name: "保存する" }).first().click();
+  // 保存の知らせはモバイル用（md:hidden）と PC 用の 2 つ。表示されている方だけを見る
+  await expect(
+    form.getByRole("status").filter({ hasText: "保存しました" }),
+  ).toBeVisible();
 }
 
 // 段階を変える。ホームの帯の横のボタンを押し、確認ダイアログの主ボタンで確定する。
-// 引数は確認の主ボタンの文言（公開する / 開催を始める / 終了する / 下書きに戻す）
-const TRANSITION_TRIGGERS: Record<string, string> = {
-  公開する: "招待状を公開する",
-  開催を始める: "開催を始める",
-  終了する: "終了する",
-  下書きに戻す: "下書きに戻す",
-};
+// 引数は確認の主ボタンの文言（公開する / 開催を始める / 終了する / 下書きに戻す）。
+// 帯のボタンの文言は画面と同じ表（transitionLabels / transitionConfirmLabels）から引く
+const TRANSITION_TRIGGERS: Record<string, string> = Object.fromEntries(
+  (Object.keys(transitionLabels) as (keyof typeof transitionLabels)[]).map(
+    (status) => [transitionConfirmLabels[status], transitionLabels[status]],
+  ),
+);
 
 export async function changeEventStatus(
   page: Page,
