@@ -1,10 +1,36 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "./empty-state";
 import { HandArt } from "./hand-art";
 import { Meter } from "./meter";
@@ -135,5 +161,96 @@ export const AppSide: Story = {
         action={<Button size="sm">招待を作る</Button>}
       />
     </div>
+  ),
+};
+
+/** 入力欄の見本。空の Textarea が 80px の高さを保つことを VRT で見る */
+export const Fields: Story = {
+  render: () => (
+    <div className="flex w-[480px] flex-col gap-6 bg-ticket p-6">
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="kit-note">ひとこと</Label>
+        <Textarea id="kit-note" placeholder="当日のご連絡など" />
+      </div>
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="kit-note-filled">プログラムの説明</Label>
+        <Textarea
+          id="kit-note-filled"
+          defaultValue={
+            "ショパン：ノクターン 第2番\n弾き終わったら乾杯します。"
+          }
+        />
+      </div>
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="kit-select">並び順</Label>
+        <Select defaultValue="replied">
+          <SelectTrigger id="kit-select" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="replied">回答が新しい順</SelectItem>
+            <SelectItem value="name">名前順</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  ),
+};
+
+/** 開いた Select の一覧 */
+export const SelectOpen: Story = {
+  render: () => (
+    <div className="w-[320px]">
+      <Select defaultValue="replied" defaultOpen>
+        <SelectTrigger aria-label="並び順" className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="replied">回答が新しい順</SelectItem>
+          <SelectItem value="name">名前順</SelectItem>
+          <SelectItem value="issuer">発行者順</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  ),
+};
+
+export const DialogOpen: Story = {
+  render: () => (
+    <Dialog open>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>名前の変更</DialogTitle>
+          <DialogDescription>
+            招待状と受付の一覧に出る名前です。
+          </DialogDescription>
+        </DialogHeader>
+        <Input aria-label="名前" defaultValue="山田 太郎" />
+        <DialogFooter>
+          <Button variant="quiet">キャンセル</Button>
+          <Button>保存する</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+};
+
+/** Dialog と同じく枠線なし・rounded-xl・影で出ることを VRT で見る */
+export const AlertDialogOpen: Story = {
+  render: () => (
+    <AlertDialog open>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>招待の削除</AlertDialogTitle>
+          <AlertDialogDescription>
+            招待状のリンクは使えなくなります。
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>キャンセル</AlertDialogCancel>
+          <AlertDialogAction>削除する</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   ),
 };
