@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { formatDateJa } from "@/lib/format";
 import { needsMembership, selectJoinView } from "@/lib/join-view";
 import { getEventMembership } from "@/lib/queries/events";
 import { getPerformerInvitationByToken } from "@/lib/queries/members";
@@ -8,9 +7,11 @@ import { getSessionForRender } from "@/lib/session";
 import { JoinForm } from "./_components/join-form";
 import {
   JoinBand,
+  JoinExpired,
+  JoinInvalid,
   JoinShell,
   JoinSkeleton,
-  JoinUnavailable,
+  JoinUsed,
 } from "./_components/join-parts";
 
 export default function JoinPage(props: PageProps<"/join/[token]">) {
@@ -53,37 +54,17 @@ async function JoinContent({
       redirect(`/events/${invitation?.event.id}`);
       break;
     case "invalid":
-      return (
-        <JoinUnavailable tab="Invalid link" title="この招待リンクは無効です">
-          リンクが取り消されたか、URL
-          が途中で切れています。主催者に確認してください。
-        </JoinUnavailable>
-      );
+      return <JoinInvalid />;
     case "used":
-      return (
-        <JoinUnavailable
-          tab="Already used"
-          title="この招待リンクはすでに使われています"
-        >
-          招待リンクは 1 人につき 1
-          本です。参加したい場合は、主催者に新しいリンクを頼んでください。
-        </JoinUnavailable>
-      );
+      return <JoinUsed />;
     case "expired":
       // invitation は expired のとき必ずある（selectJoinView の判定順）
       if (!invitation) return null;
       return (
-        <>
-          <JoinBand
-            variant="closed"
-            eyebrow="CLOSED"
-            eventName={invitation.event.name}
-          />
-          <JoinUnavailable title="この招待リンクは期限切れです" afterBand>
-            発表会は {formatDateJa(invitation.event.startDatetime)}{" "}
-            に終わりました。
-          </JoinUnavailable>
-        </>
+        <JoinExpired
+          eventName={invitation.event.name}
+          startDatetime={invitation.event.startDatetime}
+        />
       );
     case "form":
       if (!invitation) return null;
@@ -103,5 +84,9 @@ async function JoinContent({
           />
         </>
       );
+    default: {
+      const unreachable: never = view;
+      throw new Error(`未知の参加ページの表示: ${JSON.stringify(unreachable)}`);
+    }
   }
 }
