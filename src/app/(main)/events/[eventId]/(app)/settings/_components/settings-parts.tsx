@@ -10,7 +10,7 @@ export type SettingsEvent = {
   openDatetime: string | null;
   venue: string;
   address: string | null;
-  totalSeats: number;
+  totalSeats: number | null;
   attendanceFee: number;
   afterPartyEnabled: boolean;
   afterPartyVenue: string | null;

@@ -25,7 +25,7 @@
 | open_time | text? | 開場時刻 (`HH:mm`) |
 | start_time | text? | 開演時刻 |
 | status | text | `'draft'` → `'inviting'` → `'live'` → `'archived'` |
-| total_seats | integer | 座席プール総数 |
+| total_seats | integer? | 座席プール総数。null = 無制限 |
 | current_program_id | text? | 当日進行中の演目 (FK → programs) |
 | created_at | integer | |
 | updated_at | integer | |

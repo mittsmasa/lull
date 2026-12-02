@@ -23,7 +23,7 @@ export type EventWithRole = {
   startDatetime: string;
   openDatetime: string | null;
   status: EventStatus;
-  totalSeats: number;
+  totalSeats: number | null;
   currentProgramId: string | null;
   createdAt: number;
   updatedAt: number;

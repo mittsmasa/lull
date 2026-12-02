@@ -21,6 +21,20 @@ import { isStripeEnabled } from "@/lib/stripe";
 // Zod バリデーションスキーマ
 // ============================================================
 
+// 座席数。null（空欄）= 無制限
+const totalSeatsSchema = z
+  .number("座席数は数字で入力してください。")
+  .int("座席数は整数で入力してください。")
+  .min(1, "座席数は 1 以上にしてください。空欄なら無制限です。")
+  .max(9999, "座席数は 9999 席までにしてください。")
+  .nullable();
+
+/** 座席数の欄の値。空欄は null（無制限）、それ以外は数値として検証に回す */
+function parseTotalSeats(value: FormDataEntryValue | null): number | null {
+  const text = typeof value === "string" ? value.trim() : "";
+  return text === "" ? null : Number(text);
+}
+
 // エラー文は欄のそばにそのまま出すため、直し方まで書く
 const createEventSchema = z.object({
   name: z
@@ -43,11 +57,7 @@ const createEventSchema = z.object({
     .string()
     .max(300, "住所は 300 文字までにしてください。")
     .optional(),
-  totalSeats: z
-    .number("座席数は数字で入力してください。")
-    .int("座席数は整数で入力してください。")
-    .min(0, "座席数は 0 以上にしてください。空欄なら無制限です。")
-    .max(9999, "座席数は 9999 席までにしてください。"),
+  totalSeats: totalSeatsSchema,
 });
 
 // 欄のエラー文は createEventSchema と同じく直し方まで書く
@@ -80,12 +90,7 @@ const updateEventSchema = z.object({
     .max(300, "住所は 300 文字までにしてください。")
     .nullable()
     .optional(),
-  totalSeats: z
-    .number("座席数は数字で入力してください。")
-    .int("座席数は整数で入力してください。")
-    .min(0, "座席数は 0 以上にしてください。空欄なら無制限です。")
-    .max(9999, "座席数は 9999 席までにしてください。")
-    .optional(),
+  totalSeats: totalSeatsSchema.optional(),
   attendanceFee: z
     .number("参加費は数字で入力してください。")
     .int("参加費は整数で入力してください。")
@@ -178,7 +183,7 @@ export async function createEvent(
     openTime: formData.get("openTime") || undefined,
     venue: formData.get("venue"),
     address: formData.get("address") || undefined,
-    totalSeats: Number(formData.get("totalSeats")),
+    totalSeats: parseTotalSeats(formData.get("totalSeats")),
   });
 
   if (!parsed.success) {
@@ -319,7 +324,7 @@ export async function updateEvent(
       ? formData.get("address") || null
       : undefined,
     totalSeats: formData.has("totalSeats")
-      ? Number(formData.get("totalSeats"))
+      ? parseTotalSeats(formData.get("totalSeats"))
       : undefined,
     attendanceFee: formData.has("attendanceFee")
       ? Number(formData.get("attendanceFee"))
@@ -389,7 +394,7 @@ export async function updateEvent(
   if (rest.venue !== undefined) updateData.venue = rest.venue;
   if (rest.address !== undefined) updateData.address = rest.address;
   if (rest.totalSeats !== undefined) {
-    if (rest.totalSeats > 0) {
+    if (rest.totalSeats !== null) {
       const consumed = await getConsumedSeats(eventId);
       if (rest.totalSeats < consumed) {
         return invalid({

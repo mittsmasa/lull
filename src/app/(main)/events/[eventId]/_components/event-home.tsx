@@ -35,7 +35,7 @@ export type HomeEvent = {
   status: EventStatus;
   startDatetime: string;
   venue: string;
-  totalSeats: number;
+  totalSeats: number | null;
   attendanceFee: number;
   afterPartyEnabled: boolean;
   afterPartyFee: number;
@@ -359,7 +359,8 @@ function PublishedBody({
   recentReplies: RecentReply[];
 }) {
   const invitations = eventPath(event.id, "invitations");
-  const unlimited = event.totalSeats === 0;
+  const { totalSeats } = event;
+  const unlimited = totalSeats === null;
   return (
     <>
       <div className="grid gap-2.5 md:grid-cols-3 md:gap-3">
@@ -397,7 +398,7 @@ function PublishedBody({
               <span className="text-ink2 text-xs md:hidden">
                 残り{" "}
                 <span className="font-num">
-                  {Math.max(0, event.totalSeats - stats.expectedAttendees)}
+                  {Math.max(0, totalSeats - stats.expectedAttendees)}
                 </span>
               </span>
             )}
@@ -405,7 +406,7 @@ function PublishedBody({
           <span className={cn(num, "text-[22px] md:text-[26px]")}>
             {unlimited
               ? `${stats.expectedAttendees}`
-              : `${stats.expectedAttendees} / ${event.totalSeats}`}
+              : `${stats.expectedAttendees} / ${totalSeats}`}
             {unlimited && (
               <span className="font-sans text-ink2 text-xs"> 名</span>
             )}
@@ -413,7 +414,7 @@ function PublishedBody({
           {!unlimited && (
             <Meter
               value={stats.expectedAttendees}
-              max={event.totalSeats}
+              max={totalSeats}
               label="座席の埋まり"
             />
           )}
@@ -422,8 +423,7 @@ function PublishedBody({
               "座席は無制限"
             ) : (
               <span className="hidden md:inline">
-                残り {Math.max(0, event.totalSeats - stats.expectedAttendees)}{" "}
-                席
+                残り {Math.max(0, totalSeats - stats.expectedAttendees)} 席
               </span>
             )}
             {event.afterPartyEnabled && (

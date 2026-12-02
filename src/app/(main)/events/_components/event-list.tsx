@@ -18,7 +18,7 @@ export type EventListItem = {
   startDatetime: string;
   status: EventStatus;
   role: MemberRole;
-  totalSeats: number;
+  totalSeats: number | null;
   programCount: number;
   attendeeCount: number;
   checkedInCount: number;

@@ -38,9 +38,6 @@ export function CreateEventForm() {
     CreateEventState,
     FormData
   >(async (prev, formData) => {
-    // 空欄 = 無制限。サーバーの表現（0）に変える
-    const seats = String(formData.get("totalSeats") ?? "").trim();
-    formData.set("totalSeats", seats === "" ? "0" : seats);
     const result = await createEvent(prev, formData);
     if (result && "event" in result) {
       toast.success("発表会を作りました");
@@ -62,10 +59,6 @@ export function CreateEventForm() {
     );
     first?.focus();
   }, [state]);
-
-  // 座席数は 0 を「空欄（無制限）」として戻す
-  const seatsDefault =
-    fields?.totalSeats === "0" ? "" : (fields?.totalSeats ?? "");
 
   return (
     <form
@@ -190,9 +183,9 @@ export function CreateEventForm() {
               name="totalSeats"
               type="number"
               inputMode="numeric"
-              min={0}
+              min={1}
               max={9999}
-              defaultValue={seatsDefault}
+              defaultValue={fields?.totalSeats ?? ""}
               className="font-num"
             />
           </FormField>

@@ -91,9 +91,6 @@ export function SettingsForm({
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    // 空欄 = 無制限。サーバーの表現（0）に変える
-    const seats = String(formData.get("totalSeats") ?? "").trim();
-    formData.set("totalSeats", seats === "" ? "0" : seats);
     startTransition(async () => {
       let result: Awaited<ReturnType<typeof updateEvent>>;
       try {
@@ -263,9 +260,9 @@ export function SettingsForm({
                 name="totalSeats"
                 type="number"
                 inputMode="numeric"
-                min={0}
+                min={1}
                 max={9999}
-                defaultValue={event.totalSeats === 0 ? "" : event.totalSeats}
+                defaultValue={event.totalSeats ?? ""}
                 className="font-num"
               />
             </FormField>

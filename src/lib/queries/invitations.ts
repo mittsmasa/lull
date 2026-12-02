@@ -35,7 +35,7 @@ export type EventForInvitationManagement = {
   id: string;
   name: string;
   status: EventStatus;
-  totalSeats: number;
+  totalSeats: number | null;
   attendanceFee: number;
   afterPartyEnabled: boolean;
   afterPartyFee: number;
@@ -95,7 +95,7 @@ export type InvitationForResponse = {
     startDatetime: string;
     openDatetime: string | null;
     status: EventStatus;
-    totalSeats: number;
+    totalSeats: number | null;
     showProgram: boolean;
     attendanceFee: number;
     afterPartyEnabled: boolean;
@@ -107,7 +107,7 @@ export type InvitationForResponse = {
 };
 
 export type SeatSummary = {
-  totalSeats: number;
+  totalSeats: number | null;
   consumed: number;
   remaining: number | null;
 };
@@ -273,13 +273,13 @@ export async function getConsumedSeats(eventId: string): Promise<number> {
 /** 座席サマリー */
 export async function getSeatSummary(
   eventId: string,
-  totalSeats: number,
+  totalSeats: number | null,
 ): Promise<SeatSummary> {
   const consumed = await getConsumedSeats(eventId);
   return {
     totalSeats,
     consumed,
-    remaining: totalSeats === 0 ? null : totalSeats - consumed,
+    remaining: totalSeats === null ? null : totalSeats - consumed,
   };
 }
 

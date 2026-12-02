@@ -154,7 +154,7 @@ export type DraftChecklistInput = {
   event: {
     startDatetime: string;
     venue: string;
-    totalSeats: number;
+    totalSeats: number | null;
     attendanceFee: number;
     afterPartyEnabled: boolean;
     afterPartyFee: number;
@@ -185,7 +185,7 @@ export function selectDraftChecklist({
     label: "設定",
   };
   const seats =
-    event.totalSeats === 0 ? "座席は無制限" : `${event.totalSeats} 席`;
+    event.totalSeats === null ? "座席は無制限" : `${event.totalSeats} 席`;
   const hasFees = event.attendanceFee > 0 || event.afterPartyEnabled;
   const feeParts = [
     `${formatYenNumber(event.attendanceFee)} 円`,
@@ -277,7 +277,7 @@ export type EventCardFigure = {
  */
 export function selectEventCardFigure(event: {
   status: EventStatus;
-  totalSeats: number;
+  totalSeats: number | null;
   programCount: number;
   attendeeCount: number;
   checkedInCount: number;
@@ -290,7 +290,7 @@ export function selectEventCardFigure(event: {
         unit: "件",
       };
     case "published":
-      return event.totalSeats === 0
+      return event.totalSeats === null
         ? { label: "出席", value: String(event.attendeeCount), unit: "名" }
         : {
             label: "出席",

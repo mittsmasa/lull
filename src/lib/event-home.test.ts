@@ -172,7 +172,7 @@ describe("selectDraftChecklist", () => {
   it("出演者もプログラムも無い・座席無制限", () => {
     const items = selectDraftChecklist({
       ...input,
-      event: { ...input.event, totalSeats: 0 },
+      event: { ...input.event, totalSeats: null },
       stats: {
         performerCount: 0,
         performerInvitationPendingCount: 0,
@@ -221,7 +221,7 @@ describe("selectEventCardFigure", () => {
       meter: { value: 28, max: 40 },
     });
     expect(
-      selectEventCardFigure({ ...card, status: "published", totalSeats: 0 }),
+      selectEventCardFigure({ ...card, status: "published", totalSeats: null }),
     ).toEqual({ label: "出席", value: "28", unit: "名" });
   });
 

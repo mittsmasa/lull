@@ -90,7 +90,7 @@ async function InvitationResponseContent({
 
   const { event } = invitation;
   const seats =
-    event.totalSeats > 0 &&
+    event.totalSeats !== null &&
     (event.status === "published" || event.status === "ongoing")
       ? await getSeatSummary(event.id, event.totalSeats)
       : null;
