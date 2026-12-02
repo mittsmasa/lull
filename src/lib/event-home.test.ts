@@ -23,7 +23,8 @@ describe("selectNextAction", () => {
     [
       "published",
       "ゲストに招待状を届ける",
-      "/events/e1/invitations",
+      // 招待の一覧で発行シートを開いた状態
+      "/events/e1/invitations?new=1",
       "招待を作る",
     ],
     ["ongoing", "来場者を受け付ける", "/events/e1/reception", "受付を開く"],

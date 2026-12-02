@@ -1,0 +1,246 @@
+"use client";
+
+import { useRouter, useSearchParams } from "next/navigation";
+import { useId, useOptimistic, useTransition } from "react";
+import { toast } from "sonner";
+import {
+  PageBody,
+  PageHead,
+  surfaceClass,
+} from "@/app/(main)/events/[eventId]/_components/page-parts";
+import {
+  deleteProgram,
+  reorderPrograms,
+  toggleShowProgram,
+} from "@/app/(main)/events/[eventId]/(app)/(tabbed)/program/_actions";
+import { EmptyState } from "@/components/lull/empty-state";
+import { Notice } from "@/components/lull/notice";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { useDeferredDelete } from "@/hooks/use-deferred-delete";
+import {
+  formatDurationSummary,
+  programHeadline,
+  summarizeProgramDuration,
+} from "@/lib/program-view";
+import type {
+  EventForProgramManagement,
+  MemberOption,
+  ProgramWithPerformers,
+} from "@/lib/queries/programs";
+import { setSearchParams } from "@/lib/search-params";
+import { cn } from "@/lib/utils";
+import { ProgramEditSheet } from "./program-edit-sheet";
+import { ProgramList } from "./program-list";
+
+type Props = {
+  event: EventForProgramManagement;
+  programs: ProgramWithPerformers[];
+  members: MemberOption[];
+  isOrganizer: boolean;
+};
+
+/**
+ * M6 プログラム。当日の順に並べた 1 本の列。つまみで並べ替え、行を押すと編集（?edit=）。
+ * 予定時刻・所要が未定の行は目立たせ、所要の合計を下に出す。終了後は読むだけ。
+ * 削除は確認せず、トーストで取り消せる（K1）
+ */
+export function ProgramView({ event, programs, members, isOrganizer }: Props) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const canModify = event.status !== "finished";
+
+  const { schedule, pendingIds } = useDeferredDelete((programId) => {
+    void deleteProgram(event.id, programId).then((result) => {
+      if (result?.error) {
+        toast.error(`演目を削除できませんでした。${result.error}`);
+        router.refresh();
+      }
+    });
+  });
+
+  const visible = programs.filter((p) => !pendingIds.has(p.id));
+  const performerFilter = searchParams.get("performer");
+  const filterMember = performerFilter
+    ? members.find((m) => m.id === performerFilter)
+    : undefined;
+  const listed = filterMember
+    ? visible.filter((p) =>
+        p.performers.some((pp) => pp.memberId === filterMember.id),
+      )
+    : visible;
+
+  const editParam = canModify ? searchParams.get("edit") : null;
+  const editing =
+    editParam === "new"
+      ? ({ mode: "new" } as const)
+      : editParam
+        ? (() => {
+            const program = visible.find((p) => p.id === editParam);
+            return program ? ({ mode: "edit", program } as const) : null;
+          })()
+        : null;
+
+  const openEdit = (id: string) => setSearchParams({ edit: id }, "push");
+  const closeEdit = () => setSearchParams({ edit: null });
+
+  const summary = summarizeProgramDuration(visible);
+  const summaryText = formatDurationSummary(summary, visible.length);
+  const draggable = canModify && !filterMember && listed.length >= 2;
+
+  return (
+    <PageBody>
+      <PageHead
+        eyebrow="Program"
+        title="プログラム"
+        action={
+          <>
+            {isOrganizer && (
+              <ShowProgramToggle
+                eventId={event.id}
+                showProgram={event.showProgram}
+                className="hidden md:flex"
+              />
+            )}
+            {canModify && (
+              <Button
+                size="sm"
+                className="md:h-11 md:px-[18px] md:text-sm"
+                onClick={() => openEdit("new")}
+              >
+                演目を追加
+              </Button>
+            )}
+          </>
+        }
+      />
+      {isOrganizer && (
+        <ShowProgramToggle
+          eventId={event.id}
+          showProgram={event.showProgram}
+          className="justify-between md:hidden"
+        />
+      )}
+
+      {filterMember && (
+        <Notice
+          tone="info"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1"
+        >
+          <span>
+            {filterMember.displayName}さんの演目だけを表示しています（
+            {listed.length} 件）。
+          </span>
+          <button
+            type="button"
+            className="text-[13px] text-ink underline underline-offset-[3px]"
+            onClick={() => setSearchParams({ performer: null })}
+          >
+            すべて表示
+          </button>
+        </Notice>
+      )}
+
+      {visible.length === 0 ? (
+        <EmptyState
+          className={cn(surfaceClass, "px-4 py-5")}
+          title="演目はありません。"
+          description={
+            canModify
+              ? "「演目を追加」から当日の順に並べます。並びはあとからつまみで変えられます。"
+              : "この発表会には演目が登録されていません。"
+          }
+          action={
+            canModify && (
+              <Button variant="outline" onClick={() => openEdit("new")}>
+                演目を追加
+              </Button>
+            )
+          }
+        />
+      ) : (
+        <ProgramList
+          programs={listed}
+          allPrograms={visible}
+          draggable={draggable}
+          canModify={canModify}
+          selectedId={editing?.mode === "edit" ? editing.program.id : null}
+          onOpen={openEdit}
+          onReorder={(ids) => reorderPrograms(event.id, ids)}
+        />
+      )}
+
+      {visible.length > 0 && (
+        <div className="flex flex-col gap-1 text-ink2 text-xs md:flex-row md:justify-between">
+          {summaryText && <p>{summaryText}</p>}
+          <p>
+            {canModify
+              ? "ほかのメンバーも編集できます。最後に保存した内容が残ります。"
+              : "終了した発表会のプログラムは読むだけです。"}
+          </p>
+        </div>
+      )}
+
+      {editing && (
+        <ProgramEditSheet
+          key={editing.mode === "edit" ? editing.program.id : "new"}
+          eventId={event.id}
+          members={members}
+          program={editing.mode === "edit" ? editing.program : undefined}
+          onClose={closeEdit}
+          onDelete={(program) => {
+            closeEdit();
+            const { title } = programHeadline(program);
+            schedule(
+              program.id,
+              title ? `「${title}」を削除しました` : "演目を削除しました",
+            );
+          }}
+        />
+      )}
+    </PageBody>
+  );
+}
+
+// ============================================================
+// 招待状に表示（主催者）
+// ============================================================
+
+function ShowProgramToggle({
+  eventId,
+  showProgram,
+  className,
+}: {
+  eventId: string;
+  showProgram: boolean;
+  className?: string;
+}) {
+  const id = useId();
+  const [optimistic, setOptimistic] = useOptimistic(showProgram);
+  const [, startTransition] = useTransition();
+  return (
+    <div className={cn("flex items-center gap-2.5", className)}>
+      <Label htmlFor={id} className="font-normal text-[13px] text-ink2">
+        招待状に表示
+      </Label>
+      <Switch
+        id={id}
+        checked={optimistic}
+        onCheckedChange={(checked) => {
+          startTransition(async () => {
+            setOptimistic(checked);
+            const result = await toggleShowProgram(eventId, checked);
+            if (result?.error) toast.error(result.error);
+            else
+              toast.success(
+                checked
+                  ? "招待状にプログラムを出しました"
+                  : "招待状のプログラムを隠しました",
+              );
+          });
+        }}
+      />
+    </div>
+  );
+}

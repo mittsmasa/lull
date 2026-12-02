@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   addEventMember,
   addPerformerInvitation,
+  addProgram,
+  addProgramPerformer,
   createEvent,
   createUser,
 } from "../../../tests/db/factories";
@@ -54,6 +56,35 @@ describe("getEventMembers", () => {
   it("member がいなければ空配列", async () => {
     const event = await createEvent();
     expect(await getEventMembers(event.id)).toEqual([]);
+  });
+
+  it("担当演目数（programCount）を数える。他イベントの演目と未割り当ては 0", async () => {
+    const event = await createEvent();
+    const other = await createEvent();
+    const u1 = await createUser();
+    const u2 = await createUser();
+    const assigned = await addEventMember({
+      eventId: event.id,
+      userId: u1.id,
+      role: "performer",
+    });
+    const free = await addEventMember({
+      eventId: event.id,
+      userId: u2.id,
+      role: "performer",
+    });
+    const p1 = await addProgram({ eventId: event.id, sortOrder: 1 });
+    const p2 = await addProgram({ eventId: event.id, sortOrder: 2 });
+    await addProgramPerformer({ programId: p1.id, memberId: assigned });
+    await addProgramPerformer({ programId: p2.id, memberId: assigned });
+    // 別イベントの演目（実運用では起きないが、数え方がイベントで絞ることを確かめる）
+    const otherProgram = await addProgram({ eventId: other.id });
+    await addProgramPerformer({ programId: otherProgram.id, memberId: free });
+
+    const members = await getEventMembers(event.id);
+    const byId = Object.fromEntries(members.map((m) => [m.id, m]));
+    expect(byId[assigned].programCount).toBe(2);
+    expect(byId[free].programCount).toBe(0);
   });
 });
 

@@ -1,13 +1,19 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { db } from "@/db";
 import type {
   EventStatus,
   MemberRole,
   PerformerInvitationStatus,
 } from "@/db/schema";
-import { eventMembers, events, performerInvitations } from "@/db/schema";
+import {
+  eventMembers,
+  events,
+  performerInvitations,
+  programPerformers,
+  programs,
+} from "@/db/schema";
 
 // ----- 型定義 -----
 
@@ -20,6 +26,8 @@ export type MemberWithUser = {
   };
   /** Unix timestamp (ms) — `$defaultFn(() => Date.now())` で自動設定 */
   createdAt: number;
+  /** 出演者として割り当てられた演目の数。1 以上なら出演者から外せない */
+  programCount: number;
 };
 
 export type PerformerInvitationItem = {
@@ -77,19 +85,29 @@ export async function getEventForMemberManagement(
 }
 
 /**
- * イベントメンバー一覧を取得（user.id のみ含む）
+ * イベントメンバー一覧を取得（user.id と担当演目数を含む）
  */
 export async function getEventMembers(
   eventId: string,
 ): Promise<MemberWithUser[]> {
-  const members = await db.query.eventMembers.findMany({
-    where: eq(eventMembers.eventId, eventId),
-    with: {
-      user: {
-        columns: { id: true },
+  const [members, assigned] = await Promise.all([
+    db.query.eventMembers.findMany({
+      where: eq(eventMembers.eventId, eventId),
+      with: {
+        user: {
+          columns: { id: true },
+        },
       },
-    },
-  });
+    }),
+    // 担当演目数。removeMember が「演目に割り当てがあると外せない」と判定する根拠と同じ表を数える
+    db
+      .select({ memberId: programPerformers.memberId, count: count() })
+      .from(programPerformers)
+      .innerJoin(programs, eq(programPerformers.programId, programs.id))
+      .where(eq(programs.eventId, eventId))
+      .groupBy(programPerformers.memberId),
+  ]);
+  const countByMember = new Map(assigned.map((a) => [a.memberId, a.count]));
 
   return members.map((m) => ({
     id: m.id,
@@ -97,6 +115,7 @@ export async function getEventMembers(
     displayName: m.displayName,
     user: { id: m.user.id },
     createdAt: m.createdAt,
+    programCount: countByMember.get(m.id) ?? 0,
   }));
 }
 

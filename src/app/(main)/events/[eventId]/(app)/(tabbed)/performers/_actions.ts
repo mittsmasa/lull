@@ -99,7 +99,7 @@ export async function createPerformerInvitation(
         token,
         displayName: parsed.data,
       });
-      revalidatePath(`/events/${eventId}/performers`);
+      revalidatePath(`/events/${eventId}`, "layout");
       return { token };
     } catch (e) {
       const isUniqueViolation =
@@ -165,7 +165,7 @@ export async function updateDisplayName(
     return { error: "メンバーが見つかりません" };
   }
 
-  revalidatePath(`/events/${eventId}/performers`);
+  revalidatePath(`/events/${eventId}`, "layout");
 
   return null;
 }
@@ -251,7 +251,7 @@ export async function removeMember(
       and(eq(eventMembers.id, memberId), eq(eventMembers.eventId, eventId)),
     );
 
-  revalidatePath(`/events/${eventId}/performers`);
+  revalidatePath(`/events/${eventId}`, "layout");
 }
 
 /**
@@ -315,7 +315,7 @@ export async function invalidatePerformerInvitation(
     .set({ status: "invalidated" })
     .where(eq(performerInvitations.id, invitationId));
 
-  revalidatePath(`/events/${eventId}/performers`);
+  revalidatePath(`/events/${eventId}`, "layout");
 }
 
 /**
@@ -361,5 +361,5 @@ export async function deletePerformerInvitation(
     .delete(performerInvitations)
     .where(eq(performerInvitations.id, invitationId));
 
-  revalidatePath(`/events/${eventId}/performers`);
+  revalidatePath(`/events/${eventId}`, "layout");
 }

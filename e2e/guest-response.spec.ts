@@ -3,7 +3,7 @@ import {
   answerSheet,
   changeEventStatus,
   createEvent,
-  expectInvitationStat,
+  expectInvitationSummary,
   expectToast,
   fillGuestResponse,
   inviteGuest,
@@ -83,7 +83,7 @@ test("C3: 有料イベントの減額変更はゲスト自身では行えず、�
   });
 
   await page.goto(`/events/${eventId}/invitations`);
-  await expectInvitationStat(page, "残り", "0");
+  await expectInvitationSummary(page, "残り 0 席");
 
   // 欠席（= 請求額が減る変更）は送信自体できない
   await guestPage.goto(suzukiPath);
@@ -102,9 +102,14 @@ test("C3: 有料イベントの減額変更はゲスト自身では行えず、�
 
   // 主催者の代理変更なら辞退にでき、座席も解放される
   await page.goto(`/events/${eventId}/invitations`);
-  await runInvitationAction(page, "鈴木一郎", "辞退に変更", "辞退に変更");
+  await runInvitationAction(
+    page,
+    "鈴木一郎",
+    "欠席に変更（代理）",
+    "欠席に変更",
+  );
   await page.goto(`/events/${eventId}/invitations`);
-  await expectInvitationStat(page, "残り", "1");
+  await expectInvitationSummary(page, "残り 1 席");
 });
 
 test("C4: 満席でも欠席回答は受理される", async ({ browser, page }) => {
@@ -157,7 +162,5 @@ test("C5: 満席時の出席回答はサーバー側で拒否される", async (
 
 test("C6: ゲスト管理の集計が正しい", async ({ page }) => {
   await page.goto(`/events/${eventId}/invitations`);
-  await expectInvitationStat(page, "総座席", "3");
-  await expectInvitationStat(page, "残り", "1");
-  await expectInvitationStat(page, "出席", "2");
+  await expectInvitationSummary(page, "出席 2 名 / 3 席（残り 1 席）");
 });

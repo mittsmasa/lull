@@ -388,7 +388,8 @@ export async function respondToInvitation(
   });
 
   revalidatePath(`/i/${token}`);
-  revalidatePath(`/events/${event.id}/invitations`);
+  // 招待の一覧・詳細（M8）・サイドバーの件数・ホームの数字をまとめて更新する
+  revalidatePath(`/events/${event.id}`, "layout");
 }
 
 // ============================================================
@@ -412,7 +413,7 @@ export async function createCheckoutSession(
     });
     revalidatePath(`/i/${token}`);
     if (invitation) {
-      revalidatePath(`/events/${invitation.eventId}/invitations`);
+      revalidatePath(`/events/${invitation.eventId}`, "layout");
     }
   }
 
@@ -456,7 +457,7 @@ export async function confirmCheckoutPayment(
   const paid = await syncCheckoutPayment(invitation.id, sessionId);
   if (paid) {
     revalidatePath(`/i/${token}`);
-    revalidatePath(`/events/${invitation.eventId}/invitations`);
+    revalidatePath(`/events/${invitation.eventId}`, "layout");
   }
 
   return { paid };

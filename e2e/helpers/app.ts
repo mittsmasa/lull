@@ -146,36 +146,39 @@ async function readInvitationPath(page: Page): Promise<string> {
   return new URL(url).pathname;
 }
 
-// ゲスト招待リンクを発行して /i/{token} のパスを返す
+// ゲスト招待リンクを発行して /i/{token} のパスを返す（M7「招待を作る」のシート）
 export async function inviteGuest(
   page: Page,
   eventId: string,
   guestName?: string,
 ): Promise<string> {
   await page.goto(`/events/${eventId}/invitations`);
-  // ヘッダーと空状態 CTA の 2 箇所に同名ボタンがあるため first で拾う
-  await page.getByRole("button", { name: "ゲストを招待" }).first().click();
-  const dialog = page.getByRole("dialog");
+  // 見出しと空状態の 2 箇所に同名ボタンがあるため first で拾う
+  await page.getByRole("button", { name: "招待を作る" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "招待を作る" });
   if (guestName) {
-    await dialog.getByLabel("ゲスト名（任意）").fill(guestName);
+    await dialog.getByLabel("宛名（任意）").fill(guestName);
   }
-  await dialog.getByRole("button", { name: "発行してコピー" }).click();
-  await expectToast(page, /招待リンクをコピーしました/);
+  await dialog.getByRole("button", { name: "リンクを作ってコピー" }).click();
+  await expectToast(page, /招待リンク（未回答）をコピーしました/);
+  await expect(dialog).toHaveCount(0);
   return readInvitationPath(page);
 }
 
-// 出演者招待リンクを発行して /join/{token} のパスを返す
+// 出演者招待リンクを発行して /join/{token} のパスを返す。
+// PC（e2e の画面幅）は M5 の表の下にある「出演者を招く」欄で作る
 export async function invitePerformer(
   page: Page,
   eventId: string,
   displayName: string,
 ): Promise<string> {
   await page.goto(`/events/${eventId}/performers`);
-  await page.getByRole("button", { name: "出演者を招待" }).first().click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("表示名").fill(displayName);
-  await dialog.getByRole("button", { name: "発行してコピー" }).click();
-  await expectToast(page, /招待リンクをコピーしました/);
+  await page.getByLabel("相手の表示名").fill(displayName);
+  await page.getByRole("button", { name: "リンクを作ってコピー" }).click();
+  await expectToast(
+    page,
+    `${displayName}さんへの招待リンク（未参加）をコピーしました`,
+  );
   return readInvitationPath(page);
 }
 
@@ -256,36 +259,51 @@ export async function respondAsGuest(
   await expect(answerSheet(page)).toHaveCount(0);
 }
 
-// ゲスト管理ページ上段のサマリセル（値が上・ラベルが下の DOM 順）を検証する。
-// ラベル文字列は一覧セクション見出しと重複しうるため先頭一致で拾う
-export async function expectInvitationStat(
-  page: Page,
-  label: string,
-  value: string,
-) {
-  const stat = page
-    .getByText(label, { exact: true })
-    .first()
-    .locator("xpath=preceding-sibling::*[1]");
-  await expect(stat).toHaveText(value);
+// 招待（M7）の上にある発表会全体の 1 行の集計を検証する
+// 例: 「出席 2 名 / 3 席（残り 1 席）・未回答 0 組・欠席 1 組」
+export async function expectInvitationSummary(page: Page, text: string) {
+  await expect(
+    page.getByRole("region", { name: "発表会全体の集計" }),
+  ).toContainText(text);
 }
 
-// 招待一覧の行（li 要素）を名前で特定する
+// 招待一覧（PC の表）の行を名前で特定する
 export function invitationRow(page: Page, guestName: string) {
-  return page.getByRole("listitem").filter({ hasText: guestName });
+  return page.getByRole("row").filter({ hasText: guestName });
 }
 
-// 行メニューから項目を選び、確認ダイアログ（alertdialog）で実行する
+// 一覧の名前から招待の詳細（M8、一覧の上のパネル）を開き、パネルを返す
+export async function openInvitation(page: Page, guestName: string) {
+  await invitationRow(page, guestName)
+    .getByRole("link", { name: guestName, exact: true })
+    .click();
+  const panel = page.getByRole("dialog", { name: new RegExp(guestName) });
+  await panel.waitFor();
+  return panel;
+}
+
+// 招待の詳細を閉じて一覧に戻る
+export async function closeInvitation(page: Page) {
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "閉じる", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+
+// 招待の詳細（M8）を開いて操作し、確認（alertdialog）で実行してから一覧に戻る
 export async function runInvitationAction(
   page: Page,
   guestName: string,
-  menuLabel: string,
+  actionLabel: string,
   confirmLabel: string,
 ) {
-  await invitationRow(page, guestName).getByLabel("操作メニュー").click();
-  await page.getByRole("menuitem", { name: menuLabel }).click();
-  await page
-    .getByRole("alertdialog")
+  const panel = await openInvitation(page, guestName);
+  await panel.getByRole("button", { name: actionLabel, exact: true }).click();
+  const confirm = page.getByRole("alertdialog");
+  await confirm
     .getByRole("button", { name: confirmLabel, exact: true })
     .click();
+  await expect(confirm).toHaveCount(0);
+  await closeInvitation(page);
 }

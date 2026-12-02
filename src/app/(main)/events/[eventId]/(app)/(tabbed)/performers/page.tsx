@@ -1,7 +1,7 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { MemberManagement } from "@/app/_components/member-management";
-import { PageSkeleton } from "@/app/_components/page-skeleton";
+import { PageSkeletonBody } from "@/app/(main)/events/[eventId]/_components/page-parts";
 import { getEventMembership } from "@/lib/queries/events";
 import {
   getEventForMemberManagement,
@@ -9,48 +9,48 @@ import {
   getPerformerInvitations,
 } from "@/lib/queries/members";
 import { requireSessionForRender } from "@/lib/session";
+import { PerformersView } from "./_components/performers-view";
 
-export default function MembersPage(
+export const metadata: Metadata = { title: "出演者" };
+
+/** M5 出演者。参加済みのメンバーと、まだ参加していない招待（主催者だけ）を並べる */
+export default function PerformersPage(
   props: PageProps<"/events/[eventId]/performers">,
 ) {
   return (
-    <div className="mx-auto max-w-4xl px-6 py-12">
-      <Suspense fallback={<PageSkeleton rows={4} />}>
-        <MembersContent params={props.params} />
-      </Suspense>
-    </div>
+    <Suspense fallback={<PageSkeletonBody rows={5} />}>
+      <PerformersContent params={props.params} />
+    </Suspense>
   );
 }
 
-async function MembersContent({
+async function PerformersContent({
   params,
 }: Pick<PageProps<"/events/[eventId]/performers">, "params">) {
   const { eventId } = await params;
   const session = await requireSessionForRender();
 
   const membership = await getEventMembership(eventId, session.user.id);
-  if (!membership) {
-    notFound();
-  }
+  if (!membership) notFound();
 
   const event = await getEventForMemberManagement(eventId);
-  if (!event) {
-    notFound();
-  }
+  if (!event) notFound();
 
-  const members = await getEventMembers(eventId);
-  const invitations =
-    membership.role === "organizer"
-      ? await getPerformerInvitations(eventId)
-      : [];
+  const isOrganizer = membership.role === "organizer";
+  const [members, invitations] = await Promise.all([
+    getEventMembers(eventId),
+    // 出演者の招待（リンク）は主催者だけが扱う。出演者には渡さない
+    isOrganizer ? getPerformerInvitations(eventId) : Promise.resolve([]),
+  ]);
 
   return (
-    <MemberManagement
-      event={event}
+    <PerformersView
+      eventId={event.id}
+      status={event.status}
       members={members}
-      performerInvitations={invitations}
+      invitations={invitations}
       currentUserId={session.user.id}
-      currentUserRole={membership.role}
+      isOrganizer={isOrganizer}
     />
   );
 }

@@ -290,4 +290,51 @@ describe("deleteInvitation", () => {
     });
     expect(gone).toBeUndefined();
   });
+
+  it("出演者は他人が発行した招待を削除できない（M8 から呼ぶ削除の権限）", async () => {
+    const { event } = await setupOrganizer();
+    const performerUser = await createUser();
+    await addEventMember({
+      eventId: event.id,
+      userId: performerUser.id,
+      role: "performer",
+    });
+    const otherUser = await createUser();
+    const otherMemberId = await addEventMember({
+      eventId: event.id,
+      userId: otherUser.id,
+      role: "performer",
+    });
+    const inv = await addInvitation({
+      eventId: event.id,
+      memberId: otherMemberId,
+      status: "pending",
+      invalidatedAt: 1,
+    });
+    loginAs(performerUser);
+    const result = await deleteInvitation(event.id, inv.id);
+    expect(result).toEqual({ error: "権限がありません" });
+    const stillThere = await db.query.invitations.findFirst({
+      where: eq(invitations.id, inv.id),
+    });
+    expect(stillThere).toBeDefined();
+  });
+
+  it("出演者は自分が発行した無効化済みの招待を削除できる", async () => {
+    const { event } = await setupOrganizer();
+    const performerUser = await createUser();
+    const performerMemberId = await addEventMember({
+      eventId: event.id,
+      userId: performerUser.id,
+      role: "performer",
+    });
+    const inv = await addInvitation({
+      eventId: event.id,
+      memberId: performerMemberId,
+      status: "pending",
+      invalidatedAt: 1,
+    });
+    loginAs(performerUser);
+    expect(await deleteInvitation(event.id, inv.id)).toBeUndefined();
+  });
 });

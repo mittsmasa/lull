@@ -8,6 +8,7 @@ import {
   getEventMembership,
   getEventStats,
 } from "@/lib/queries/events";
+import { countInvitationsIssuedBy } from "@/lib/queries/invitations";
 import { requireSessionForRender } from "@/lib/session";
 
 /** イベントの layout（上部バー・下部タブ・サイドバー）が描くもの */
@@ -17,7 +18,10 @@ export type EventNavData = {
   status: EventStatus;
   startDatetime: string;
   role: MemberRole;
-  /** サイドバーの件数。出演者は主催者を含み、招待は無効化を含む全件 */
+  /**
+   * サイドバーの件数。出演者は主催者を含む。招待は無効化を含み、
+   * 主催者は全件、出演者は自分が発行した分（M7 で見える範囲と同じ）
+   */
   counts: { program: number; performers: number; invitations: number };
 };
 
@@ -30,9 +34,12 @@ export const loadEventNav = cache(
     const session = await requireSessionForRender();
     const member = await getEventMembership(eventId, session.user.id);
     if (!member) notFound();
-    const [event, stats] = await Promise.all([
+    const [event, stats, ownInvitations] = await Promise.all([
       getEventDetail(eventId),
       getEventStats(eventId),
+      member.role === "organizer"
+        ? Promise.resolve(null)
+        : countInvitationsIssuedBy(eventId, member.id),
     ]);
     if (!event) notFound();
     return {
@@ -44,7 +51,7 @@ export const loadEventNav = cache(
       counts: {
         program: stats.programCount,
         performers: stats.memberCount,
-        invitations: stats.invitationIssuedCount,
+        invitations: ownInvitations ?? stats.invitationIssuedCount,
       },
     };
   },

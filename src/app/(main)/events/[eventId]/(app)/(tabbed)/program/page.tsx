@@ -1,7 +1,7 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { PageSkeleton } from "@/app/_components/page-skeleton";
-import { ProgramManagement } from "@/app/_components/program-management";
+import { PageSkeletonBody } from "@/app/(main)/events/[eventId]/_components/page-parts";
 import { getEventMembership } from "@/lib/queries/events";
 import {
   getEventForProgramManagement,
@@ -9,34 +9,35 @@ import {
   getProgramsByEventId,
 } from "@/lib/queries/programs";
 import { requireSessionForRender } from "@/lib/session";
+import { ProgramView } from "./_components/program-view";
 
-export default function ProgramsPage(
+export const metadata: Metadata = { title: "プログラム" };
+
+/**
+ * M6 プログラム。全メンバーが編集できる。編集は ?edit=:programId（追加は ?edit=new）で開く。
+ * ?edit と ?performer（出演者で絞り込み）はクライアントで読み、サーバーは読まない
+ */
+export default function ProgramPage(
   props: PageProps<"/events/[eventId]/program">,
 ) {
   return (
-    <div className="mx-auto max-w-4xl px-6 py-12">
-      <Suspense fallback={<PageSkeleton rows={5} />}>
-        <ProgramsContent params={props.params} />
-      </Suspense>
-    </div>
+    <Suspense fallback={<PageSkeletonBody rows={6} />}>
+      <ProgramContent params={props.params} />
+    </Suspense>
   );
 }
 
-async function ProgramsContent({
+async function ProgramContent({
   params,
 }: Pick<PageProps<"/events/[eventId]/program">, "params">) {
   const { eventId } = await params;
   const session = await requireSessionForRender();
 
   const membership = await getEventMembership(eventId, session.user.id);
-  if (!membership) {
-    notFound();
-  }
+  if (!membership) notFound();
 
   const event = await getEventForProgramManagement(eventId);
-  if (!event) {
-    notFound();
-  }
+  if (!event) notFound();
 
   const [programs, members] = await Promise.all([
     getProgramsByEventId(eventId),
@@ -44,11 +45,11 @@ async function ProgramsContent({
   ]);
 
   return (
-    <ProgramManagement
+    <ProgramView
       event={event}
       programs={programs}
       members={members}
-      currentUserRole={membership.role}
+      isOrganizer={membership.role === "organizer"}
     />
   );
 }

@@ -72,7 +72,8 @@ export function selectNextAction({
             ? `未回答が ${stats.invitationPending} 組あります。リンクを送り直すなら招待の一覧から。`
             : undefined,
         link: {
-          href: eventPath(eventId, "invitations"),
+          // 招待の一覧で発行シートを開いた状態にする（M7 が ?new を読む）
+          href: eventPath(eventId, "invitations", "new=1"),
           label: "招待を作る",
           tone: "primary",
         },

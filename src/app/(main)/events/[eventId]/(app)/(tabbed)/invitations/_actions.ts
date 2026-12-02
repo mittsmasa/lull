@@ -65,7 +65,7 @@ export async function createGuestInvitation(
         inviterDisplayName: member.displayName,
         guestName: parsedName.data,
       });
-      revalidatePath(`/events/${eventId}/invitations`);
+      revalidatePath(`/events/${eventId}`, "layout");
       return { token };
     } catch (e) {
       const isUniqueViolation =
@@ -147,7 +147,7 @@ export async function invalidateInvitation(
       .where(eq(invitations.id, invitationId));
   }
 
-  revalidatePath(`/events/${eventId}/invitations`);
+  revalidatePath(`/events/${eventId}`, "layout");
 }
 
 // ============================================================
@@ -194,7 +194,7 @@ export async function proxyChangeStatus(
   if (newStatus === "accepted") {
     // declined → accepted: 空き枠チェック
     if (invitation.status !== "declined") {
-      return { error: "辞退済みの招待のみ出席に変更できます" };
+      return { error: "欠席の招待だけを出席に変更できます" };
     }
     // 座席チェック + 更新をトランザクション内で行い TOCTOU を防ぐ
     if (event.totalSeats > 0) {
@@ -220,7 +220,7 @@ export async function proxyChangeStatus(
   } else {
     // accepted → declined: 同伴者削除 + チェックインリセット
     if (invitation.status !== "accepted") {
-      return { error: "出席済みの招待のみ辞退に変更できます" };
+      return { error: "出席の招待だけを欠席に変更できます" };
     }
     await db.transaction(async (tx) => {
       await tx
@@ -238,7 +238,7 @@ export async function proxyChangeStatus(
     });
   }
 
-  revalidatePath(`/events/${eventId}/invitations`);
+  revalidatePath(`/events/${eventId}`, "layout");
 }
 
 // ============================================================
@@ -282,7 +282,7 @@ export async function deleteInvitation(
 
   await db.delete(invitations).where(eq(invitations.id, invitationId));
 
-  revalidatePath(`/events/${eventId}/invitations`);
+  revalidatePath(`/events/${eventId}`, "layout");
 }
 
 // ============================================================
@@ -360,7 +360,7 @@ export async function markInvitationPaid(
     })
     .where(eq(invitations.id, invitationId));
 
-  revalidatePath(`/events/${eventId}/invitations`);
+  revalidatePath(`/events/${eventId}`, "layout");
 }
 
 /**
@@ -396,5 +396,5 @@ export async function unmarkInvitationPaid(
     .set({ paidAt: null, paidMethod: null, paidAmount: null })
     .where(eq(invitations.id, invitationId));
 
-  revalidatePath(`/events/${eventId}/invitations`);
+  revalidatePath(`/events/${eventId}`, "layout");
 }

@@ -62,7 +62,7 @@ const programSchema = z
     if (data.type === "performance" && data.performerIds.length === 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "演奏タイプの場合、出演者を1人以上選択してください",
+        message: "演奏には出演者を 1 人以上選んでください。",
         path: ["performerIds"],
       });
     }
@@ -202,7 +202,7 @@ export async function createProgram(
     }
   });
 
-  revalidatePath(`/events/${eventId}/program`);
+  revalidatePath(`/events/${eventId}`, "layout");
   return null;
 }
 
@@ -278,7 +278,7 @@ export async function updateProgram(
     }
   });
 
-  revalidatePath(`/events/${eventId}/program`);
+  revalidatePath(`/events/${eventId}`, "layout");
   return null;
 }
 
@@ -299,7 +299,7 @@ export async function deleteProgram(
     .delete(programs)
     .where(and(eq(programs.id, programId), eq(programs.eventId, eventId)));
 
-  revalidatePath(`/events/${eventId}/program`);
+  revalidatePath(`/events/${eventId}`, "layout");
   return null;
 }
 
@@ -325,7 +325,7 @@ export async function toggleShowProgram(
 
   await db.update(events).set({ showProgram }).where(eq(events.id, eventId));
 
-  revalidatePath(`/events/${eventId}/program`);
+  revalidatePath(`/events/${eventId}`, "layout");
   return null;
 }
 
@@ -353,6 +353,6 @@ export async function reorderPrograms(
     }
   });
 
-  revalidatePath(`/events/${eventId}/program`);
+  revalidatePath(`/events/${eventId}`, "layout");
   return null;
 }

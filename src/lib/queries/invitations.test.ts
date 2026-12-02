@@ -7,10 +7,12 @@ import {
   createUser,
 } from "../../../tests/db/factories";
 import {
+  countInvitationsIssuedBy,
   getCheckInList,
   getCheckInSummary,
   getConsumedSeats,
   getInvitationByToken,
+  getInvitationForAdmin,
   getInvitationsByEventId,
   getPaymentSummary,
   getSeatSummary,
@@ -227,5 +229,136 @@ describe("getPaymentSummary", () => {
       afterPartyCompanionCount: 0,
       afterPartyTotalCount: 0,
     });
+  });
+});
+
+describe("getInvitationForAdmin", () => {
+  async function setup() {
+    const event = await createEvent();
+    const organizer = await createUser();
+    const issuer = await createUser();
+    const otherPerformer = await createUser();
+    await addEventMember({
+      eventId: event.id,
+      userId: organizer.id,
+      role: "organizer",
+    });
+    const issuerMemberId = await addEventMember({
+      eventId: event.id,
+      userId: issuer.id,
+      role: "performer",
+    });
+    await addEventMember({
+      eventId: event.id,
+      userId: otherPerformer.id,
+      role: "performer",
+    });
+    const invitation = await addInvitation({
+      eventId: event.id,
+      memberId: issuerMemberId,
+      status: "accepted",
+      guestName: "山田 太郎",
+      checkedIn: true,
+      checkedInAt: 1000,
+    });
+    await addCompanion({
+      invitationId: invitation.id,
+      name: "山田 花子",
+      afterPartyAttending: true,
+    });
+    return { event, organizer, issuer, otherPerformer, invitation };
+  }
+
+  it("主催者は同じイベントの招待を来場状況と同伴者つきで開ける", async () => {
+    const { event, organizer, invitation } = await setup();
+    const detail = await getInvitationForAdmin({
+      eventId: event.id,
+      invitationId: invitation.id,
+      userId: organizer.id,
+    });
+    expect(detail).toMatchObject({
+      id: invitation.id,
+      guestName: "山田 太郎",
+      checkedIn: true,
+      checkedInAt: 1000,
+      viewerRole: "organizer",
+      companions: [
+        expect.objectContaining({
+          name: "山田 花子",
+          afterPartyAttending: true,
+        }),
+      ],
+    });
+  });
+
+  it("発行した出演者は自分の招待を開ける", async () => {
+    const { event, issuer, invitation } = await setup();
+    const detail = await getInvitationForAdmin({
+      eventId: event.id,
+      invitationId: invitation.id,
+      userId: issuer.id,
+    });
+    expect(detail?.viewerRole).toBe("performer");
+  });
+
+  it("同じイベントのほかの出演者が発行した招待は null", async () => {
+    const { event, otherPerformer, invitation } = await setup();
+    expect(
+      await getInvitationForAdmin({
+        eventId: event.id,
+        invitationId: invitation.id,
+        userId: otherPerformer.id,
+      }),
+    ).toBeNull();
+  });
+
+  it("別イベントの invitationId は null（URL の eventId と合わない）", async () => {
+    const { organizer, invitation } = await setup();
+    const otherEvent = await createEvent();
+    await addEventMember({
+      eventId: otherEvent.id,
+      userId: organizer.id,
+      role: "organizer",
+    });
+    expect(
+      await getInvitationForAdmin({
+        eventId: otherEvent.id,
+        invitationId: invitation.id,
+        userId: organizer.id,
+      }),
+    ).toBeNull();
+  });
+
+  it("メンバーでない人は null", async () => {
+    const { event, invitation } = await setup();
+    const stranger = await createUser();
+    expect(
+      await getInvitationForAdmin({
+        eventId: event.id,
+        invitationId: invitation.id,
+        userId: stranger.id,
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("countInvitationsIssuedBy", () => {
+  it("その出演者が発行した招待を無効化も含めて数える。ほかの人と別イベントは数えない", async () => {
+    const event = await createEvent();
+    const other = await createEvent();
+    const u1 = await createUser();
+    const u2 = await createUser();
+    const mine = await addEventMember({ eventId: event.id, userId: u1.id });
+    const theirs = await addEventMember({ eventId: event.id, userId: u2.id });
+    await addInvitation({ eventId: event.id, memberId: mine });
+    await addInvitation({
+      eventId: event.id,
+      memberId: mine,
+      invalidatedAt: 1,
+    });
+    await addInvitation({ eventId: event.id, memberId: theirs });
+    await addInvitation({ eventId: other.id, memberId: mine });
+
+    expect(await countInvitationsIssuedBy(event.id, mine)).toBe(2);
   });
 });

@@ -1,26 +1,22 @@
-import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { Suspense } from "react";
-import { InvitationManagement } from "@/app/_components/invitation-management";
-import { PageSkeleton } from "@/app/_components/page-skeleton";
-import { summarizeBilling } from "@/lib/payment";
-import { getEventMembership } from "@/lib/queries/events";
-import {
-  getEventForInvitationManagement,
-  getInvitationsByEventId,
-  getPaymentSummary,
-  getSeatSummary,
-} from "@/lib/queries/invitations";
-import { requireSessionForRender } from "@/lib/session";
+import { PageSkeletonBody } from "@/app/(main)/events/[eventId]/_components/page-parts";
+import { InvitationsView } from "./_components/invitations-view";
+import { loadInvitationsScreen } from "./_data";
 
+export const metadata: Metadata = { title: "招待" };
+
+/**
+ * M7 招待。主催者は全員の招待（発行者の列と絞り込みつき）、出演者は自分の発行分。
+ * 絞り込み（?filter・?issuer・?q）と発行シート（?new）はクライアントで読む
+ */
 export default function InvitationsPage(
   props: PageProps<"/events/[eventId]/invitations">,
 ) {
   return (
-    <div className="mx-auto max-w-4xl px-6 py-12">
-      <Suspense fallback={<PageSkeleton stats rows={6} />}>
-        <InvitationsContent params={props.params} />
-      </Suspense>
-    </div>
+    <Suspense fallback={<PageSkeletonBody rows={6} />}>
+      <InvitationsContent params={props.params} />
+    </Suspense>
   );
 }
 
@@ -28,55 +24,6 @@ async function InvitationsContent({
   params,
 }: Pick<PageProps<"/events/[eventId]/invitations">, "params">) {
   const { eventId } = await params;
-  const session = await requireSessionForRender();
-
-  const membership = await getEventMembership(eventId, session.user.id);
-  if (!membership) {
-    notFound();
-  }
-
-  const event = await getEventForInvitationManagement(eventId);
-  if (!event) {
-    notFound();
-  }
-
-  const [allInvitations, seatSummary, paymentSummary] = await Promise.all([
-    getInvitationsByEventId(eventId),
-    getSeatSummary(eventId, event.totalSeats),
-    getPaymentSummary(eventId),
-  ]);
-
-  // 一覧は自分が発行した招待のみ。他メンバーの招待はクライアントへ渡さない
-  const myInvitations = allInvitations.filter(
-    (i) => i.memberId === membership.id,
-  );
-
-  // サマリは一覧と非連動でイベント全体を集計する
-  const accepted = allInvitations.filter((i) => i.status === "accepted");
-  const responseSummary = {
-    acceptedCount:
-      accepted.length + accepted.reduce((sum, i) => sum + i.companionCount, 0),
-    pendingCount: allInvitations.filter(
-      (i) => i.status === "pending" && !i.invalidatedAt,
-    ).length,
-  };
-
-  // 請求額は保存値がないため、イベント全体でも calcBilling を通して集計する
-  const billingTotals = summarizeBilling(allInvitations, {
-    attendanceFee: event.attendanceFee,
-    afterPartyEnabled: event.afterPartyEnabled,
-    afterPartyFee: event.afterPartyFee,
-  });
-
-  return (
-    <InvitationManagement
-      event={event}
-      invitations={myInvitations}
-      seatSummary={seatSummary}
-      paymentSummary={paymentSummary}
-      responseSummary={responseSummary}
-      billingTotals={billingTotals}
-      currentUserRole={membership.role}
-    />
-  );
+  const screen = await loadInvitationsScreen(eventId);
+  return <InvitationsView screen={screen} selectedId={null} />;
 }
