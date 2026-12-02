@@ -19,6 +19,7 @@ import {
   getCheckInSummary,
   resolveInviterDisplayName,
 } from "@/lib/queries/invitations";
+import { type ReceptionErrorCode, receptionErrorCopy } from "@/lib/reception";
 import { requireSession } from "@/lib/session";
 import {
   createInvitationCheckoutSession,
@@ -51,10 +52,37 @@ export type LookupInvitation = {
     name: string;
     checkedIn: boolean;
     checkedInAt: number | null;
+    afterPartyAttending: boolean;
   }[];
 };
 
-export type LookupResult = { error: string } | { invitation: LookupInvitation };
+/**
+ * 受付の action が返すエラー。画面は code で文言（見出しと受付がすること）を引く。
+ * error は見出しと同じ文（ログ・トースト用）。照会のエラーは相手の氏名と招待者も返す
+ */
+export type ReceptionError = {
+  error: string;
+  code: ReceptionErrorCode;
+  guestName?: string | null;
+  inviterDisplayName?: string;
+};
+
+function fail(
+  code: ReceptionErrorCode,
+  who?: { guestName: string | null; inviterDisplayName: string },
+): ReceptionError {
+  return { error: receptionErrorCopy[code].title, code, ...who };
+}
+
+export type LookupResult =
+  | ReceptionError
+  /** 照会できた。本人がすでに来場済みなら already_checked_in と来場時刻（成功扱い） */
+  | { code: "found"; invitation: LookupInvitation }
+  | {
+      code: "already_checked_in";
+      invitation: LookupInvitation;
+      checkedInAt: number;
+    };
 
 /** QR コード読み取り後、トークンから招待情報を検索 */
 export async function lookupInvitationByToken(
@@ -70,15 +98,13 @@ export async function lookupInvitationByToken(
       eq(eventMembers.userId, session.user.id),
     ),
   });
-  if (!member) return { error: "権限がありません" };
+  if (!member) return fail("forbidden");
 
   // イベントステータスチェック（開催中 / 終了後）
   const event = await db.query.events.findFirst({
     where: eq(events.id, eventId),
   });
-  if (!event || !canCheckIn(event.status)) {
-    return { error: "チェックインはイベントの開催を開始してから利用できます" };
-  }
+  if (!event || !canCheckIn(event.status)) return fail("not_started");
 
   // トークンで招待を検索
   const invitation = await db.query.invitations.findFirst({
@@ -97,25 +123,25 @@ export async function lookupInvitationByToken(
     },
   });
 
-  if (!invitation) return { error: "無効な QR コードです" };
+  if (!invitation) return fail("invalid_qr");
 
-  // 別イベントのQRコードチェック
-  if (invitation.eventId !== eventId) {
-    return { error: "この QR コードは別のイベントのものです" };
-  }
+  // 別イベントのQRコードチェック（別の会の氏名は返さない）
+  if (invitation.eventId !== eventId) return fail("other_event");
+
+  const who = {
+    guestName: invitation.guestName,
+    inviterDisplayName: resolveInviterDisplayName(
+      invitation.member,
+      invitation.inviterDisplayName,
+    ),
+  };
 
   // 無効化チェック
-  if (invitation.invalidatedAt) {
-    return { error: "この招待は無効化されています" };
-  }
+  if (invitation.invalidatedAt) return fail("invalidated", who);
 
   // ステータスチェック
-  if (invitation.status === "pending") {
-    return { error: "この招待はまだ出欠回答されていません" };
-  }
-  if (invitation.status === "declined") {
-    return { error: "この招待は辞退されています" };
-  }
+  if (invitation.status === "pending") return fail("pending", who);
+  if (invitation.status === "declined") return fail("declined", who);
 
   // 請求額は常に現在の設定・回答から算出
   const afterPartyCompanionCount = invitation.companions.filter(
@@ -136,37 +162,43 @@ export async function lookupInvitationByToken(
   );
 
   // accepted → 招待情報を返す
-  return {
-    invitation: {
-      id: invitation.id,
-      guestName: invitation.guestName,
-      guestEmail: invitation.guestEmail,
-      inviterDisplayName: resolveInviterDisplayName(
-        invitation.member,
-        invitation.inviterDisplayName,
-      ),
-      checkedIn: invitation.checkedIn,
-      checkedInAt: invitation.checkedInAt,
-      afterPartyAttendance: invitation.afterPartyAttendance,
-      afterPartyCount:
-        invitation.afterPartyAttendance === "attending"
-          ? 1 + afterPartyCompanionCount
-          : 0,
-      payment: {
-        billing,
-        paymentMethod: invitation.paymentMethod,
-        paidAt: invitation.paidAt,
-        paidMethod: invitation.paidMethod,
-        paidAmount: invitation.paidAmount,
-      },
-      companions: invitation.companions.map((c) => ({
-        id: c.id,
-        name: c.name,
-        checkedIn: c.checkedIn,
-        checkedInAt: c.checkedInAt,
-      })),
+  const found: LookupInvitation = {
+    id: invitation.id,
+    guestName: invitation.guestName,
+    guestEmail: invitation.guestEmail,
+    inviterDisplayName: who.inviterDisplayName,
+    checkedIn: invitation.checkedIn,
+    checkedInAt: invitation.checkedInAt,
+    afterPartyAttendance: invitation.afterPartyAttendance,
+    afterPartyCount:
+      invitation.afterPartyAttendance === "attending"
+        ? 1 + afterPartyCompanionCount
+        : 0,
+    payment: {
+      billing,
+      paymentMethod: invitation.paymentMethod,
+      paidAt: invitation.paidAt,
+      paidMethod: invitation.paidMethod,
+      paidAmount: invitation.paidAmount,
     },
+    companions: invitation.companions.map((c) => ({
+      id: c.id,
+      name: c.name,
+      checkedIn: c.checkedIn,
+      checkedInAt: c.checkedInAt,
+      afterPartyAttending: c.afterPartyAttending,
+    })),
   };
+
+  // 同じ QR を読み直したら、記録はそのままで来場済みと時刻を返す
+  if (invitation.checkedIn && invitation.checkedInAt !== null) {
+    return {
+      code: "already_checked_in",
+      invitation: found,
+      checkedInAt: invitation.checkedInAt,
+    };
+  }
+  return { code: "found", invitation: found };
 }
 
 /** 決済系 action が招待から参照するフィールド */
@@ -408,9 +440,7 @@ export async function performCheckIn(
   invitationId: string,
   targetType: "guest" | "companion",
   targetId?: string,
-): Promise<
-  { error: string } | { summary: CheckInSummary; checkedInAt: number }
-> {
+): Promise<ReceptionError | { summary: CheckInSummary; checkedInAt: number }> {
   const session = await requireSession();
 
   // 権限チェック（主催者 or 出演者）
@@ -420,15 +450,13 @@ export async function performCheckIn(
       eq(eventMembers.userId, session.user.id),
     ),
   });
-  if (!member) return { error: "権限がありません" };
+  if (!member) return fail("forbidden");
 
   // イベントステータスチェック（開催中 / 終了後）
   const event = await db.query.events.findFirst({
     where: eq(events.id, eventId),
   });
-  if (!event || !canCheckIn(event.status)) {
-    return { error: "チェックインはイベントの開催を開始してから利用できます" };
-  }
+  if (!event || !canCheckIn(event.status)) return fail("not_started");
 
   const now = Date.now();
 
@@ -446,13 +474,9 @@ export async function performCheckIn(
       and(eq(invitations.id, invitationId), eq(invitations.eventId, eventId)),
     )
     .get();
-  if (!inv) return { error: "招待が見つかりません" };
-  if (inv.status !== "accepted") {
-    return { error: "出席が確定していない招待にはチェックインできません" };
-  }
-  if (inv.invalidatedAt) {
-    return { error: "この招待は無効化されています" };
-  }
+  if (!inv) return fail("not_found");
+  if (inv.status !== "accepted") return fail("not_accepted");
+  if (inv.invalidatedAt) return fail("invalidated");
 
   if (targetType === "guest") {
     // 既にチェックイン済みなら DB の時刻をそのまま返す
@@ -469,7 +493,7 @@ export async function performCheckIn(
         and(eq(invitations.id, invitationId), eq(invitations.eventId, eventId)),
       );
   } else {
-    if (!targetId) return { error: "同伴者IDが必要です" };
+    if (!targetId) return fail("companion_required");
     // companions → invitations を JOIN して eventId スコープを担保
     const comp = await db
       .select({
@@ -486,7 +510,7 @@ export async function performCheckIn(
         ),
       )
       .get();
-    if (!comp) return { error: "同伴者が見つかりません" };
+    if (!comp) return fail("companion_not_found");
     // 既にチェックイン済みなら DB の時刻をそのまま返す
     if (comp.checkedIn) {
       return {
@@ -518,7 +542,7 @@ export async function undoCheckIn(
   invitationId: string,
   targetType: "guest" | "companion",
   targetId?: string,
-): Promise<{ error: string } | { summary: CheckInSummary }> {
+): Promise<ReceptionError | { summary: CheckInSummary }> {
   const session = await requireSession();
 
   const member = await db.query.eventMembers.findFirst({
@@ -527,17 +551,13 @@ export async function undoCheckIn(
       eq(eventMembers.userId, session.user.id),
     ),
   });
-  if (!member) return { error: "権限がありません" };
+  if (!member) return fail("forbidden");
 
   const event = await db.query.events.findFirst({
     where: eq(events.id, eventId),
   });
   // 取り消しもチェックインと同じ条件（終了後の記録修正を許す）
-  if (!event || !canCheckIn(event.status)) {
-    return {
-      error: "チェックインはイベントの開催を開始してから利用できます",
-    };
-  }
+  if (!event || !canCheckIn(event.status)) return fail("not_started");
 
   // 招待トークンを取得（revalidate 用）
   const inv = await db
@@ -547,7 +567,7 @@ export async function undoCheckIn(
       and(eq(invitations.id, invitationId), eq(invitations.eventId, eventId)),
     )
     .get();
-  if (!inv) return { error: "招待が見つかりません" };
+  if (!inv) return fail("not_found");
 
   if (targetType === "guest") {
     await db
@@ -557,7 +577,7 @@ export async function undoCheckIn(
         and(eq(invitations.id, invitationId), eq(invitations.eventId, eventId)),
       );
   } else {
-    if (!targetId) return { error: "同伴者IDが必要です" };
+    if (!targetId) return fail("companion_required");
     // companions → invitations を JOIN して eventId スコープを検証
     const comp = await db
       .select({ id: companions.id })
@@ -571,7 +591,7 @@ export async function undoCheckIn(
         ),
       )
       .get();
-    if (!comp) return { error: "同伴者が見つかりません" };
+    if (!comp) return fail("companion_not_found");
     await db
       .update(companions)
       .set({ checkedIn: false, checkedInAt: null })
@@ -590,7 +610,7 @@ export async function undoCheckIn(
 }
 
 export type BulkCheckInResult =
-  | { error: string }
+  | ReceptionError
   | {
       summary: CheckInSummary;
       checkedInAt: number;
@@ -611,14 +631,12 @@ export async function performBulkCheckIn(
       eq(eventMembers.userId, session.user.id),
     ),
   });
-  if (!member) return { error: "権限がありません" };
+  if (!member) return fail("forbidden");
 
   const event = await db.query.events.findFirst({
     where: eq(events.id, eventId),
   });
-  if (!event || !canCheckIn(event.status)) {
-    return { error: "チェックインはイベントの開催を開始してから利用できます" };
-  }
+  if (!event || !canCheckIn(event.status)) return fail("not_started");
 
   const now = Date.now();
 
@@ -633,13 +651,9 @@ export async function performBulkCheckIn(
       },
     },
   });
-  if (!invitation) return { error: "招待が見つかりません" };
-  if (invitation.status !== "accepted") {
-    return { error: "出席が確定していない招待にはチェックインできません" };
-  }
-  if (invitation.invalidatedAt) {
-    return { error: "この招待は無効化されています" };
-  }
+  if (!invitation) return fail("not_found");
+  if (invitation.status !== "accepted") return fail("not_accepted");
+  if (invitation.invalidatedAt) return fail("invalidated");
 
   const guestUpdated = !invitation.checkedIn;
   const companionResults: { id: string; updated: boolean }[] = [];

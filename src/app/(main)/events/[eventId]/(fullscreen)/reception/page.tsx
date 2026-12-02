@@ -1,0 +1,80 @@
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { getEventMembership } from "@/lib/queries/events";
+import {
+  getCheckInSummary,
+  getEventForInvitationManagement,
+  getReceptionRoster,
+} from "@/lib/queries/invitations";
+import { requireSessionForRender } from "@/lib/session";
+import { isStripeEnabled } from "@/lib/stripe";
+import { ReceptionClient } from "./_components/reception-client";
+
+/**
+ * 受付（M9）。タブとサイドバーを隠す全画面（(app) の layout の外）。
+ * 「終える」でホームへ戻る。
+ */
+export default function ReceptionPage(
+  props: PageProps<"/events/[eventId]/reception">,
+) {
+  return (
+    <Suspense fallback={<ReceptionSkeleton />}>
+      <ReceptionContent params={props.params} />
+    </Suspense>
+  );
+}
+
+async function ReceptionContent({
+  params,
+}: Pick<PageProps<"/events/[eventId]/reception">, "params">) {
+  const { eventId } = await params;
+  const session = await requireSessionForRender();
+
+  const membership = await getEventMembership(eventId, session.user.id);
+  if (!membership) notFound();
+
+  const event = await getEventForInvitationManagement(eventId);
+  if (!event) notFound();
+
+  const [summary, roster] = await Promise.all([
+    getCheckInSummary(eventId),
+    getReceptionRoster(eventId),
+  ]);
+
+  // 一覧を取った時刻は「18:51 時点」として出す。要求ごとの時刻なので prerender から外す
+  await connection();
+  const fetchedAt = Date.now();
+
+  return (
+    <ReceptionClient
+      event={{
+        id: event.id,
+        name: event.name,
+        status: event.status,
+        attendanceFee: event.attendanceFee,
+        afterPartyEnabled: event.afterPartyEnabled,
+        afterPartyFee: event.afterPartyFee,
+      }}
+      summary={summary}
+      roster={roster}
+      stripeEnabled={isStripeEnabled()}
+      fetchedAt={fetchedAt}
+    />
+  );
+}
+
+/** 読み込み中。カメラの面と下端の操作の形を先に出す */
+function ReceptionSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-label="読み込んでいます"
+      className="flex min-h-dvh flex-col bg-paper"
+    >
+      <div className="min-h-14" />
+      <div className="flex-1 bg-ink md:mx-6 md:mb-6 md:h-[440px] md:flex-none md:rounded-xl" />
+      <div className="h-[88px] md:hidden" />
+    </div>
+  );
+}

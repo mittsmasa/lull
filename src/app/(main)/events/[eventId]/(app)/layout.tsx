@@ -6,9 +6,7 @@ import { NavPart } from "../_components/nav-part";
  * イベント内の画面の枠（PC のサイドバー）。
  * モバイルの上部バーと下部タブは (tabbed) の layout が持つ。設定はこの外側の枠だけを使い、
  * 上部バー（戻る・保存）を自分で持つ。
- *
- * 受付を全画面にする（PR6）ときは、reception を `[eventId]/(fullscreen)/` のような
- * この layout の外の route group へ移す。
+ * 受付は全画面のため、この layout の外（`[eventId]/(fullscreen)/reception`）に置く。
  */
 export default function EventAppLayout({
   children,

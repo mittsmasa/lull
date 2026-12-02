@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import {
   changeEventStatus,
   createEvent,
+  expectToast,
   inviteGuest,
   newGuestContext,
   ORGANIZER_STATE,
@@ -41,33 +42,44 @@ test("E1: 開催を開始できる", async ({ browser, page }) => {
   await expect(page.getByText("開催中").first()).toBeVisible();
 });
 
-test("E2+E3: 部分チェックイン・取り消し・一括チェックイン", async ({
+test("E2+E3: 部分記録・トーストから取り消し・残りをまとめて記録", async ({
   page,
 }) => {
   await page.goto(`/events/${eventId}/reception`);
-  await page.getByPlaceholder("名前で絞り込み").fill("田中");
-  await page.getByRole("button", { name: /田中一/ }).click();
+  // PC の受付: カメラの下の欄から名前で探す
+  await page.getByLabel("名前で探す（QR を出せない人）").fill("田中");
+  await page.getByRole("button", { name: /田中一 ほか 1 名/ }).click();
 
-  const dialog = page.getByRole("dialog");
-  // 本人のみチェックイン（部分来場）
-  await dialog
-    .getByRole("button", { name: "チェックイン", exact: true })
-    .first()
-    .click();
-  await expect(dialog.getByRole("button", { name: "取り消し" })).toBeVisible();
-
-  // E3: 取り消しで未チェックインに戻る
-  await dialog.getByRole("button", { name: "取り消し" }).click();
+  const panel = page.getByRole("complementary", { name: "招待" });
+  // 本人だけ記録（部分来場）。確認は出さず、直後のトーストで取り消せる
+  await panel.getByRole("button", { name: "田中一の来場を記録" }).click();
+  await expectToast(page, "田中一さんの来場を記録しました");
   await expect(
-    dialog.getByRole("button", { name: "チェックイン", exact: true }),
-  ).toHaveCount(2);
+    panel.getByRole("button", { name: "田中一の来場の記録を取り消す" }),
+  ).toBeVisible();
 
-  // 一括チェックインで同伴者含め全員記録
-  await dialog
-    .getByRole("button", { name: /残り 2 名を一括チェックイン/ })
+  // E3: トーストの「取り消す」で未記録に戻る
+  await page
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: "田中一さんの来場を記録しました" })
+    .getByRole("button", { name: "取り消す" })
     .click();
-  await expect(dialog.getByText(/All checked in/)).toBeVisible();
-  await dialog.getByRole("button", { name: "閉じる" }).click();
+  await expectToast(page, "来場の記録を取り消しました");
+  for (const name of ["田中一", "田中二"]) {
+    await expect(
+      panel.getByRole("button", { name: `${name}の来場を記録` }),
+    ).toBeVisible();
+  }
+
+  // 残りをまとめて記録
+  await panel.getByRole("button", { name: "残り 2 名の来場を記録" }).click();
+  await expectToast(page, "田中一さんほか 1 名の来場を記録しました");
+  await expect(
+    panel.getByRole("button", { name: /の来場の記録を取り消す$/ }),
+  ).toHaveCount(2);
+  await expect(
+    page.getByRole("status", { name: "来場 2 / 2 名" }),
+  ).toBeVisible();
 });
 
 test("E4: ゲスト側に受付状況が表示される", async ({ browser }) => {

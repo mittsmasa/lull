@@ -345,6 +345,57 @@ export async function getCheckInList(
   }));
 }
 
+/** 受付の名前検索・後追い用の招待。出席以外（未回答・欠席・無効化）も含む */
+export type ReceptionRosterItem = CheckInListItem & {
+  status: InvitationStatus;
+  /** 無効化された招待か（無効化すると status は declined になる） */
+  invalidated: boolean;
+};
+
+/**
+ * 受付の一覧。getCheckInList と違い、出席以外の招待も status 付きで返す（K7: 欠席・未回答も
+ * 薄く出し、押すと理由を見せる）。来場の記録は出席の招待にしかできない
+ */
+export async function getReceptionRoster(
+  eventId: string,
+): Promise<ReceptionRosterItem[]> {
+  const rows = await db.query.invitations.findMany({
+    where: eq(invitations.eventId, eventId),
+    columns: {
+      id: true,
+      guestName: true,
+      inviterDisplayName: true,
+      status: true,
+      invalidatedAt: true,
+      checkedIn: true,
+      checkedInAt: true,
+      afterPartyAttendance: true,
+      paymentMethod: true,
+      paidAt: true,
+      paidMethod: true,
+      paidAmount: true,
+    },
+    with: {
+      member: { columns: { displayName: true } },
+      companions: {
+        columns: {
+          id: true,
+          name: true,
+          checkedIn: true,
+          checkedInAt: true,
+          afterPartyAttending: true,
+        },
+      },
+    },
+  });
+
+  return rows.map(({ member, invalidatedAt, ...r }) => ({
+    ...r,
+    invalidated: invalidatedAt !== null,
+    inviterDisplayName: resolveInviterDisplayName(member, r.inviterDisplayName),
+  }));
+}
+
 /** チェックインサマリー取得 */
 export async function getCheckInSummary(
   eventId: string,

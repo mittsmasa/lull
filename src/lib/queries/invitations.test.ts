@@ -15,6 +15,7 @@ import {
   getInvitationForAdmin,
   getInvitationsByEventId,
   getPaymentSummary,
+  getReceptionRoster,
   getSeatSummary,
 } from "./invitations";
 
@@ -361,5 +362,59 @@ describe("countInvitationsIssuedBy", () => {
     await addInvitation({ eventId: other.id, memberId: mine });
 
     expect(await countInvitationsIssuedBy(event.id, mine)).toBe(2);
+  });
+});
+
+describe("getReceptionRoster", () => {
+  it("欠席・未回答・無効化も status と invalidated 付きで返し、他イベントは含めない", async () => {
+    const event = await createEvent();
+    const other = await createEvent();
+    const accepted = await addInvitation({
+      eventId: event.id,
+      status: "accepted",
+      guestName: "山田 太郎",
+    });
+    await addCompanion({
+      invitationId: accepted.id,
+      name: "山田 花子",
+      afterPartyAttending: true,
+    });
+    const pending = await addInvitation({
+      eventId: event.id,
+      status: "pending",
+    });
+    const declined = await addInvitation({
+      eventId: event.id,
+      status: "declined",
+      guestName: "山口 健一",
+    });
+    const invalidated = await addInvitation({
+      eventId: event.id,
+      status: "declined",
+      invalidatedAt: 1000,
+    });
+    await addInvitation({ eventId: other.id, status: "accepted" });
+
+    const roster = await getReceptionRoster(event.id);
+
+    const byId = new Map(roster.map((r) => [r.id, r]));
+    expect(roster).toHaveLength(4);
+    expect(byId.get(accepted.id)).toMatchObject({
+      status: "accepted",
+      invalidated: false,
+      companions: [{ name: "山田 花子", afterPartyAttending: true }],
+    });
+    expect(byId.get(pending.id)).toMatchObject({
+      status: "pending",
+      invalidated: false,
+    });
+    expect(byId.get(declined.id)).toMatchObject({
+      status: "declined",
+      invalidated: false,
+    });
+    expect(byId.get(invalidated.id)).toMatchObject({
+      status: "declined",
+      invalidated: true,
+    });
   });
 });

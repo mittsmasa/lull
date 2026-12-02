@@ -5,7 +5,7 @@ import {
   performBulkCheckIn,
   performCheckIn,
   undoCheckIn,
-} from "@/app/(main)/events/[eventId]/(app)/(tabbed)/reception/_actions";
+} from "@/app/(main)/events/[eventId]/(fullscreen)/reception/_actions";
 import { db } from "@/db";
 import { companions, invitations } from "@/db/schema";
 import {
@@ -110,7 +110,9 @@ describe("lookupInvitationByToken", () => {
       token: "tok-other",
     });
     const result = await lookupInvitationByToken(ownEvent.id, "tok-other");
-    expect(result).toEqual({ error: expect.stringContaining("別のイベント") });
+    expect(result).toMatchObject({ code: "other_event" });
+    // 別の会の招待の氏名は返さない
+    expect(result).not.toHaveProperty("guestName");
   });
 
   it("無効化された招待はエラー", async () => {
@@ -123,10 +125,10 @@ describe("lookupInvitationByToken", () => {
       invalidatedAt: 1,
     });
     const result = await lookupInvitationByToken(event.id, "tok-invalidated");
-    expect(result).toEqual({ error: expect.stringContaining("無効化") });
+    expect(result).toMatchObject({ code: "invalidated" });
   });
 
-  it("pending / declined はそれぞれエラーメッセージが異なる", async () => {
+  it("pending / declined はそれぞれ別の code を返す", async () => {
     const { event, memberId } = await setupMember();
     await addInvitation({
       eventId: event.id,
@@ -144,20 +146,76 @@ describe("lookupInvitationByToken", () => {
       event.id,
       "tok-pending",
     );
-    expect(pendingResult).toEqual({
-      error: expect.stringContaining("出欠回答"),
-    });
+    expect(pendingResult).toMatchObject({ code: "pending" });
     const declinedResult = await lookupInvitationByToken(
       event.id,
       "tok-declined",
     );
-    expect(declinedResult).toEqual({ error: expect.stringContaining("辞退") });
+    expect(declinedResult).toMatchObject({ code: "declined" });
+  });
+
+  it("欠席の照会エラーは相手の氏名と招待者を返す", async () => {
+    const { event, memberId } = await setupMember();
+    await addInvitation({
+      eventId: event.id,
+      memberId,
+      status: "declined",
+      token: "tok-declined-who",
+      guestName: "鈴木 恵",
+    });
+    const result = await lookupInvitationByToken(event.id, "tok-declined-who");
+    expect(result).toMatchObject({
+      code: "declined",
+      error: "この招待は欠席で回答されています",
+      guestName: "鈴木 恵",
+      inviterDisplayName: expect.any(String),
+    });
+  });
+
+  it("来場済みの QR は成功扱いで already_checked_in と来場時刻を返す", async () => {
+    const { event, memberId } = await setupMember();
+    const inv = await addInvitation({
+      eventId: event.id,
+      memberId,
+      status: "accepted",
+      token: "tok-already",
+      checkedIn: true,
+      checkedInAt: 1_700_000_000_000,
+    });
+    const result = await lookupInvitationByToken(event.id, "tok-already");
+    expect(result).toMatchObject({
+      code: "already_checked_in",
+      checkedInAt: 1_700_000_000_000,
+      invitation: { id: inv.id, checkedIn: true },
+    });
+  });
+
+  it("未来場の QR は found を返し、同伴者の懇親会も含む", async () => {
+    const { event, memberId } = await setupMember();
+    const inv = await addInvitation({
+      eventId: event.id,
+      memberId,
+      status: "accepted",
+      token: "tok-found",
+    });
+    await addCompanion({
+      invitationId: inv.id,
+      name: "同伴者B",
+      afterPartyAttending: true,
+    });
+    const result = await lookupInvitationByToken(event.id, "tok-found");
+    expect(result).toMatchObject({
+      code: "found",
+      invitation: {
+        companions: [{ name: "同伴者B", afterPartyAttending: true }],
+      },
+    });
   });
 
   it("存在しない token はエラー", async () => {
     const { event } = await setupMember();
     const result = await lookupInvitationByToken(event.id, "no-such-token");
-    expect(result).toEqual({ error: expect.stringContaining("無効") });
+    expect(result).toMatchObject({ code: "invalid_qr" });
   });
 
   it("開催前（published）のイベントではエラー", async () => {
@@ -169,7 +227,7 @@ describe("lookupInvitationByToken", () => {
       token: "tok-x",
     });
     const result = await lookupInvitationByToken(event.id, "tok-x");
-    expect(result).toEqual({ error: expect.stringContaining("開催を開始") });
+    expect(result).toMatchObject({ code: "not_started" });
   });
 
   it("finished のイベントでも招待を返す", async () => {
@@ -190,7 +248,7 @@ describe("lookupInvitationByToken", () => {
     const stranger = await createUser();
     loginAs(stranger);
     const result = await lookupInvitationByToken(event.id, "tok");
-    expect(result).toEqual({ error: "権限がありません" });
+    expect(result).toMatchObject({ code: "forbidden" });
   });
 });
 
@@ -304,7 +362,7 @@ describe("performCheckIn", () => {
       status: "accepted",
     });
     const result = await performCheckIn(event.id, inv.id, "companion");
-    expect(result).toEqual({ error: expect.stringContaining("同伴者ID") });
+    expect(result).toMatchObject({ code: "companion_required" });
   });
 
   it("companion: 別招待の同伴者 id を渡すとエラー", async () => {
@@ -326,7 +384,7 @@ describe("performCheckIn", () => {
       "companion",
       compB.id,
     );
-    expect(result).toEqual({ error: expect.stringContaining("同伴者") });
+    expect(result).toMatchObject({ code: "companion_not_found" });
   });
 
   it("開催前（published）のイベントではエラー", async () => {
@@ -337,7 +395,7 @@ describe("performCheckIn", () => {
       status: "accepted",
     });
     const result = await performCheckIn(event.id, inv.id, "guest");
-    expect(result).toEqual({ error: expect.stringContaining("開催を開始") });
+    expect(result).toMatchObject({ code: "not_started" });
   });
 
   it("finished のイベントでもチェックインできる", async () => {
@@ -366,7 +424,7 @@ describe("performCheckIn", () => {
       status: "pending",
     });
     const result = await performCheckIn(event.id, pending.id, "guest");
-    expect(result).toEqual({ error: expect.stringContaining("出席") });
+    expect(result).toMatchObject({ code: "not_accepted" });
   });
 
   it("invalidated 招待にはチェックインできない", async () => {
@@ -378,7 +436,7 @@ describe("performCheckIn", () => {
       invalidatedAt: 1,
     });
     const result = await performCheckIn(event.id, inv.id, "guest");
-    expect(result).toEqual({ error: expect.stringContaining("無効化") });
+    expect(result).toMatchObject({ code: "invalidated" });
   });
 
   it("非メンバーは実行不可", async () => {
@@ -386,7 +444,7 @@ describe("performCheckIn", () => {
     const stranger = await createUser();
     loginAs(stranger);
     const result = await performCheckIn(event.id, "any", "guest");
-    expect(result).toEqual({ error: "権限がありません" });
+    expect(result).toMatchObject({ code: "forbidden" });
   });
 
   it("別イベント配下の invitationId はエラー", async () => {
@@ -404,9 +462,7 @@ describe("performCheckIn", () => {
       status: "accepted",
     });
     const result = await performCheckIn(ownEvent.id, otherInv.id, "guest");
-    expect(result).toEqual({
-      error: expect.stringContaining("見つかりません"),
-    });
+    expect(result).toMatchObject({ code: "not_found" });
   });
 });
 
@@ -470,7 +526,7 @@ describe("undoCheckIn", () => {
       status: "accepted",
     });
     const result = await undoCheckIn(event.id, inv.id, "companion");
-    expect(result).toEqual({ error: expect.stringContaining("同伴者ID") });
+    expect(result).toMatchObject({ code: "companion_required" });
   });
 
   it("companion: 別招待配下の id は弾く", async () => {
@@ -492,7 +548,7 @@ describe("undoCheckIn", () => {
     });
 
     const result = await undoCheckIn(event.id, invA.id, "companion", compB.id);
-    expect(result).toEqual({ error: expect.stringContaining("同伴者") });
+    expect(result).toMatchObject({ code: "companion_not_found" });
 
     // invB 配下の同伴者は変わらない
     const stillCheckedIn = await db.query.companions.findFirst({
@@ -511,7 +567,7 @@ describe("undoCheckIn", () => {
       checkedInAt: 1,
     });
     const result = await undoCheckIn(event.id, inv.id, "guest");
-    expect(result).toEqual({ error: expect.stringContaining("開催を開始") });
+    expect(result).toMatchObject({ code: "not_started" });
   });
 
   it("finished のイベントでも取り消せる", async () => {
@@ -539,7 +595,7 @@ describe("undoCheckIn", () => {
     const stranger = await createUser();
     loginAs(stranger);
     const result = await undoCheckIn(event.id, "any", "guest");
-    expect(result).toEqual({ error: "権限がありません" });
+    expect(result).toMatchObject({ code: "forbidden" });
   });
 
   it("別イベント配下の invitationId はエラー", async () => {
@@ -557,9 +613,7 @@ describe("undoCheckIn", () => {
       status: "accepted",
     });
     const result = await undoCheckIn(ownEvent.id, otherInv.id, "guest");
-    expect(result).toEqual({
-      error: expect.stringContaining("見つかりません"),
-    });
+    expect(result).toMatchObject({ code: "not_found" });
   });
 });
 
@@ -744,7 +798,7 @@ describe("performBulkCheckIn", () => {
       status: "accepted",
     });
     const result = await performBulkCheckIn(event.id, inv.id);
-    expect(result).toEqual({ error: expect.stringContaining("開催を開始") });
+    expect(result).toMatchObject({ code: "not_started" });
   });
 
   it("finished のイベントでも一括チェックインできる", async () => {
@@ -774,7 +828,7 @@ describe("performBulkCheckIn", () => {
       status: "pending",
     });
     const result = await performBulkCheckIn(event.id, pending.id);
-    expect(result).toEqual({ error: expect.stringContaining("出席") });
+    expect(result).toMatchObject({ code: "not_accepted" });
   });
 
   it("invalidated 招待にはチェックインできない", async () => {
@@ -786,7 +840,7 @@ describe("performBulkCheckIn", () => {
       invalidatedAt: 1,
     });
     const result = await performBulkCheckIn(event.id, inv.id);
-    expect(result).toEqual({ error: expect.stringContaining("無効化") });
+    expect(result).toMatchObject({ code: "invalidated" });
   });
 
   it("非メンバーは実行不可", async () => {
@@ -794,7 +848,7 @@ describe("performBulkCheckIn", () => {
     const stranger = await createUser();
     loginAs(stranger);
     const result = await performBulkCheckIn(event.id, "any");
-    expect(result).toEqual({ error: "権限がありません" });
+    expect(result).toMatchObject({ code: "forbidden" });
   });
 
   it("別イベント配下の invitationId はエラー", async () => {
@@ -812,8 +866,6 @@ describe("performBulkCheckIn", () => {
       status: "accepted",
     });
     const result = await performBulkCheckIn(ownEvent.id, otherInv.id);
-    expect(result).toEqual({
-      error: expect.stringContaining("見つかりません"),
-    });
+    expect(result).toMatchObject({ code: "not_found" });
   });
 });

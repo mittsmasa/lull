@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   lookupInvitationByToken,
   recordOnsitePayment,
-} from "@/app/(main)/events/[eventId]/(app)/(tabbed)/reception/_actions";
+} from "@/app/(main)/events/[eventId]/(fullscreen)/reception/_actions";
 import { db } from "@/db";
 import { invitations } from "@/db/schema";
 import {
