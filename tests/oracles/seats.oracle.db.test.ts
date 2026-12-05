@@ -342,8 +342,11 @@ const STATES = {
   respondUnlimited: "無制限の会で、消費のある状態から出席の回答が通る",
   proxyAcceptOk: "代理で欠席 → 出席が通る",
   proxyAcceptRefused: "満席で代理の欠席 → 出席を断られる",
+  proxyAcceptUnlimited:
+    "無制限の会で、消費のある状態から代理の欠席 → 出席が通る",
   proxyDecline: "代理で出席 → 欠席にして席を返す",
   invalidateAccepted: "出席の招待を無効化して席を返す",
+  invalidatePending: "未回答の招待を無効化する",
   deleteInvalidated: "無効化した招待を削除する",
   declineAfterAccept: "同伴者のいる出席から欠席に回答し直す",
   seatsExact: "座席数を消費ちょうどまで下げる",
@@ -389,11 +392,17 @@ function reached(
       }
       case "proxy":
         if (s.to === "declined") states.add(STATES.proxyDecline);
-        else states.add(ok ? STATES.proxyAcceptOk : STATES.proxyAcceptRefused);
+        else {
+          states.add(ok ? STATES.proxyAcceptOk : STATES.proxyAcceptRefused);
+          if (before.seats === null && before.consumed > 0)
+            states.add(STATES.proxyAcceptUnlimited);
+        }
         break;
       case "invalidate":
         if (before.guests[s.guest].status === "accepted")
           states.add(STATES.invalidateAccepted);
+        if (before.guests[s.guest].status === "pending")
+          states.add(STATES.invalidatePending);
         break;
       case "delete":
         states.add(STATES.deleteInvalidated);
@@ -467,6 +476,11 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<SeatHistory>> = {
     enters: [STATES.proxyAcceptRefused],
     build: built(1, [decline(0), accept(1), proxy(0)]),
   },
+  [STATES.proxyAcceptUnlimited]: {
+    name: "無制限の会で、もう 1 組が同伴者 3 人と出席のときに欠席を代理で出席にする",
+    enters: [STATES.proxyAcceptUnlimited],
+    build: built(null, [accept(1, 3), decline(0), proxy(0)]),
+  },
   [STATES.proxyDecline]: {
     name: "2 席の会で、出席を代理で欠席にしてから、もう 1 組が出席する",
     enters: [STATES.proxyDecline],
@@ -476,6 +490,11 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<SeatHistory>> = {
     name: "2 席の会で、出席を無効化してから、もう 1 組が出席する",
     enters: [STATES.invalidateAccepted],
     build: built(2, [accept(0, 1), invalidate(0), accept(0, 1)]),
+  },
+  [STATES.invalidatePending]: {
+    name: "2 席の会で、未回答の招待を無効化する",
+    enters: [STATES.invalidatePending],
+    build: built(2, [invalidate(0)]),
   },
   [STATES.deleteInvalidated]: {
     name: "出席を無効化して削除する",
@@ -566,6 +585,7 @@ oracleProperty({
     STATES.respondUnlimited,
     STATES.proxyAcceptOk,
     STATES.proxyAcceptRefused,
+    STATES.proxyAcceptUnlimited,
     STATES.seatsExact,
     STATES.seatsRefused,
     STATES.seatsUnlimited,
@@ -579,7 +599,15 @@ oracleProperty({
         valueAt(observations, `consumed#${i}`),
         owed.consumed,
       );
-      if (consumed || i === 0) return consumed;
+      if (consumed) return consumed;
+      // 座席数の変更が通ったら、その値（空欄なら null）が保存されている
+      const seats = differs(
+        `state#${i}`,
+        "Z1",
+        stateAt(observations, i)?.seats,
+        owed.seats,
+      );
+      if (seats || i === 0) return seats;
       const outcome = outcomeAt(observations, i);
       const kind = differs(`outcome#${i}`, "Z1", outcome?.kind, owed.outcome);
       if (kind) return kind;
@@ -604,6 +632,16 @@ oracleProperty({
       history: { constructed: CONSTRUCTED[STATES.respondRefused].name },
       corrupt: (trace) =>
         corruptLast(trace, "outcome#", () => ({ kind: "ok", message: null })),
+    },
+    {
+      name: "座席数を空欄にしたのに、前の座席数が残る",
+      law: "Z1",
+      history: { constructed: CONSTRUCTED[STATES.seatsUnlimited].name },
+      corrupt: (trace) =>
+        corruptLast(trace, "state#", (v) => ({
+          ...(v as ObservedState),
+          seats: 2,
+        })),
     },
   ],
 });
@@ -670,6 +708,7 @@ oracleProperty({
   histories: histories([
     STATES.proxyDecline,
     STATES.invalidateAccepted,
+    STATES.invalidatePending,
     STATES.deleteInvalidated,
     STATES.declineAfterAccept,
   ]),
