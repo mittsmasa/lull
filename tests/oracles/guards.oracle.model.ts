@@ -196,9 +196,10 @@ export const GUARDS: Record<
   deleteInvitation: { stages: BEFORE_FINISH, who: "member" },
 };
 
-/** pick 番目の行の添字（消した行も数える。一覧が空なら undefined） */
+/** pick 番目の行の添字（消した行も数える。一覧が空か、他の会の行を指すなら undefined） */
 export function pickIndex(length: number, pick: number): number | undefined {
-  return length === 0 ? undefined : pick % length;
+  // 負の pick は他の会の行を指す。この会の世界には無い
+  return length === 0 || pick < 0 ? undefined : pick % length;
 }
 
 type Result = { outcome: Outcome; world: World };

@@ -35,7 +35,8 @@
  * のに半分だけ保存される、といったことが起きる。
  *
  * 履歴は、開始の段階（4 つ）と、5 人のうち誰かの操作を 8 件まで並べたもの。段階の
- * 変更と会の削除も操作に混ぜる。会は座席無制限・会費 0 円にして、座席と請求で断られ
+ * 変更と会の削除も操作に混ぜる。招待や演目を指す操作は、5 回に 1 回ほかの会の行を
+ * 指す（この会には無いので、断るか何も変えない）。会は座席無制限・会費 0 円にして、座席と請求で断られ
  * ないようにする（座席は seats oracle が見る）。モデル（guards.oracle.model.ts）は
  * 法則の文から各操作の結果と、そのあとの会の世界を出す。Driver は履歴ごとに test DB
  * を空にし、factories で会を作り、操作する人でログインして action を呼ぶ。新しく
@@ -128,7 +129,11 @@ const {
 // 履歴の文法
 // ============================================================
 
-const pickArb = fc.nat({ max: 5 });
+/** 0 以上はこの会の行、負は他の会の行（5 回に 1 回） */
+const pickArb = fc.oneof(
+  { arbitrary: fc.nat({ max: 5 }), weight: 4 },
+  fc.integer({ min: -3, max: -1 }),
+);
 const actionArb: fc.Arbitrary<Action> = fc.oneof(
   fc.record({ kind: fc.constant("updateEvent" as const) }),
   {
@@ -222,6 +227,12 @@ type Ids = {
   tokens: Map<string, string>;
   programs: string[];
   guestInvitations: string[];
+  /** 他の会の行。負の pick はここを指す */
+  foreign: {
+    performerInvitations: string[];
+    programs: string[];
+    guestInvitations: string[];
+  };
 };
 
 /** まだ追っていない、この会の新しい行を作られた順に足す */
@@ -346,11 +357,16 @@ async function readState(ids: Ids): Promise<ObservedState> {
   };
 }
 
-/** ほかの会とその演目・招待・メンバーの行 */
+/** ほかの会とその演目・招待・出演者招待・メンバーの行 */
 async function otherRows(ids: Ids): Promise<string> {
   const other = await db.query.events.findFirst({
     where: eq(events.id, ids.otherId),
-    with: { programs: true, invitations: true, eventMembers: true },
+    with: {
+      programs: true,
+      invitations: true,
+      eventMembers: true,
+      performerInvitations: true,
+    },
   });
   return JSON.stringify(other ?? null);
 }
@@ -418,12 +434,24 @@ async function setup(stage: Stage): Promise<Ids> {
     userId: people.organizer,
     role: "organizer",
   });
-  await addProgram({ eventId: other.id, sortOrder: 1 });
-  await addInvitation({
-    eventId: other.id,
-    status: "pending",
-    invalidatedAt: 1,
-  });
+  const foreign: Ids["foreign"] = {
+    performerInvitations: [],
+    programs: [(await addProgram({ eventId: other.id, sortOrder: 1 })).id],
+    guestInvitations: [],
+  };
+  // 段階と役割では断られない行を置く。他の会の id を渡すと、この会に無いので断られる
+  for (const status of ["pending", "invalidated"] as const)
+    foreign.performerInvitations.push(
+      (await addPerformerInvitation({ eventId: other.id, status })).id,
+    );
+  for (const [status, invalidatedAt] of [
+    ["pending", 1],
+    ["declined", null],
+    ["accepted", null],
+  ] as const)
+    foreign.guestInvitations.push(
+      (await addInvitation({ eventId: other.id, status, invalidatedAt })).id,
+    );
   const ids: Ids = {
     eventId: event.id,
     otherId: other.id,
@@ -432,6 +460,7 @@ async function setup(stage: Stage): Promise<Ids> {
     tokens: new Map(),
     programs: [],
     guestInvitations: [],
+    foreign,
   };
   await track(ids);
   return ids;
@@ -467,7 +496,12 @@ async function memberIdOf(ids: Ids, person: Person): Promise<string> {
   return row?.id ?? "missing-member";
 }
 
-const at = (list: ReadonlyArray<string>, pick: number) => {
+const at = (
+  list: ReadonlyArray<string>,
+  foreign: ReadonlyArray<string>,
+  pick: number,
+) => {
+  if (pick < 0) return foreign[(-pick - 1) % foreign.length];
   const i = pickIndex(list.length, pick);
   return i === undefined ? "missing" : list[i];
 };
@@ -502,15 +536,27 @@ async function act(ids: Ids, action: Action, index: number): Promise<unknown> {
     case "invalidatePerformerInvitation":
       return invalidatePerformerInvitation(
         e,
-        at(ids.performerInvitations, action.pick),
+        at(
+          ids.performerInvitations,
+          ids.foreign.performerInvitations,
+          action.pick,
+        ),
       );
     case "deletePerformerInvitation":
       return deletePerformerInvitation(
         e,
-        at(ids.performerInvitations, action.pick),
+        at(
+          ids.performerInvitations,
+          ids.foreign.performerInvitations,
+          action.pick,
+        ),
       );
     case "acceptPerformerInvitation": {
-      const id = at(ids.performerInvitations, action.pick);
+      const id = at(
+        ids.performerInvitations,
+        ids.foreign.performerInvitations,
+        action.pick,
+      );
       return acceptPerformerInvitation(
         ids.tokens.get(id) ?? "missing-token",
         `参加${index}`,
@@ -521,11 +567,14 @@ async function act(ids: Ids, action: Action, index: number): Promise<unknown> {
     case "updateProgram":
       return updateProgram(
         e,
-        at(ids.programs, action.pick),
+        at(ids.programs, ids.foreign.programs, action.pick),
         await programInput(),
       );
     case "deleteProgram":
-      return deleteProgram(e, at(ids.programs, action.pick));
+      return deleteProgram(
+        e,
+        at(ids.programs, ids.foreign.programs, action.pick),
+      );
     case "reorderPrograms": {
       const rows = await db
         .select({ id: programs.id })
@@ -539,15 +588,21 @@ async function act(ids: Ids, action: Action, index: number): Promise<unknown> {
     case "createGuestInvitation":
       return createGuestInvitation(e, `ゲスト${index}`);
     case "invalidateInvitation":
-      return invalidateInvitation(e, at(ids.guestInvitations, action.pick));
+      return invalidateInvitation(
+        e,
+        at(ids.guestInvitations, ids.foreign.guestInvitations, action.pick),
+      );
     case "proxyChangeStatus":
       return proxyChangeStatus(
         e,
-        at(ids.guestInvitations, action.pick),
+        at(ids.guestInvitations, ids.foreign.guestInvitations, action.pick),
         action.accept ? "accepted" : "declined",
       );
     case "deleteInvitation":
-      return deleteInvitation(e, at(ids.guestInvitations, action.pick));
+      return deleteInvitation(
+        e,
+        at(ids.guestInvitations, ids.foreign.guestInvitations, action.pick),
+      );
   }
 }
 
@@ -655,6 +710,7 @@ const STATES = {
   afterDelete: "会を消したあとの操作を断られる",
   anon: "未ログインの操作をログインへ戻す",
   reorder: "演目を並べ替える",
+  foreignRow: "主催者が他の会の招待や演目を指して、他の会は変わらない",
 } as const;
 type StateName = (typeof STATES)[keyof typeof STATES];
 const ALL_STATES = Object.values(STATES) as StateName[];
@@ -718,6 +774,13 @@ function reached(
     }
     if (action.kind === "reorderPrograms" && ok && before.order.length > 1)
       states.add(STATES.reorder);
+    if (
+      "pick" in action &&
+      action.pick < 0 &&
+      me?.role === "organizer" &&
+      guard.stages.includes(before.status)
+    )
+      states.add(STATES.foreignRow);
   });
   return states;
 }
@@ -839,6 +902,19 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<GuardHistory>> = {
       step("performer", { kind: "createProgram" }),
       step("issuer", { kind: "reorderPrograms" }),
       step("performer", { kind: "deleteProgram", pick: 1 }),
+    ]),
+  },
+  [STATES.foreignRow]: {
+    name: "主催者が他の会の招待を無効化・代理変更・削除し、演目を消そうとする",
+    enters: [STATES.foreignRow],
+    build: built("published", [
+      step("organizer", { kind: "invalidateInvitation", pick: -2 }),
+      step("organizer", { kind: "proxyChangeStatus", pick: -2, accept: true }),
+      step("organizer", { kind: "proxyChangeStatus", pick: -3, accept: false }),
+      step("organizer", { kind: "deleteInvitation", pick: -1 }),
+      step("organizer", { kind: "invalidatePerformerInvitation", pick: -1 }),
+      step("organizer", { kind: "deletePerformerInvitation", pick: -2 }),
+      step("organizer", { kind: "deleteProgram", pick: -1 }),
     ]),
   },
 };
@@ -1087,6 +1163,7 @@ oracleProperty({
     STATES.removeCascade,
     STATES.afterDelete,
     STATES.reorder,
+    STATES.foreignRow,
   ]),
   check: (_plan, observations, expected) =>
     eachStep(expected, observations, "G4", (i) => {
@@ -1129,6 +1206,12 @@ oracleProperty({
             ),
           };
         }),
+    },
+    {
+      name: "calibration: G4 他の会の招待が消える",
+      law: "G4",
+      history: { constructed: CONSTRUCTED[STATES.foreignRow].name },
+      corrupt: (trace) => corruptLast(trace, "otherUnchanged#", () => false),
     },
     {
       name: "calibration: G4 並べ替えが前後を変えない",

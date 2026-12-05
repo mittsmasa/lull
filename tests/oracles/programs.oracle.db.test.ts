@@ -26,13 +26,14 @@
  *     演目は変わらない。
  * P2：編集は曲と出演者を入力で入れ替える。曲は 1 曲以上で題名は空白だけにできない。
  *     演奏は出演者 1 人以上、出演者はその会のメンバーに限る。断った操作は演目を
- *     変えない。消した演目は編集できない。
+ *     変えない。消した演目と他の会の演目は編集できない。
  * 法則が破れると、足した演目が途中に割り込む、並べ替えたのに順が戻る、別の会の人が
  * 出演者に入る、断られたのに曲が消える、といったことが起きる。
  *
  * 履歴は、公開中の会の演目 0〜3 件（番号は飛び飛び）から、追加・編集・削除・並べ替えを
  * 8 件まで並べたもの。出演者は主催者・出演者・他の会のメンバーから選ぶ。並べ替えは
- * 今の並びを回したもので、他の会の演目を混ぜることもある。主催者が操作する（役割と
+ * 今の並びを回したもので、他の会の演目を混ぜることもある。編集と削除は、5 回に 1 回
+ * 他の会の演目を指す。主催者が操作する（役割と
  * 段階は guards oracle が見る）。
  *
  * 限界：演目を消したあとの番号の詰め方と、一部の演目だけを渡した並べ替えは決まりが
@@ -77,8 +78,9 @@ type Input = { type: ProgramType; pieces: Piece[]; performers: Person[] };
 
 type ProgramAction =
   | { kind: "create"; input: Input }
-  | { kind: "update"; pick: number; input: Input }
-  | { kind: "delete"; pick: number }
+  /** foreign なら他の会の演目を指す */
+  | { kind: "update"; pick: number; foreign: boolean; input: Input }
+  | { kind: "delete"; pick: number; foreign: boolean }
   | { kind: "reorder"; shift: number; foreign: boolean };
 type ProgramHistory = {
   /** 最初からある演目の番号の間隔（件数はこの長さ） */
@@ -110,6 +112,11 @@ const inputArb: fc.Arbitrary<Input> = fc.oneof(
     performers: fc.subarray([...PEOPLE]),
   }),
 );
+/** 他の会の演目を指すのは 5 回に 1 回 */
+const foreignArb = fc.oneof(
+  { arbitrary: fc.constant(false), weight: 4 },
+  fc.constant(true),
+);
 const actionArb: fc.Arbitrary<ProgramAction> = fc.oneof(
   {
     arbitrary: fc.record({
@@ -122,11 +129,16 @@ const actionArb: fc.Arbitrary<ProgramAction> = fc.oneof(
     arbitrary: fc.record({
       kind: fc.constant("update" as const),
       pick: fc.nat({ max: 5 }),
+      foreign: foreignArb,
       input: inputArb,
     }),
     weight: 2,
   },
-  fc.record({ kind: fc.constant("delete" as const), pick: fc.nat({ max: 5 }) }),
+  fc.record({
+    kind: fc.constant("delete" as const),
+    pick: fc.nat({ max: 5 }),
+    foreign: foreignArb,
+  }),
   {
     arbitrary: fc.record({
       kind: fc.constant("reorder" as const),
@@ -204,14 +216,18 @@ function expectedPrograms(history: ProgramHistory): Expectation[] {
         break;
       }
       case "update": {
-        const i = pickOf(programsNow.length, action.pick);
+        // 他の会の演目は編集できない
+        const i = action.foreign
+          ? undefined
+          : pickOf(programsNow.length, action.pick);
         const content = contentOf(action.input);
         if (i === undefined || !programsNow[i] || !content) outcome = "refused";
         else programsNow = programsNow.map((p, j) => (j === i ? content : p));
         break;
       }
       case "delete": {
-        // 消した演目を指しても断らない（その会の演目だけを消す）
+        // 消した演目や他の会の演目を指しても断らない（その会の演目だけを消す）
+        if (action.foreign) break;
         const i = pickOf(programsNow.length, action.pick);
         programsNow = programsNow.map((p, j) => (j === i ? null : p));
         order = order.filter((j) => j !== i);
@@ -239,8 +255,8 @@ type ObservedState = {
   order: number[];
   /** 並びの順の番号 */
   sortOrders: number[];
-  /** 他の会の演目の番号 */
-  foreign: number | null;
+  /** 他の会の演目（番号と曲の数。消えたら null） */
+  foreign: { sortOrder: number; pieces: number } | null;
 };
 
 async function driver(
@@ -322,7 +338,17 @@ async function driver(
         programs: contents,
         order: orders.map(([i]) => i),
         sortOrders: orders.map(([, n]) => n),
-        foreign: foreignRow?.sortOrder ?? null,
+        foreign: foreignRow
+          ? {
+              sortOrder: foreignRow.sortOrder,
+              pieces: (
+                await db
+                  .select({ id: programPieces.id })
+                  .from(programPieces)
+                  .where(eq(programPieces.programId, foreign.id))
+              ).length,
+            }
+          : null,
       };
     };
     observe("state#0", await read());
@@ -346,12 +372,15 @@ async function driver(
         case "update":
           result = await updateProgram(
             event.id,
-            at(action.pick),
+            action.foreign ? foreign.id : at(action.pick),
             payload(action.input),
           );
           break;
         case "delete":
-          result = await deleteProgram(event.id, at(action.pick));
+          result = await deleteProgram(
+            event.id,
+            action.foreign ? foreign.id : at(action.pick),
+          );
           break;
         case "reorder": {
           const rows = await db
@@ -434,6 +463,8 @@ const STATES = {
   foreignPerformer: "他の会の人を出演者にしようとして断られる",
   blankTitle: "題名が空白だけの曲を断る",
   updateDeleted: "消した演目を編集しようとして断られる",
+  updateForeign: "他の会の演目を編集しようとして断られる",
+  deleteForeign: "他の会の演目を消そうとしても消えない",
 } as const;
 type StateName = (typeof STATES)[keyof typeof STATES];
 const ALL_STATES = Object.values(STATES) as StateName[];
@@ -459,13 +490,17 @@ function reached(
       if (plan.gaps.some((g) => g > 1) && before.order.length > 0)
         states.add(STATES.appendAfterGap);
     }
-    if (action.kind === "update") {
+    if (action.kind === "update" && action.foreign)
+      states.add(STATES.updateForeign);
+    if (action.kind === "delete" && action.foreign)
+      states.add(STATES.deleteForeign);
+    if (action.kind === "update" && !action.foreign) {
       const i = pickOf(before.programs.length, action.pick);
       if (i !== undefined && before.programs[i] === null)
         states.add(STATES.updateDeleted);
       if (expected[k + 1].outcome === "ok") states.add(STATES.replace);
     }
-    if (action.kind === "delete") {
+    if (action.kind === "delete" && !action.foreign) {
       const i = pickOf(before.programs.length, action.pick);
       const at = i === undefined ? -1 : before.order.indexOf(i);
       if (at > 0 && at < before.order.length - 1)
@@ -515,7 +550,7 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<ProgramHistory>> = {
     build: built(
       [1, 1, 1],
       [
-        { kind: "delete", pick: 1 },
+        { kind: "delete", pick: 1, foreign: false },
         { kind: "create", input: performance(["performer"]) },
       ],
     ),
@@ -528,6 +563,7 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<ProgramHistory>> = {
       [
         {
           kind: "update",
+          foreign: false,
           pick: 0,
           input: performance(
             ["organizer", "performer"],
@@ -544,7 +580,7 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<ProgramHistory>> = {
       [1],
       [
         { kind: "create", input: performance([]) },
-        { kind: "update", pick: 0, input: performance([]) },
+        { kind: "update", pick: 0, foreign: false, input: performance([]) },
       ],
     ),
   },
@@ -561,6 +597,7 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<ProgramHistory>> = {
       [
         {
           kind: "update",
+          foreign: false,
           pick: 0,
           input: performance(["organizer"], [piece("  ")]),
         },
@@ -573,10 +610,35 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<ProgramHistory>> = {
     build: built(
       [1, 1],
       [
-        { kind: "delete", pick: 0 },
-        { kind: "update", pick: 0, input: performance(["organizer"]) },
+        { kind: "delete", pick: 0, foreign: false },
+        {
+          kind: "update",
+          pick: 0,
+          foreign: false,
+          input: performance(["organizer"]),
+        },
       ],
     ),
+  },
+  [STATES.updateForeign]: {
+    name: "他の会の演目に曲を入れようとする",
+    enters: [STATES.updateForeign],
+    build: built(
+      [1],
+      [
+        {
+          kind: "update",
+          pick: 0,
+          foreign: true,
+          input: performance(["organizer"]),
+        },
+      ],
+    ),
+  },
+  [STATES.deleteForeign]: {
+    name: "他の会の演目を消そうとする",
+    enters: [STATES.deleteForeign],
+    build: built([1], [{ kind: "delete", pick: 0, foreign: true }]),
   },
 };
 
@@ -609,6 +671,9 @@ const AUTHORITY_DECISION =
 const LIMITS =
   "演目を消したあとの番号の詰め方と、一部の演目だけを渡した並べ替えは決まりがないので前後だけを見る。演奏以外の種別は 1 曲だけ作る。予定時刻・所要時間・備考は空欄。主催者だけが操作し、役割と段階は guards oracle が見る。操作は 8 件まで";
 
+/** 他の会の演目は、番号 9・曲なしのまま変わらない */
+const FOREIGN = { sortOrder: 9, pieces: 0 };
+
 const shared = {
   model: (plan: ProgramHistory) => expectedPrograms(plan),
   reached,
@@ -638,6 +703,7 @@ oracleProperty({
     STATES.reorderAll,
     STATES.reorderForeign,
     STATES.deleteMiddle,
+    STATES.deleteForeign,
   ]),
   check: (_plan, observations, expected) =>
     eachStep(expected, observations, "P1", (i) => {
@@ -649,7 +715,7 @@ oracleProperty({
         expected[i].order,
       );
       if (order) return order;
-      const foreign = differs(`state#${i}`, "P1", state?.foreign, 9);
+      const foreign = differs(`state#${i}`, "P1", state?.foreign, FOREIGN);
       if (foreign || !expected[i].numbered) return foreign;
       return differs(
         `state#${i}`,
@@ -659,6 +725,16 @@ oracleProperty({
       );
     }),
   calibrations: [
+    {
+      name: "calibration: P1 他の会の演目が消える",
+      law: "P1",
+      history: { constructed: CONSTRUCTED[STATES.deleteForeign].name },
+      corrupt: (trace) =>
+        corruptLast(trace, "state#", (v) => ({
+          ...(v as ObservedState),
+          foreign: null,
+        })),
+    },
     {
       name: "calibration: P1 並べ替えたのに番号が 1..N にならない",
       law: "P1",
@@ -687,7 +763,7 @@ oracleProperty({
   id: "programs-P2-content",
   law: {
     statement:
-      "演目の追加と編集は、曲と出演者を入力で入れ替える（題名と作曲者は前後の空白を落とし、作曲者の空欄は無し）。曲は 1 曲以上で題名は空白だけにできない。演奏は出演者 1 人以上、出演者はその会のメンバーに限る。断った操作は演目を変えない。消した演目は編集できない",
+      "演目の追加と編集は、曲と出演者を入力で入れ替える（題名と作曲者は前後の空白を落とし、作曲者の空欄は無し）。曲は 1 曲以上で題名は空白だけにできない。演奏は出演者 1 人以上、出演者はその会のメンバーに限る。断った操作は演目を変えない。消した演目と他の会の演目は編集できない",
     authority: `docs/requirements.md L158-176（出演者の紐付け、曲目は全削除→全挿入、プログラムと曲目のバリデーション表）、既存テスト「composer の "" は null に正規化される」「他イベントの member を performerIds に混ぜるとエラー」。${AUTHORITY_DECISION}`,
     limits: LIMITS,
   },
@@ -701,6 +777,7 @@ oracleProperty({
     STATES.foreignPerformer,
     STATES.blankTitle,
     STATES.updateDeleted,
+    STATES.updateForeign,
   ]),
   check: (_plan, observations, expected) =>
     eachStep(
@@ -721,9 +798,20 @@ oracleProperty({
           "P2",
           stateAt(observations, i)?.programs,
           expected[i].programs,
-        ),
+        ) ??
+        differs(`state#${i}`, "P2", stateAt(observations, i)?.foreign, FOREIGN),
     ),
   calibrations: [
+    {
+      name: "calibration: P2 他の会の演目に曲が入る",
+      law: "P2",
+      history: { constructed: CONSTRUCTED[STATES.updateForeign].name },
+      corrupt: (trace) =>
+        corruptLast(trace, "state#", (v) => ({
+          ...(v as ObservedState),
+          foreign: { sortOrder: 9, pieces: 1 },
+        })),
+    },
     {
       name: "calibration: P2 出演者のいない演奏を受け付ける",
       law: "P2",
