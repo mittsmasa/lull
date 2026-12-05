@@ -107,6 +107,7 @@ describe("支払い状態", () => {
   it("calcShortfall: 正 = 不足、負 = 過受領", () => {
     expect(calcShortfall(paid3000, 4500)).toBe(1500);
     expect(calcShortfall(paid3000, 2000)).toBe(-1000);
+    expect(calcShortfall(paid3000, 3000)).toBe(0);
   });
 
   it("calcDue: 差額決済で回収する額。過受領は 0", () => {

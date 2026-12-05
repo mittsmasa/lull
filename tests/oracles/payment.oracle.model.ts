@@ -1,4 +1,4 @@
-// payment.oracle.test.ts のモデル。本番コード（src/）を import しない。
+// payment.oracle.test.ts と payment-summary.oracle.test.ts のモデル。本番コード（src/）を import しない。
 // 型も本番から借りず、法則が語る形だけをここで定義する（禁止パターン B4）。
 // 用語は本番に合わせる（billing、receipts、paidAmount）。
 
