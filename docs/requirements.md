@@ -481,7 +481,7 @@ pending ──→ accepted
 - **認証**: Better Auth (Google OAuth)
 - **DB**: SQLite + Drizzle ORM
 - **テスト**: Vitest + Storybook
-- **リンター / フォーマッター**: Biome
+- **リンター / フォーマッター**: Vite+（Oxlint / Oxfmt）
 - **パッケージマネージャ**: pnpm（`npx` は使用禁止。`pnpm dlx` を使う）
 
 ### 6.1 デザインシステム
