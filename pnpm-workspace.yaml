@@ -1,4 +1,8 @@
 minimumReleaseAge: 4320
+trustPolicy: no-downgrade
+trustPolicyExclude:
+  # 6 系の修正版。7.5.x が provenance 付きで公開された後に手動公開されたため格下げと判定される。@babel/core 経由
+  - "semver@6.3.1"
 allowBuilds:
   lefthook: true
   esbuild: true
