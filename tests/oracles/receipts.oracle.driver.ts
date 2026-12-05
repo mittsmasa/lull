@@ -327,6 +327,7 @@ export async function driver(
     } finally {
       logout();
       delete (globalThis as { __mockStripe?: unknown }).__mockStripe;
+      delete process.env.STRIPE_WEBHOOK_SECRET;
     }
   });
 }
@@ -534,6 +535,7 @@ async function run(
       case "mark":
       case "unmark": {
         loginAs(users[s.actor]);
+        if (s.type === "unmark") nextMillisecond();
         const act =
           s.type === "mark" ? markInvitationPaid : unmarkInvitationPaid;
         const res = await act(event.id, inv.id);

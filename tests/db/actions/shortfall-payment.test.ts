@@ -24,10 +24,9 @@ import {
 import { clearAfterTasks } from "../helpers/after";
 import { clearSentMails } from "../helpers/mail";
 
-// 決済後に回答が変わって差額が生まれ、その差額だけを追加決済するまでの通し検証。
-// 個々の関数のテストは create-checkout-session / confirm-checkout-payment /
-// respond-invitation-payment 側にあり、ここでは経路をつないだときの
-// 受領額の積み上がりと二重課金の不在を見る
+// 決済後に回答を変えるときの通し検証。受領額の積み上がりと二重課金の不在は
+// tests/oracles/receipts.oracle.db.test.ts と checkout.oracle.db.test.ts の法則が持つ。
+// ここには、差額が残る間の減額方向の変更（respondToInvitation の判断）だけを残す
 
 type MockStripe = {
   checkout: {
