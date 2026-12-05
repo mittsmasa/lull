@@ -63,6 +63,7 @@ import {
   type DeleteHistory,
   deleteMessage,
   expectedDeletes,
+  type Outcome,
   type RowId,
   type StepExpectation,
 } from "./deferred-delete.oracle.model";
@@ -98,11 +99,7 @@ const actionArb: fc.Arbitrary<DeleteAction> = fc.oneof(
     arbitrary: fc.record({
       type: fc.constant<"settle">("settle"),
       id: idArb,
-      outcome: fc.constantFrom<"ok" | "fail" | "reject">(
-        "ok",
-        "fail",
-        "reject",
-      ),
+      outcome: fc.constantFrom<Outcome>("ok", "fail", "reject"),
     }),
     weight: 3,
   },
@@ -195,7 +192,7 @@ function controlledSend(observeSend: (id: RowId) => void) {
       observeSend(id as RowId);
       waiting.set(id as RowId, { resolve, reject });
     });
-  const settle = (id: RowId, outcome: "ok" | "fail" | "reject") => {
+  const settle = (id: RowId, outcome: Outcome) => {
     const entry = waiting.get(id);
     if (!entry) return;
     waiting.delete(id);
@@ -425,10 +422,11 @@ const schedule = (id: RowId, instantClose = false): DeleteAction => ({
 });
 const close = (id: RowId): DeleteAction => ({ type: "close", id });
 const undo = (id: RowId): DeleteAction => ({ type: "undo", id });
-const settle = (
-  id: RowId,
-  outcome: "ok" | "fail" | "reject",
-): DeleteAction => ({ type: "settle", id, outcome });
+const settle = (id: RowId, outcome: Outcome): DeleteAction => ({
+  type: "settle",
+  id,
+  outcome,
+});
 const flush: DeleteAction = { type: "flush" };
 const tick: DeleteAction = { type: "tick" };
 
@@ -548,7 +546,7 @@ function corruptLast(
 const AUTHORITY_DECISION =
   "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05: deferred-delete.ts のコメントを根拠に法則 D1〜D5 を採用。flush で閉じたトーストの遅れた「閉じた」は、同じ id の次の予約より前に届くものとして扱う（本番は変えない）";
 const LIMITS =
-  "flush で閉じたトーストの「閉じた」は、同じ id の次の予約より前に届くとする。行は 3 つ、操作は 14 件まで。トーストの文言は見ない";
+  "flush で閉じたトーストの「閉じた」は、同じ id の次の予約より前に届くとする。行は 3 つ、操作は 14 件まで。トーストの文言は、予約に渡した文言がそのまま出るかだけを見る";
 
 const shared = {
   model: (history: DeleteHistory) => expectedDeletes(history),
