@@ -33,7 +33,7 @@
  * expectedScreen）は法則の文から招待状の画面を出し、それから応答を決める。Driver は
  * 履歴ごとに test DB を空にし、factories で会と招待を作ってリクエストを送る。
  *
- * 限界：Cache-Control ヘッダーは見ない（ヘッダーの文字列は法則にしない）。残席は
+ * 限界：Cache-Control ヘッダーは見ない（tests/db/routes/invitation-summary.test.ts が見る）。残席は
  * 画面の「無効」に関係しないので作らない。
  */
 import { differs, oracleProperty, pass, violation } from "@tanstack/oracles";
@@ -239,7 +239,7 @@ oracleProperty({
     authority:
       "src/server/routes/invitations.ts のコメント「下書き（「準備中」）のページは名前だけを出し、日時は出さない」、invalid のとき 404 を返す分岐。既存テスト「招待状ページが「無効」（イベント名を出さない）を出す招待は返さない」「招待状ページがイベント名と日時を出している招待は、どちらも返す」。Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05: 要約 API は招待状ページが出す名前と日時だけを返す（法則 S1 を採用、Cache-Control は法則にしない）",
     limits:
-      "Cache-Control ヘッダーは見ない。残席は作らない（「無効」に関係しない）。存在しない token は 1 通り（作った token に 1 文字足したもの）",
+      "Cache-Control ヘッダーは見ない（tests/db/routes/invitation-summary.test.ts が見る）。残席は作らない（「無効」に関係しない）。存在しない token は 1 通り（作った token に 1 文字足したもの）",
   },
   owns: [
     "src/server/routes/invitations.ts",

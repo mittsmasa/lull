@@ -40,7 +40,7 @@
  * 止まる、他の決済の額を「受け取りました」と出す、といったことが起きる。
  *
  * 履歴は、請求額と受領額（0〜10000 円の 0.5 円刻み、50 円の前後と 0 を厚めに）、
- * 受領 0〜3 件（額は -100・0・請求額と同じ文法、session_id は null・空・2 種）、Stripe の有無、
+ * 受領 0〜3 件（古い順。額は -100・0・請求額と同じ文法、session_id は null・空・2 種）、Stripe の有無、
  * 戻ってきた session_id（null・空・3 種）、?payment=、再取得回数（0〜25、19〜21 を
  * 厚めに）、開いている途中か、エラー文（null・空・文）。モデル
  * （guest-view.oracle.model.ts）は法則の文から状態・額・段階を出す。Driver は本番と
@@ -116,8 +116,12 @@ const amountArb = fc.oneof(
   },
   { arbitrary: halfYenArb(10000), weight: 3 },
 );
+/** 受領時刻を並びの順（0, 1, 2, …）に振る */
+function inOrder(rs: ReadonlyArray<Omit<ModelReceipt, "receivedAt">>) {
+  return rs.map((r, i): ModelReceipt => ({ ...r, receivedAt: i }));
+}
 const sessionArb = fc.constantFrom<string | null>(null, "", "cs_a", "cs_b");
-const receiptArb: fc.Arbitrary<ModelReceipt> = fc.record({
+const receiptArb: fc.Arbitrary<Omit<ModelReceipt, "receivedAt">> = fc.record({
   id: fc.constantFrom("r1", "r2", "r3"),
   // 負と 0 は「額が 0 より大きいときだけ出す」の境目
   amount: fc.oneof(fc.constantFrom(-100, 0), amountArb),
@@ -126,13 +130,27 @@ const receiptArb: fc.Arbitrary<ModelReceipt> = fc.record({
     "cash",
     "electronic",
   ),
-  receivedAt: fc.integer({ min: 0, max: 10 }),
   checkoutSessionId: sessionArb,
 });
+/**
+ * 受領一覧は古い順（PaymentRecord.receipts の型コメント）。受領時刻を並びの順に
+ * 振って、古い順でない一覧を作らない
+ */
+const receiptsArb: fc.Arbitrary<ModelReceipt[]> = fc
+  .array(receiptArb, { maxLength: 3 })
+  .map(
+    (rs) => inOrder(rs),
+    (v) => {
+      const rs = v as ModelReceipt[];
+      if (!Array.isArray(rs) || rs.some((r, i) => r.receivedAt !== i))
+        throw new Error("受領時刻が並びの順になっていない");
+      return rs.map(({ receivedAt: _receivedAt, ...r }) => r);
+    },
+  );
 const historyArb: fc.Arbitrary<PaymentHistory> = fc.record({
   billingTotal: amountArb,
   paidAmount: amountArb,
-  receipts: fc.array(receiptArb, { maxLength: 3 }),
+  receipts: receiptsArb,
   stripeEnabled: fc.boolean(),
   sessionId: fc.constantFrom<string | null>(null, "", "cs_a", "cs_b", "cs_c"),
   paymentQuery: fc.constantFrom<PaymentHistory["paymentQuery"]>(
@@ -326,15 +344,15 @@ function reached(
 // 状態に入る構成済み履歴
 // ============================================================
 
+/** 構成済み履歴の受領。一覧にするときは inOrder で受領時刻を振る */
 const receipt = (
   amount: number,
   checkoutSessionId: string | null,
   id = "r1",
-): ModelReceipt => ({
+): Omit<ModelReceipt, "receivedAt"> => ({
   id,
   amount,
   method: "stripe",
-  receivedAt: 1,
   checkoutSessionId,
 });
 
@@ -358,7 +376,7 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<PaymentHistory>> = {
     build: built({
       billingTotal: 0,
       paidAmount: 3000,
-      receipts: [receipt(3000, null)],
+      receipts: inOrder([receipt(3000, null)]),
     }),
   },
   [STATES.paid]: {
@@ -367,7 +385,7 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<PaymentHistory>> = {
     build: built({
       billingTotal: 6000,
       paidAmount: 6000,
-      receipts: [receipt(6000, "cs_a")],
+      receipts: inOrder([receipt(6000, "cs_a")]),
     }),
   },
   [STATES.paidMismatch]: {
@@ -376,7 +394,7 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<PaymentHistory>> = {
     build: built({
       billingTotal: 3000,
       paidAmount: 1000,
-      receipts: [receipt(3000, null)],
+      receipts: inOrder([receipt(3000, null)]),
     }),
   },
   [STATES.dueAt50]: {
@@ -399,7 +417,10 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<PaymentHistory>> = {
     enters: [STATES.receivedMatch],
     build: built({
       sessionId: "cs_a",
-      receipts: [receipt(500, null, "r1"), receipt(3000, "cs_a", "r2")],
+      receipts: inOrder([
+        receipt(500, null, "r1"),
+        receipt(3000, "cs_a", "r2"),
+      ]),
     }),
   },
   [STATES.receivedDuplicate]: {
@@ -407,18 +428,21 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<PaymentHistory>> = {
     enters: [STATES.receivedDuplicate],
     build: built({
       sessionId: "cs_a",
-      receipts: [receipt(0, "cs_a", "r1"), receipt(500, "cs_a", "r2")],
+      receipts: inOrder([receipt(0, "cs_a", "r1"), receipt(500, "cs_a", "r2")]),
     }),
   },
   [STATES.receivedEmptySession]: {
     name: "session_id が空で、session_id が空の受領がある",
     enters: [STATES.receivedEmptySession],
-    build: built({ sessionId: "", receipts: [receipt(500, "")] }),
+    build: built({ sessionId: "", receipts: inOrder([receipt(500, "")]) }),
   },
   [STATES.receivedZero]: {
     name: "cs_b の受領の額が 0 円",
     enters: [STATES.receivedZero],
-    build: built({ sessionId: "cs_b", receipts: [receipt(0, "cs_b")] }),
+    build: built({
+      sessionId: "cs_b",
+      receipts: inOrder([receipt(0, "cs_b")]),
+    }),
   },
   [STATES.confirmingLast]: {
     name: "未払いのまま再取得 19 回",
@@ -496,7 +520,7 @@ function corrupt(
 const AUTHORITY_DECISION =
   "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05: invitation-view.ts と payment-phase.ts のコメントを根拠に法則 P1〜P4 を採用";
 const LIMITS =
-  "請求額と受領額は 0〜10000 円の 0.5 円刻み（どちらも負にならない）。受領は 3 件まで。受領一覧の作り方（toPaymentRecord）と、再取得を数える側（PaymentPanel）は見ない";
+  "請求額と受領額は 0〜10000 円の 0.5 円刻み（どちらも負にならない）。受領は 3 件までで、古い順に並ぶ（受領時刻を並びの順に振る）。受領一覧の作り方（toPaymentRecord）と、再取得を数える側（PaymentPanel）は見ない";
 
 const shared = { model, reached, driver };
 
