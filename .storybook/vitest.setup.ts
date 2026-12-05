@@ -1,7 +1,7 @@
 import * as a11yAddonAnnotations from "@storybook/addon-a11y/preview";
 import { setProjectAnnotations } from "@storybook/nextjs-vite";
-import { beforeEach } from "vitest";
-import { server } from "vitest/browser";
+import { beforeEach } from "vite-plus/test";
+import { server } from "vite-plus/test/browser";
 import * as projectAnnotations from "./preview";
 
 declare module "vitest/internal/browser" {

@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { unmarkInvitationPaid } from "@/app/(main)/events/[eventId]/(app)/(tabbed)/invitations/_actions";
 import { db } from "@/db";
 import { invitations } from "@/db/schema";

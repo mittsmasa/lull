@@ -1,4 +1,6 @@
 minimumReleaseAge: 4320
 allowBuilds:
-  lefthook: true
   esbuild: true
+overrides:
+  "vite@*": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+  "vitest@*": "5.1.1"

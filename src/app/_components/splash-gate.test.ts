@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import {
   SPLASH_ATTR,
   SPLASH_GATE_SCRIPT,

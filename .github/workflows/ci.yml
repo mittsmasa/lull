@@ -51,4 +51,4 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - if: matrix.project == 'storybook'
         run: npx playwright install chromium --with-deps
-      - run: pnpm vitest run --project ${{ matrix.project }}
+      - run: pnpm exec vp test run --project ${{ matrix.project }}

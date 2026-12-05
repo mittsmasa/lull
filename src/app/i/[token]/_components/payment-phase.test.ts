@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { GuestPaymentState } from "@/lib/invitation-view";
 import { POLL_MAX_COUNT, selectPaymentPhase } from "./payment-phase";
 
