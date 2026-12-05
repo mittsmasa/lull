@@ -48,6 +48,27 @@ export default defineConfig({
       "react/no-danger": "error",
       "react/no-array-index-key": "error",
     },
+    overrides: [
+      {
+        // oracle のモデルが本番コードを流用すると、本番と同じ誤りを写して
+        // 差分が出なくなる。モデルからの本番 import を禁止する
+        files: ["tests/oracles/**/*.oracle.model.ts"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  group: ["@/**", "**/src/**"],
+                  message:
+                    "oracle のモデルは本番コード（src/）を import しない。法則から独立に書く",
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ],
     options: {
       typeAware: true,
       typeCheck: true,
