@@ -4,6 +4,10 @@ trustPolicyExcludePrune: true
 trustPolicyExclude:
   # 6 系の修正版。7.5.x が provenance 付きで公開された後に手動公開されたため格下げと判定される。@babel/core 経由
   - "semver@6.3.1"
+  # vite-plus 1.8.0 の型検査（tsgolint）が使う。oxc-project/tsrs の release.yml から provenance 付きで公開されているが格下げと判定される
+  - "tsrs@7.1.0-beta.tsrs4"
 allowBuilds:
-  lefthook: true
   esbuild: true
+overrides:
+  "vite@*": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+  "vitest@*": "5.1.1"

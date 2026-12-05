@@ -42,7 +42,7 @@ export function QrCode({ path, size, alt, className }: QrCodeProps) {
     );
   }
   return (
-    // biome-ignore lint/performance/noImgElement: data URL のため next/image 不要
+    // oxlint-disable-next-line nextjs/no-img-element -- data URL のため next/image 不要
     <img
       src={dataUrl}
       alt={alt}

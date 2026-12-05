@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { respondToInvitation } from "@/app/i/[token]/_actions";
 import { db } from "@/db";
 import { companions, invitations } from "@/db/schema";

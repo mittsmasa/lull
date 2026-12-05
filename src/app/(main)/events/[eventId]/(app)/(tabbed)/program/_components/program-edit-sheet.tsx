@@ -3,11 +3,11 @@
 import { unstable_rethrow } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { SidePanel } from "@/app/(main)/events/[eventId]/_components/side-panel";
 import {
   createProgram,
   updateProgram,
 } from "@/app/(main)/events/[eventId]/(app)/(tabbed)/program/_actions";
+import { SidePanel } from "@/app/(main)/events/[eventId]/_components/side-panel";
 import { FieldError, Notice } from "@/components/lull/notice";
 import {
   AlertDialog,

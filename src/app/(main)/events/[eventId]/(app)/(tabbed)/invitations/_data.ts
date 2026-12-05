@@ -1,5 +1,4 @@
 import "server-only";
-
 import { notFound } from "next/navigation";
 import type { EventStatus, MemberRole } from "@/db/schema";
 import {

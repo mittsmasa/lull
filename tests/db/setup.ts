@@ -1,5 +1,5 @@
 import { mkdirSync, rmSync } from "node:fs";
-import { beforeEach, vi } from "vitest";
+import { beforeEach, vi } from "vite-plus/test";
 
 const TEST_DB_DIR = ".test-db";
 const TEST_DB_PATH = `${TEST_DB_DIR}/test.db`;

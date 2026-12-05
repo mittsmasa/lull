@@ -1,5 +1,4 @@
 import "server-only";
-
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { type PaidMethod, payments } from "@/db/schema";

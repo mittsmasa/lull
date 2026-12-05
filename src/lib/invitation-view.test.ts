@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import type { EventStatus, InvitationStatus } from "@/db/schema";
 import type { Receipt } from "@/lib/payment";
 import {

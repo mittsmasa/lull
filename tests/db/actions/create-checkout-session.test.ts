@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { createCheckoutSession } from "@/app/i/[token]/_actions";
 import { db } from "@/db";
 import { invitations } from "@/db/schema";

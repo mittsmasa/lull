@@ -4,7 +4,6 @@ import { formatYenJa } from "@/lib/format";
 import type { GuestPaymentState } from "@/lib/invitation-view";
 import { cn } from "@/lib/utils";
 import { InviteTab } from "./invite-parts";
-
 import type { PaymentPhase } from "./payment-phase";
 
 /** 招待状の「お支払い」欄。段階（phase）は selectPaymentPhase で決める */

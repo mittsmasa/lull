@@ -50,7 +50,7 @@ export default function RootLayout({
     >
       <head>
         <script
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: 固定の文字列で、外から値を受け取らない
+          // oxlint-disable-next-line react/no-danger -- 固定の文字列で、外から値を受け取らない
           dangerouslySetInnerHTML={{ __html: SPLASH_GATE_SCRIPT }}
         />
       </head>

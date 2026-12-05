@@ -4,44 +4,44 @@
 
 ### フロントエンド
 
-| 項目 | 選定 |
-|---|---|
-| フレームワーク | Next.js（App Router） |
-| 言語 | TypeScript |
-| パッケージマネージャ | pnpm |
-| CSS | Tailwind CSS v4 |
-| UI コンポーネント | shadcn/ui |
-| フォーム | React Hook Form |
-| バリデーション | Zod |
-| データ取得 | TanStack Query + Hono RPC |
-| PWA | Serwist |
+| 項目                 | 選定                      |
+| -------------------- | ------------------------- |
+| フレームワーク       | Next.js（App Router）     |
+| 言語                 | TypeScript                |
+| パッケージマネージャ | pnpm                      |
+| CSS                  | Tailwind CSS v4           |
+| UI コンポーネント    | shadcn/ui                 |
+| フォーム             | React Hook Form           |
+| バリデーション       | Zod                       |
+| データ取得           | TanStack Query + Hono RPC |
+| PWA                  | Serwist                   |
 
 ### バックエンド
 
-| 項目 | 選定 |
-|---|---|
-| API | Hono RPC（Next.js Route Handler に配置） |
-| DB | Cloudflare D1（SQLite ベース） |
-| ORM | Drizzle ORM |
-| 認証 | Better Auth |
-| セッション | DB セッション（D1 に保存） |
+| 項目       | 選定                                     |
+| ---------- | ---------------------------------------- |
+| API        | Hono RPC（Next.js Route Handler に配置） |
+| DB         | Cloudflare D1（SQLite ベース）           |
+| ORM        | Drizzle ORM                              |
+| 認証       | Better Auth                              |
+| セッション | DB セッション（D1 に保存）               |
 
 ### インフラ
 
-| 項目 | 選定 |
-|---|---|
-| ホスティング | Cloudflare Pages |
-| サーバーサイド | Cloudflare Workers / Pages Functions |
-| DB | Cloudflare D1 |
-| デプロイアダプタ | @opennextjs/cloudflare |
+| 項目             | 選定                                 |
+| ---------------- | ------------------------------------ |
+| ホスティング     | Cloudflare Pages                     |
+| サーバーサイド   | Cloudflare Workers / Pages Functions |
+| DB               | Cloudflare D1                        |
+| デプロイアダプタ | @opennextjs/cloudflare               |
 
 ### 開発・運用
 
-| 項目 | 選定 |
-|---|---|
-| テスト | Vitest（ユニットテスト。E2E は後から追加） |
-| CI/CD | GitHub Actions（リント・テスト・デプロイ自動化） |
-| リンター | ESLint |
+| 項目     | 選定                                             |
+| -------- | ------------------------------------------------ |
+| テスト   | Vitest（ユニットテスト。E2E は後から追加）       |
+| CI/CD    | GitHub Actions（リント・テスト・デプロイ自動化） |
+| リンター | ESLint                                           |
 
 ---
 
@@ -149,12 +149,12 @@
 draft（準備中）→ inviting（招待中）→ live（当日）→ archived（終了）
 ```
 
-| ステータス | できること |
-|---|---|
-| draft | プログラム編集、出演者管理、座席プール設定 |
-| inviting | 上記 + 招待送付、ゲスト管理 |
-| live | 上記 + 当日進行（演目切り替え）、チェックイン |
-| archived | 閲覧のみ（編集不可） |
+| ステータス | できること                                    |
+| ---------- | --------------------------------------------- |
+| draft      | プログラム編集、出演者管理、座席プール設定    |
+| inviting   | 上記 + 招待送付、ゲスト管理                   |
+| live       | 上記 + 当日進行（演目切り替え）、チェックイン |
+| archived   | 閲覧のみ（編集不可）                          |
 
 ---
 

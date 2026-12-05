@@ -4,15 +4,15 @@ import { unstable_rethrow, useRouter, useSearchParams } from "next/navigation";
 import { useId, useOptimistic, useTransition } from "react";
 import { toast } from "sonner";
 import {
-  PageBody,
-  PageHead,
-  surfaceClass,
-} from "@/app/(main)/events/[eventId]/_components/page-parts";
-import {
   deleteProgram,
   reorderPrograms,
   toggleShowProgram,
 } from "@/app/(main)/events/[eventId]/(app)/(tabbed)/program/_actions";
+import {
+  PageBody,
+  PageHead,
+  surfaceClass,
+} from "@/app/(main)/events/[eventId]/_components/page-parts";
 import { EmptyState } from "@/components/lull/empty-state";
 import { Notice } from "@/components/lull/notice";
 import { Button } from "@/components/ui/button";

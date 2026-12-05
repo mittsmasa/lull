@@ -1,16 +1,58 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
-import { playwright } from "@vitest/browser-playwright";
 import { vrt } from "storybook-addon-vrt/vitest-plugin";
-import { defineConfig } from "vitest/config";
+import { defineConfig } from "vite-plus";
+import { playwright } from "vite-plus/test/browser-playwright";
 
 const dirname =
   typeof __dirname !== "undefined"
     ? __dirname
     : path.dirname(fileURLToPath(import.meta.url));
 
+// fmt と lint で共通の除外。git ignore 済みのものは別途除外される
+const ignorePatterns = [
+  ".claude/**",
+  ".mcp.json",
+  ".workflow/**",
+  "storybook-static/**",
+  "pnpm-lock.yaml",
+  // drizzle-kit の生成物。再生成のたびに整形差分が出るため触らない
+  "drizzle/meta/**",
+];
+
 export default defineConfig({
+  staged: {
+    "*": "vp check --fix",
+  },
+  fmt: {
+    ignorePatterns,
+    printWidth: 80,
+    tabWidth: 2,
+    useTabs: false,
+    endOfLine: "lf",
+    singleQuote: false,
+    semi: true,
+    trailingComma: "all",
+    arrowParens: "always",
+    sortImports: { newlinesBetween: false },
+    sortPackageJson: false,
+  },
+  lint: {
+    ignorePatterns,
+    plugins: ["eslint", "typescript", "react", "nextjs", "jsx-a11y"],
+    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
+    rules: {
+      "vite-plus/prefer-vite-plus-imports": "error",
+      // Biome の recommended で止めていたもの。Oxlint の既定では有効にならない
+      "react/no-danger": "error",
+      "react/no-array-index-key": "error",
+    },
+    options: {
+      typeAware: true,
+      typeCheck: true,
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(dirname, "src"),

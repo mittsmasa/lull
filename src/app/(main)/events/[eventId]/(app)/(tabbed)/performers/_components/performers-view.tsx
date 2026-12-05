@@ -4,6 +4,11 @@ import { DotsThree } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { toast } from "sonner";
+import {
+  deletePerformerInvitation,
+  invalidatePerformerInvitation,
+  removeMember,
+} from "@/app/(main)/events/[eventId]/(app)/(tabbed)/performers/_actions";
 import { ConfirmDialog } from "@/app/(main)/events/[eventId]/_components/confirm-dialog";
 import {
   eyebrowClass,
@@ -11,11 +16,6 @@ import {
   PageHead,
   surfaceClass,
 } from "@/app/(main)/events/[eventId]/_components/page-parts";
-import {
-  deletePerformerInvitation,
-  invalidatePerformerInvitation,
-  removeMember,
-} from "@/app/(main)/events/[eventId]/(app)/(tabbed)/performers/_actions";
 import { EmptyState } from "@/components/lull/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

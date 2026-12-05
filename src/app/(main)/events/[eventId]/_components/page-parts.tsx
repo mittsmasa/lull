@@ -74,7 +74,6 @@ export function PageSkeletonBody({
         <div className={cn(surfaceClass, "flex flex-col gap-0 px-3.5 py-1")}>
           {Array.from({ length: rows }, (_, i) => (
             <span
-              // biome-ignore lint/suspicious/noArrayIndexKey: 骨格の行は並びだけで区別する
               key={i}
               className="flex min-h-[52px] items-center border-rule border-b border-dotted last:border-b-0"
             >

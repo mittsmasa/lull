@@ -1,5 +1,4 @@
 import "server-only";
-
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import type { EventStatus, MemberRole, ProgramType } from "@/db/schema";

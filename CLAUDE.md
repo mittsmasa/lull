@@ -11,12 +11,11 @@ Lull（ラル）— 発表会の招待・座席・当日体験を一つに繋ぐ
 ```bash
 pnpm dev              # Next.js 開発サーバー起動
 pnpm build            # プロダクションビルド
-pnpm type-check       # TypeScript 型チェック（tsc --noEmit）
-pnpm lint             # Biome によるリント
-pnpm lint:fix         # Biome リント自動修正
-pnpm format           # Biome フォーマット
-pnpm test             # Vitest（watch モード）
-pnpm vitest run       # テスト 1 回実行（CI 用）
+pnpm lint             # vp check（Oxfmt + Oxlint + 型検査。next typegen 込み）
+pnpm lint:fix         # vp check --fix（整形と lint の自動修正）
+pnpm format           # vp fmt（Oxfmt で整形）
+pnpm test             # vp test watch（watch モード）
+pnpm test:unit        # unit テストを 1 回実行（db / vrt も同様）
 pnpm storybook        # Storybook 起動（port 6006）
 pnpm db:generate      # Drizzle マイグレーション生成
 pnpm db:migrate       # マイグレーション実行
@@ -32,10 +31,11 @@ pnpm db:studio        # Drizzle Studio（DB GUI）
 - **API**: Hono RPC を Next.js Route Handler にマウント
 - **DB**: SQLite（@libsql/client / Turso）/ Drizzle ORM
 - **認証**: Better Auth（Google OAuth）
-- **リンター/フォーマッター**: Biome
-- **テスト**: Vitest + Storybook addon-vitest（Playwright ブラウザ）
-- **Git hooks**: Lefthook（pre-commit で `biome check --staged`）
-- **CI**: GitHub Actions（lint / type-check / test）
+- **ツールチェーン**: Vite+（`vp`）。設定は `vite.config.ts` に集約
+  - **リンター/フォーマッター/型検査**: Oxlint（tsgolint で型検査も兼ねる）+ Oxfmt
+  - **テスト**: Vitest（`vp test`。import は `vite-plus/test`）+ Storybook addon-vitest（Playwright ブラウザ）
+  - **Git hooks**: `.vite-hooks/pre-commit`（`next typegen` → `vp staged` で `vp check --fix`）
+- **CI**: GitHub Actions（lint / test）
 
 ## アーキテクチャ
 
@@ -81,6 +81,7 @@ rm .env.vercel-prod
 ```
 
 **注意点:**
+
 - `eval` だけでは子プロセスに渡らない。`export` が必須
 - worktree 内で作業している場合、`.env.vercel-prod` は worktree の cwd に pull すること（本体リポジトリ側に置いても worktree からは見えない）
 - 適用結果は `turso db shell lull "PRAGMA table_info(<table>);"` で実テーブルを確認する（成功メッセージを信用しない）
@@ -90,7 +91,7 @@ rm .env.vercel-prod
 
 Better Auth + Drizzle アダプタ。`/api/auth/*` を Hono 経由で Better Auth にルーティング。セッションは DB 保存方式。
 
-## コードスタイル（Biome 設定）
+## コードスタイル（Oxfmt / Oxlint 設定）
 
 - ダブルクォート、セミコロンあり、trailing comma あり
 - インデント: スペース 2
