@@ -76,6 +76,7 @@ import {
   toPaymentRecord,
 } from "../../src/lib/payment";
 import {
+  billing,
   expectedPayments,
   type ModelAnswer,
   type ModelRow,
@@ -292,6 +293,9 @@ const STATES = {
   paidZeroBill: "受領あり・請求 0 円",
   zeroReceipt: "0 円の受領",
   unansweredPaid: "未回答で受領あり",
+  declinedPaid: "辞退で受領合計 > 0",
+  zeroOnlyUnattended: "未出席で 0 円の受領だけ",
+  partialPaid: "0 < 受領合計 < 請求額",
 } as const;
 type StateName = (typeof STATES)[keyof typeof STATES];
 
@@ -346,6 +350,11 @@ function reached(
     if (live.some((row) => row.amount === 0)) states.add(STATES.zeroReceipt);
     if (answer.status === "pending" && paid > 0)
       states.add(STATES.unansweredPaid);
+    if (answer.status === "declined" && paid > 0)
+      states.add(STATES.declinedPaid);
+    if (answer.status !== "accepted" && paid === 0 && live.length > 0)
+      states.add(STATES.zeroOnlyUnattended);
+    if (paid > 0 && paid < total) states.add(STATES.partialPaid);
     if (exp.validFees[0] && exp.validFees[1] && total > 0)
       states.add(STATES.validFeeBilled);
     if (
@@ -369,14 +378,38 @@ const simpleAccepted: ModelAnswer = {
   afterPartyCompanionCount: 0,
 };
 
-/** 参加費 3000 円・懇親会なし・本人のみ出席の請求 3000 円に、受領を並べる */
-const paying = (g: History, actions: ReadonlyArray<Action>): History => ({
-  ...g,
-  attendanceFee: 3000,
-  afterPartyFee: 0,
-  answer: simpleAccepted,
-  actions,
-});
+/** 受領額が生成範囲（30000 円まで）に収まるよう、料金を 100〜2000 円に寄せる */
+const payableFee = (fee: number) => Math.min(2000, Math.max(100, fee));
+
+/**
+ * 生成した料金と回答を、出席にして料金を寄せたうえで残し、受領を並べる。
+ * 受領額は、モデルが出す請求額（100〜20000 円）から相対的に決める
+ */
+const paying = (
+  g: History,
+  actions: (total: number) => ReadonlyArray<Action>,
+): History => {
+  const base: History = {
+    ...g,
+    attendanceFee: payableFee(g.attendanceFee),
+    afterPartyFee: payableFee(g.afterPartyFee),
+    answer: { ...g.answer, status: "accepted" },
+  };
+  const total = billing(
+    {
+      attendanceFee: base.attendanceFee,
+      afterPartyEnabled: base.afterPartyEnabled,
+      afterPartyFee: base.afterPartyFee,
+    },
+    base.answer,
+  ).total;
+  return { ...base, actions: actions(total) };
+};
+
+/** 請求額の 3 分の 1 を受領する（0 円より大きく請求額より小さい） */
+const partial = (total: number): ReadonlyArray<Action> => [
+  { kind: "receive", amount: Math.floor(total / 3), method: "cash", at: 1 },
+];
 
 const CONSTRUCTED: Record<StateName, ConstructedHistory<History>> = {
   [STATES.unaccepted]: {
@@ -437,7 +470,7 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<History>> = {
     name: "受領して取消す",
     enters: [STATES.voided],
     build: (g): History =>
-      paying(g, [
+      paying(g, () => [
         { kind: "receive", amount: 1000, method: "cash", at: 3 },
         { kind: "void", target: 0, at: 4 },
       ]),
@@ -446,7 +479,7 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<History>> = {
     name: "同じ日時に 2 回受領",
     enters: [STATES.sameTime],
     build: (g): History =>
-      paying(g, [
+      paying(g, () => [
         { kind: "receive", amount: 1000, method: "cash", at: 5 },
         { kind: "receive", amount: 700, method: "electronic", at: 5 },
       ]),
@@ -455,28 +488,31 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<History>> = {
     name: "後から古い日時の受領を記録",
     enters: [STATES.reversed],
     build: (g): History =>
-      paying(g, [
+      paying(g, () => [
         { kind: "receive", amount: 1000, method: "stripe", at: 9 },
         { kind: "receive", amount: 500, method: "manual", at: 2 },
       ]),
   },
   [STATES.overpaid]: {
-    name: "請求 3000 円に 5000 円受領",
+    name: "請求額より 2000 円多く受領",
     enters: [STATES.overpaid],
     build: (g): History =>
-      paying(g, [{ kind: "receive", amount: 5000, method: "cash", at: 1 }]),
+      paying(g, (total) => [
+        { kind: "receive", amount: total + 2000, method: "cash", at: 1 },
+      ]),
   },
   [STATES.exactlyPaid]: {
-    name: "請求 3000 円に 3000 円受領",
+    name: "請求額ちょうどを受領",
     enters: [STATES.exactlyPaid],
     build: (g): History =>
-      paying(g, [{ kind: "receive", amount: 3000, method: "cash", at: 1 }]),
+      paying(g, (total) => [
+        { kind: "receive", amount: total, method: "cash", at: 1 },
+      ]),
   },
   [STATES.underpaid]: {
-    name: "請求 3000 円に 1000 円受領",
+    name: "請求額に届かない受領",
     enters: [STATES.underpaid],
-    build: (g): History =>
-      paying(g, [{ kind: "receive", amount: 1000, method: "cash", at: 1 }]),
+    build: (g): History => paying(g, partial),
   },
   [STATES.zeroNoReceipt]: {
     name: "未回答で受領なし",
@@ -531,9 +567,9 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<History>> = {
     name: "受領してから辞退に変える",
     enters: [STATES.paidZeroBill],
     build: (g): History =>
-      paying(g, [
-        { kind: "receive", amount: 3000, method: "cash", at: 1 },
-        { kind: "answer", answer: { ...simpleAccepted, status: "declined" } },
+      paying(g, (total) => [
+        { kind: "receive", amount: total, method: "cash", at: 1 },
+        { kind: "answer", answer: { ...g.answer, status: "declined" } },
       ]),
   },
   [STATES.zeroReceipt]: {
@@ -553,6 +589,29 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<History>> = {
       answer: { ...g.answer, status: "pending" },
       actions: [{ kind: "receive", amount: 1000, method: "cash", at: 1 }],
     }),
+  },
+  [STATES.declinedPaid]: {
+    name: "請求額を受領してから辞退に変える",
+    enters: [STATES.declinedPaid],
+    build: (g): History =>
+      paying(g, (total) => [
+        { kind: "receive", amount: total, method: "stripe", at: 2 },
+        { kind: "answer", answer: { ...g.answer, status: "declined" } },
+      ]),
+  },
+  [STATES.zeroOnlyUnattended]: {
+    name: "辞退のまま 0 円の受領だけが残る",
+    enters: [STATES.zeroOnlyUnattended],
+    build: (g): History => ({
+      ...g,
+      answer: { ...g.answer, status: "declined" },
+      actions: [{ kind: "receive", amount: 0, method: "manual", at: 1 }],
+    }),
+  },
+  [STATES.partialPaid]: {
+    name: "請求額の 3 分の 1 を受領",
+    enters: [STATES.partialPaid],
+    build: (g): History => paying(g, partial),
   },
 };
 
@@ -915,7 +974,7 @@ oracleProperty({
   },
   owns: ["src/lib/payment.ts#calcChangeFloor"],
   histories: histories([
-    STATES.underpaid,
+    STATES.partialPaid,
     STATES.overpaid,
     STATES.exactlyPaid,
     STATES.paidZeroBill,
@@ -933,9 +992,14 @@ oracleProperty({
     {
       name: "一部受領の下限を受領額にする",
       law: "L8",
-      history: { constructed: CONSTRUCTED[STATES.underpaid].name },
-      // 請求 3000 円に 1000 円受領したステップの下限を、受領額の 1000 円にする
-      corrupt: (trace) => corrupt(trace, "changeFloor#1", () => 1000),
+      history: { constructed: CONSTRUCTED[STATES.partialPaid].name },
+      // 一部受領したステップの下限を、受領合計にする
+      corrupt: (trace, plan) =>
+        corrupt(
+          trace,
+          "changeFloor#1",
+          () => expectedPayments(plan).steps[1].record.paidAmount,
+        ),
     },
   ],
 });
@@ -951,9 +1015,9 @@ oracleProperty({
   },
   owns: ["src/lib/payment.ts#isRefundPending"],
   histories: histories([
-    STATES.paidZeroBill,
+    STATES.declinedPaid,
     STATES.unansweredPaid,
-    STATES.zeroReceipt,
+    STATES.zeroOnlyUnattended,
     STATES.overpaid,
   ]),
   check: (plan, observations, expected) =>

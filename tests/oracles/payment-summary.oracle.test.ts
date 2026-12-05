@@ -46,6 +46,7 @@ import type {
 import fc from "fast-check";
 import { summarizeBilling, summarizeMoney } from "../../src/lib/payment";
 import {
+  billing,
   expectedSummary,
   type ModelSummaryInvitation,
   type SummaryExpectation,
@@ -199,22 +200,37 @@ function reached(plan: SummaryPlan): Iterable<string> {
 // 状態に入る構成済み履歴
 // ============================================================
 
-/** 参加費 3000 円・懇親会なしの設定に、本人のみの回答と受領額を並べる */
-const at3000 = (
+/** 受領額が生成範囲（30000 円まで）に収まるよう、料金を 100〜2000 円に寄せる */
+const payableFee = (fee: number) => Math.min(2000, Math.max(100, fee));
+
+type Added = Pick<ModelSummaryInvitation, "status" | "paidAmount">;
+
+/**
+ * 生成した設定（料金は寄せる）と招待を残し、末尾に状態に入る招待を足す。
+ * 足す招待は同伴者 1 人・本人が懇親会に参加の回答で、受領額はモデルが出す
+ * その招待の請求額（200〜6000 円）から相対的に決める。招待は 6 件まで
+ */
+const adding = (
   g: SummaryPlan,
-  invitations: ReadonlyArray<
-    Pick<ModelSummaryInvitation, "status" | "paidAmount">
-  >,
-): SummaryPlan => ({
-  ...g,
-  settings: { attendanceFee: 3000, afterPartyEnabled: false, afterPartyFee: 0 },
-  invitations: invitations.map((i) => ({
-    companionCount: 0,
-    afterPartyAttendance: null,
+  added: (owed: number) => ReadonlyArray<Added>,
+): SummaryPlan => {
+  const settings = {
+    ...g.settings,
+    attendanceFee: payableFee(g.settings.attendanceFee),
+    afterPartyFee: payableFee(g.settings.afterPartyFee),
+  };
+  const answer = {
+    companionCount: 1,
+    afterPartyAttendance: "attending" as const,
     afterPartyCompanionCount: 0,
-    ...i,
-  })),
-});
+  };
+  const owed = billing(settings, { ...answer, status: "accepted" }).total;
+  const extra = added(owed).map((i) => ({ ...answer, ...i }));
+  return {
+    settings,
+    invitations: [...g.invitations.slice(0, 6 - extra.length), ...extra],
+  };
+};
 
 const CONSTRUCTED: Record<StateName, ConstructedHistory<SummaryPlan>> = {
   [STATES.empty]: {
@@ -223,69 +239,77 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<SummaryPlan>> = {
     build: (g): SummaryPlan => ({ ...g, invitations: [] }),
   },
   [STATES.declinedPaid]: {
-    name: "出席 1000 円受領と、辞退で 3000 円が残る招待",
+    name: "一部受領の出席と、辞退で請求額分が残る招待",
     enters: [STATES.declinedPaid],
     build: (g): SummaryPlan =>
-      at3000(g, [
-        { status: "accepted", paidAmount: 1000 },
-        { status: "declined", paidAmount: 3000 },
+      adding(g, (owed) => [
+        { status: "accepted", paidAmount: Math.floor(owed / 3) },
+        { status: "declined", paidAmount: owed },
       ]),
   },
   [STATES.unansweredPaid]: {
     name: "未回答で 500 円が残る招待",
     enters: [STATES.unansweredPaid],
     build: (g): SummaryPlan =>
-      at3000(g, [{ status: "pending", paidAmount: 500 }]),
+      adding(g, () => [{ status: "pending", paidAmount: 500 }]),
   },
   [STATES.unattendedUnpaid]: {
     name: "辞退と未回答で受領なし",
     enters: [STATES.unattendedUnpaid],
     build: (g): SummaryPlan =>
-      at3000(g, [
+      adding(g, () => [
         { status: "declined", paidAmount: 0 },
         { status: "pending", paidAmount: 0 },
       ]),
   },
   [STATES.overpaid]: {
-    name: "請求 3000 円に 5000 円受領",
+    name: "請求額より 2000 円多く受領",
     enters: [STATES.overpaid],
     build: (g): SummaryPlan =>
-      at3000(g, [{ status: "accepted", paidAmount: 5000 }]),
+      adding(g, (owed) => [{ status: "accepted", paidAmount: owed + 2000 }]),
   },
   [STATES.underpaid]: {
-    name: "請求 3000 円に 1000 円受領と、未受領",
+    name: "一部受領と未受領の出席",
     enters: [STATES.underpaid],
     build: (g): SummaryPlan =>
-      at3000(g, [
-        { status: "accepted", paidAmount: 1000 },
+      adding(g, (owed) => [
+        { status: "accepted", paidAmount: Math.floor(owed / 3) },
         { status: "accepted", paidAmount: 0 },
       ]),
   },
   [STATES.exactlyPaid]: {
-    name: "請求 3000 円に 3000 円受領",
+    name: "請求額ちょうどを受領",
     enters: [STATES.exactlyPaid],
     build: (g): SummaryPlan =>
-      at3000(g, [{ status: "accepted", paidAmount: 3000 }]),
+      adding(g, (owed) => [{ status: "accepted", paidAmount: owed }]),
   },
   [STATES.offset]: {
-    name: "5000 円受領と 1000 円受領で総額が相殺",
+    name: "同じ額だけ過受領と不足の出席",
     enters: [STATES.offset],
     build: (g): SummaryPlan =>
-      at3000(g, [
-        { status: "accepted", paidAmount: 5000 },
-        { status: "accepted", paidAmount: 1000 },
-      ]),
+      adding(g, (owed) => {
+        const gap = Math.floor(owed / 2);
+        return [
+          { status: "accepted", paidAmount: owed + gap },
+          { status: "accepted", paidAmount: owed - gap },
+        ];
+      }),
   },
   [STATES.paidZeroBill]: {
     name: "無料にしたあとも 3000 円の受領が残る出席",
     enters: [STATES.paidZeroBill],
     build: (g): SummaryPlan => ({
-      ...at3000(g, [{ status: "accepted", paidAmount: 3000 }]),
-      settings: {
-        attendanceFee: 0,
-        afterPartyEnabled: false,
-        afterPartyFee: 0,
-      },
+      settings: { ...g.settings, attendanceFee: 0, afterPartyFee: 0 },
+      invitations: [
+        ...g.invitations.slice(0, 5),
+        {
+          status: "accepted",
+          companionCount: 0,
+          afterPartyAttendance: null,
+          afterPartyCompanionCount: 0,
+          paidAmount: 3000,
+        },
+      ],
     }),
   },
 };
