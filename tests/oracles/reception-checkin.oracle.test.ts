@@ -685,7 +685,7 @@ oracleProperty({
   law: {
     statement:
       "upsertRosterItem は、同じ id の招待があればその位置で置き換え、無ければ末尾に足し、ほかの招待は変えない",
-    authority: `src/lib/reception.ts upsertRosterItem の JSDoc「照会で得た招待を一覧に入れる（ページを開いた後に回答した人も記録できるように）」と単体テスト「一覧に無い招待は末尾に足し、ある招待は置き換える」。${AUTHORITY_DECISION}`,
+    authority: `src/lib/reception.ts upsertRosterItem の JSDoc「照会で得た招待を一覧に入れる（ページを開いた後に回答した人も記録できるように）」と単体テスト「一覧に無い招待は末尾に足し、ある招待は置き換える」（src/lib/reception.test.ts @ ca7ffd9。この PR で削除）。${AUTHORITY_DECISION}`,
     limits: LIMITS,
   },
   owns: ["src/lib/reception.ts#upsertRosterItem"],

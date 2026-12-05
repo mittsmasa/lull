@@ -432,7 +432,7 @@ const replaced = (
   );
 
 const AUTHORITY_DECISION =
-  "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05: poll-payment.ts のコメントと単体テストの名前を根拠に法則 Q1〜Q3 を採用";
+  "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05: poll-payment.ts のコメントと単体テストの名前（reception/_components/poll-payment.test.ts @ ca7ffd9。この PR で削除）を根拠に法則 Q1〜Q3 を採用";
 const LIMITS =
   "中断のときに走っていた確認がそのあと失敗したとき onError に渡すかは決めていない（中断より前の失敗だけを比べる）。check は Promise を返すものに限る。中断で決着した時刻は見ない。間隔 0〜3000 ms、回数 0〜5 回か既定値、確認の時間 0〜8000 ms、中断は始める前か 0〜70000 ms";
 const SOURCE =
@@ -540,7 +540,7 @@ oracleProperty({
   law: {
     statement:
       "中断したら aborted で終わり、中断のあとは確認を始めず、中断のあとに返った結果は入金でも使わない",
-    authority: `${SOURCE} pollUntilPaid の signal のコメント「閉じた・招待を替えたら中断する」、単体テスト「中断したら確認をやめ、返ってきた結果も使わない」。${AUTHORITY_DECISION}`,
+    authority: `${SOURCE} pollUntilPaid の signal のコメント「閉じた・招待を替えたら中断する」、単体テスト「中断したら確認をやめ、返ってきた結果も使わない」（reception/_components/poll-payment.test.ts @ ca7ffd9。この PR で削除）。${AUTHORITY_DECISION}`,
     limits: LIMITS,
   },
   owns: [

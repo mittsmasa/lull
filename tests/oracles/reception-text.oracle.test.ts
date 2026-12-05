@@ -479,7 +479,7 @@ const replaced = (
   );
 
 const AUTHORITY_DECISION =
-  "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05: reception.ts のコメントと単体テストを根拠に法則 T1〜T5 を採用";
+  "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05: reception.ts のコメントと単体テスト（src/lib/reception.test.ts @ ca7ffd9。この PR で削除）を根拠に法則 T1〜T5 を採用";
 const LIMITS =
   "名前の列は 1 人以上。カメラのエラーは表にある名前と文言の組み合わせに限り、SecurityError は failed のまま。文言表の各文の中身は見ない";
 
@@ -524,7 +524,7 @@ oracleProperty({
   law: {
     statement:
       "getUserMedia と html5-qrcode のエラーは、許可されない（NotAllowedError、PermissionDeniedError、Permission denied）なら denied、端末が無い（NotFoundError、OverconstrainedError、Requested device not found）なら missing、ブラウザが対応しない（NotSupportedError、not supported、getUserMedia が無い）なら unsupported、それ以外と文字列・Error 以外は failed。複数に当たれば denied > missing > unsupported",
-    authority: `単体テスト「権限拒否・カメラなし・非対応・その他を分ける」、src/lib/reception.ts cameraErrorCopy の各文言（denied「カメラの使用が許可されていません」、missing「カメラが見つかりません」、unsupported「このブラウザではカメラを使えません」、failed「ほかのアプリがカメラを使っていないか」）。${AUTHORITY_DECISION}`,
+    authority: `単体テスト「権限拒否・カメラなし・非対応・その他を分ける」（src/lib/reception.test.ts @ ca7ffd9。この PR で削除）、src/lib/reception.ts cameraErrorCopy の各文言（denied「カメラの使用が許可されていません」、missing「カメラが見つかりません」、unsupported「このブラウザではカメラを使えません」、failed「ほかのアプリがカメラを使っていないか」）。${AUTHORITY_DECISION}`,
     limits: LIMITS,
   },
   owns: ["src/lib/reception.ts#classifyCameraError"],
@@ -597,7 +597,7 @@ oracleProperty({
   law: {
     statement:
       "alreadyCheckedInMessage(name, at) は「nameさんはすでに来場済みです（HH:MM）」で、HH:MM は at の日本時間（UTC+9）の時と分を 2 桁で書いたもの（00〜23 時）",
-    authority: `単体テスト「記録済みの時刻を日本時間で添える」、src/lib/reception.ts alreadyCheckedInMessage の JSDoc、src/lib/format.ts の表「formatEpochTime | 18:42」。${AUTHORITY_DECISION}`,
+    authority: `単体テスト「記録済みの時刻を日本時間で添える」（src/lib/reception.test.ts @ ca7ffd9。この PR で削除）、src/lib/reception.ts alreadyCheckedInMessage の JSDoc、src/lib/format.ts の表「formatEpochTime | 18:42」。${AUTHORITY_DECISION}`,
     limits: LIMITS,
   },
   owns: ["src/lib/reception.ts#alreadyCheckedInMessage"],
