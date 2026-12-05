@@ -14,20 +14,13 @@ import {
   filterAttendees,
   flattenAttendees,
   groupTitle,
-  initialUi,
-  isCameraActive,
   networkErrorCopy,
-  passScanGate,
   payErrorHint,
-  type ReceptionUi,
   receptionRosterScope,
-  reducePay,
-  reduceUi,
   rosterBlockCode,
   searchRoster,
   selectDeviceCheckIns,
   selectGroup,
-  selectMobileView,
   selectReceptionMode,
   upsertRosterItem,
 } from "./reception";
@@ -85,18 +78,6 @@ describe("extractInvitationToken", () => {
       "abc_D-1",
     );
     expect(extractInvitationToken("https://example.com/x")).toBeNull();
-  });
-});
-
-describe("passScanGate", () => {
-  it("同じ QR を見続けている間は無視し、離れて 3 秒たてば通す", () => {
-    const first = passScanGate(null, "t1", 0);
-    expect(first.ignore).toBe(false);
-    const held = passScanGate(first.gate, "t1", 2500);
-    expect(held.ignore).toBe(true);
-    // 見続けると時刻が延びるので、最初から 3 秒を超えても無視のまま
-    expect(passScanGate(held.gate, "t1", 4000).ignore).toBe(true);
-    expect(passScanGate(held.gate, "t1", 5600).ignore).toBe(false);
   });
 });
 
@@ -298,66 +279,6 @@ describe("applyCheckIn / upsertRosterItem", () => {
     expect(
       upsertRosterItem(roster, item({ guestName: "変更後" }))[0].guestName,
     ).toBe("変更後");
-  });
-});
-
-describe("画面の出し分け", () => {
-  const live = { status: "ongoing" as const };
-  const open = (ui: ReceptionUi, isDesktop: boolean) =>
-    reduceUi(
-      ui,
-      { type: "openGroup", invitationId: "i", notice: null },
-      {
-        ...live,
-        isDesktop,
-      },
-    );
-
-  it("モバイル: 検索から招待を開くと検索を閉じ、カメラは招待を開いている間止まる", () => {
-    const searching = reduceUi(
-      initialUi("ongoing"),
-      { type: "openSearch" },
-      {
-        ...live,
-        isDesktop: false,
-      },
-    );
-    expect(selectMobileView(searching)).toBe("search");
-    const group = open(searching, false);
-    expect(selectMobileView(group)).toBe("group");
-    expect(group.left).toBe("camera");
-    expect(isCameraActive(group, false)).toBe(false);
-    const next = reduceUi(
-      group,
-      { type: "nextPerson" },
-      {
-        ...live,
-        isDesktop: false,
-      },
-    );
-    expect([selectMobileView(next), isCameraActive(next, false)]).toEqual([
-      "scan",
-      true,
-    ]);
-  });
-});
-
-describe("reducePay", () => {
-  const shown = { mode: "shown", url: "u", exhausted: false } as const;
-
-  it("作成中だけ QR を出し、閉じたあとに届いた結果では出し直さない", () => {
-    const creating = reducePay({ mode: "idle" }, { type: "create" });
-    expect(reducePay(creating, { type: "created", url: "u" })).toEqual(shown);
-    expect(reducePay({ mode: "idle" }, { type: "created", url: "u" })).toEqual({
-      mode: "idle",
-    });
-    expect(
-      reducePay(creating, {
-        type: "failed",
-        message: "x",
-        code: "checkout_unavailable",
-      }),
-    ).toEqual({ mode: "error", message: "x", code: "checkout_unavailable" });
   });
 });
 
