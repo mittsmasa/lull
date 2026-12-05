@@ -12,7 +12,6 @@
     "lint:fix": "next typegen && vp check --fix",
     "format": "vp fmt",
     "prepare": "test -n \"$CI\" || (next typegen && vp config --no-agent)",
-    "type-check": "next typegen && tsc --noEmit",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "test": "vp test watch",
