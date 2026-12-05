@@ -268,6 +268,24 @@ describe("proxyChangeStatus", () => {
     expect(result).toEqual({ error: expect.any(String) });
   });
 
+  it("無効化済みの招待には適用不可（declined のまま、座席を消費しない）", async () => {
+    const { event, memberId } = await setupOrganizer();
+    const inv = await addInvitation({
+      eventId: event.id,
+      memberId,
+      status: "declined",
+      invalidatedAt: 1,
+    });
+
+    const result = await proxyChangeStatus(event.id, inv.id, "accepted");
+    expect(result).toEqual({ error: expect.any(String) });
+
+    const after = await db.query.invitations.findFirst({
+      where: eq(invitations.id, inv.id),
+    });
+    expect(after?.status).toBe("declined");
+  });
+
   it("organizer 以外は不可", async () => {
     const { event, memberId } = await setupOrganizer();
     const inv = await addInvitation({

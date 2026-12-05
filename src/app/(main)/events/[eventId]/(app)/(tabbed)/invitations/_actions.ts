@@ -200,8 +200,12 @@ export async function proxyChangeStatus(
       eq(invitations.eventId, eventId),
     ),
   });
-  // pending（未回答）の招待は代理変更の対象外
-  if (!invitation || invitation.status === "pending") {
+  // pending（未回答）と無効化済みの招待は代理変更の対象外
+  if (
+    !invitation ||
+    invitation.status === "pending" ||
+    invitation.invalidatedAt !== null
+  ) {
     return { error: "この招待は代理変更できません" };
   }
 
@@ -215,7 +219,7 @@ export async function proxyChangeStatus(
     const { totalSeats } = event;
     if (totalSeats !== null) {
       const error = await db.transaction(async (tx) => {
-        const consumed = await getConsumedSeats(eventId);
+        const consumed = await getConsumedSeats(eventId, tx);
         const remaining = totalSeats - consumed;
         if (remaining < 1) {
           return "満席のため出席に変更できません";

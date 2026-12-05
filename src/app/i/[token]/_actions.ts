@@ -285,7 +285,7 @@ export async function respondToInvitation(
   const txError = await db.transaction(async (tx) => {
     // accepted の場合: 座席枠チェック
     if (attendance === "accepted" && totalSeats !== null) {
-      const consumed = await getConsumedSeats(event.id);
+      const consumed = await getConsumedSeats(event.id, tx);
       const currentCompanionCount =
         invitation.status === "accepted" ? invitation.companions.length : 0;
       const selfSeats =
