@@ -1,7 +1,8 @@
 /*
  * この oracle は、招待 1 件の請求額と受領の集計が payment.ts のコメントどおりに
  * 動くことを保証する。対象は calcBilling、countAfterPartyHeads、toPaymentRecord、
- * calcDue、isUnderpaid、isFullyPaid、isValidOnlineFee の戻り値。
+ * calcDue、isUnderpaid、isFullyPaid、calcChangeFloor、isRefundPending、
+ * isValidOnlineFee の戻り値。
  *
  * ```ts
  * calcBilling({ attendanceFee: 3000, afterPartyFee: 5000, afterPartyEnabled: true },
@@ -10,6 +11,8 @@
  * calcBilling(settings, { status: "declined", ... }) // → total 0
  * toPaymentRecord([b@20, a@10(取消), c@20, d@5]) // → receipts d, b, c、paidAmount は d + b + c
  * isFullyPaid(toPaymentRecord([]), 0) // → false：受領が無ければ請求 0 円でも全額受領済みではない
+ * calcChangeFloor({ paidAmount: 1000 }, 3000) // → 3000、calcChangeFloor({ paidAmount: 5000 }, 3000) // → 5000
+ * isRefundPending("pending", { paidAmount: 500 }) // → true：未回答でも受領が残れば返金待ち
  * isValidOnlineFee(49) // → false、isValidOnlineFee(50) // → true
  * ```
  *
@@ -21,7 +24,7 @@
  * 出る「請求」。payments の行から取消済みを除いた「台帳」。その 2 つの差である
  * 「未受領額」。
  *
- * 法則は 7 つで、請求（L1〜L3、L7）と台帳（L4〜L6）の 2 つの境界に分かれる。
+ * 法則は 9 つで、請求（L1〜L3、L7）と台帳（L4〜L6、L8、L9）の 2 つの境界に分かれる。
  * L1：出席（accepted）でない招待は、請求の人数・小計・合計がすべて 0。
  * L2：出席時の請求額は、参加費 ×（本人 + 同伴者）+ 懇親会費 × 懇親会人数。
  *     内訳の単価は、回答にかかわらず料金設定の値。
@@ -33,7 +36,12 @@
  * L6：全額受領済みは、有効な受領が 1 件以上あり、受領合計 ≥ 請求額のときに限る。
  * L7：0 円か 50 円以上の料金だけが有効。両方の料金が有効なら、請求額は 0 円か
  *     50 円以上。
+ * L8：ゲストの回答変更で下回れない請求額は、現請求額と受領合計の大きい方。
+ *     一部受領なら下限は現請求額で、受領額や未受領額ではない。
+ * L9：返金待ちは、出席でなく、受領合計が 0 円より大きい招待に限る。0 円の受領
+ *     だけが残る未出席の招待は、返す額が無いので返金待ちではない。
  * 法則が破れると、ゲストの支払い画面と受付で、請求額や受領ボタンの状態がずれる。
+ * L8 が破れると減額の変更が通り、L9 が破れると返金待ちの招待を削除できてしまう。
  *
  * 履歴は、料金設定と最初の回答に、回答の変更、受領、受領の取消、懇親会の
  * 有効・無効の切り替えを並べたもの。resolve が各操作のあとの状態（設定、回答、
@@ -41,13 +49,13 @@
  * あるときだけ行う。受領日時は 0〜20 の整数で、同時刻と逆順が起きやすい。
  * モデル（payment.oracle.model.ts）は各ステップの状態から期待値を出す。台帳は
  * 記録順に 1 行ずつ差し込んで並べ、本番の sort は使わない。Driver は各ステップで
- * 本番の 7 関数を呼び、戻り値をそのまま観測する。Check は法則ごとに、該当する
+ * 本番の 9 関数を呼び、戻り値をそのまま観測する。Check は法則ごとに、該当する
  * 観測をモデルと比べる。
  *
  * 限界：料金・金額・人数は 0 以上の整数（円・人）に限る。生成するのは料金
  * 0〜20000 円、受領額 0〜30000 円、同伴者 0〜4 人、操作 8 件まで。isValidOnlineFee だけは
- * 負数、小数、NaN も試す。calcChangeFloor、summarizeBilling など集計系の関数は
- * この oracle の対象外。
+ * 負数、小数、NaN も試す。summarizeBilling と summarizeMoney は
+ * payment-summary.oracle.test.ts が受け持つ。
  */
 import { differs, oracleProperty, pass, violation } from "@tanstack/oracles";
 import type {
@@ -58,14 +66,17 @@ import type {
 import fc from "fast-check";
 import {
   calcBilling,
+  calcChangeFloor,
   calcDue,
   countAfterPartyHeads,
   isFullyPaid,
+  isRefundPending,
   isUnderpaid,
   isValidOnlineFee,
   toPaymentRecord,
 } from "../../src/lib/payment";
 import {
+  billing,
   expectedPayments,
   type ModelAnswer,
   type ModelRow,
@@ -187,7 +198,7 @@ function resolve(history: History): PaymentPlan {
 // Driver
 // ============================================================
 
-/** 各ステップで本番の 7 関数を呼び、戻り値をそのまま記録する */
+/** 各ステップで本番の 9 関数を呼び、戻り値をそのまま記録する */
 function driver(
   plan: PaymentPlan,
   observe: (checkpoint: string, value: unknown) => void,
@@ -206,6 +217,11 @@ function driver(
       observe(`due#${i}`, calcDue(record, billing.total));
       observe(`underpaid#${i}`, isUnderpaid(record, billing.total));
       observe(`fullyPaid#${i}`, isFullyPaid(record, billing.total));
+      observe(`changeFloor#${i}`, calcChangeFloor(record, billing.total));
+      observe(
+        `refundPending#${i}`,
+        isRefundPending(snapshot.answer.status, record),
+      );
       observe(`validFees#${i}`, [
         isValidOnlineFee(snapshot.settings.attendanceFee),
         isValidOnlineFee(snapshot.settings.afterPartyFee),
@@ -276,6 +292,10 @@ const STATES = {
   selfOutCompanion: "本人不参加で同伴者の参加回答あり",
   paidZeroBill: "受領あり・請求 0 円",
   zeroReceipt: "0 円の受領",
+  unansweredPaid: "未回答で受領あり",
+  declinedPaid: "辞退で受領合計 > 0",
+  zeroOnlyUnattended: "未出席で 0 円の受領だけ",
+  partialPaid: "0 < 受領合計 < 請求額",
 } as const;
 type StateName = (typeof STATES)[keyof typeof STATES];
 
@@ -328,6 +348,13 @@ function reached(
     if (live.length === 0 && total === 0) states.add(STATES.zeroNoReceipt);
     if (live.length > 0 && total === 0) states.add(STATES.paidZeroBill);
     if (live.some((row) => row.amount === 0)) states.add(STATES.zeroReceipt);
+    if (answer.status === "pending" && paid > 0)
+      states.add(STATES.unansweredPaid);
+    if (answer.status === "declined" && paid > 0)
+      states.add(STATES.declinedPaid);
+    if (answer.status !== "accepted" && paid === 0 && live.length > 0)
+      states.add(STATES.zeroOnlyUnattended);
+    if (paid > 0 && paid < total) states.add(STATES.partialPaid);
     if (exp.validFees[0] && exp.validFees[1] && total > 0)
       states.add(STATES.validFeeBilled);
     if (
@@ -351,14 +378,38 @@ const simpleAccepted: ModelAnswer = {
   afterPartyCompanionCount: 0,
 };
 
-/** 参加費 3000 円・懇親会なし・本人のみ出席の請求 3000 円に、受領を並べる */
-const paying = (g: History, actions: ReadonlyArray<Action>): History => ({
-  ...g,
-  attendanceFee: 3000,
-  afterPartyFee: 0,
-  answer: simpleAccepted,
-  actions,
-});
+/** 受領額が生成範囲（30000 円まで）に収まるよう、料金を 100〜2000 円に寄せる */
+const payableFee = (fee: number) => Math.min(2000, Math.max(100, fee));
+
+/**
+ * 生成した料金と回答を、出席にして料金を寄せたうえで残し、受領を並べる。
+ * 受領額は、モデルが出す請求額（100〜20000 円）から相対的に決める
+ */
+const paying = (
+  g: History,
+  actions: (total: number) => ReadonlyArray<Action>,
+): History => {
+  const base: History = {
+    ...g,
+    attendanceFee: payableFee(g.attendanceFee),
+    afterPartyFee: payableFee(g.afterPartyFee),
+    answer: { ...g.answer, status: "accepted" },
+  };
+  const total = billing(
+    {
+      attendanceFee: base.attendanceFee,
+      afterPartyEnabled: base.afterPartyEnabled,
+      afterPartyFee: base.afterPartyFee,
+    },
+    base.answer,
+  ).total;
+  return { ...base, actions: actions(total) };
+};
+
+/** 請求額の 3 分の 1 を受領する（0 円より大きく請求額より小さい） */
+const partial = (total: number): ReadonlyArray<Action> => [
+  { kind: "receive", amount: Math.floor(total / 3), method: "cash", at: 1 },
+];
 
 const CONSTRUCTED: Record<StateName, ConstructedHistory<History>> = {
   [STATES.unaccepted]: {
@@ -419,7 +470,7 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<History>> = {
     name: "受領して取消す",
     enters: [STATES.voided],
     build: (g): History =>
-      paying(g, [
+      paying(g, () => [
         { kind: "receive", amount: 1000, method: "cash", at: 3 },
         { kind: "void", target: 0, at: 4 },
       ]),
@@ -428,7 +479,7 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<History>> = {
     name: "同じ日時に 2 回受領",
     enters: [STATES.sameTime],
     build: (g): History =>
-      paying(g, [
+      paying(g, () => [
         { kind: "receive", amount: 1000, method: "cash", at: 5 },
         { kind: "receive", amount: 700, method: "electronic", at: 5 },
       ]),
@@ -437,28 +488,31 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<History>> = {
     name: "後から古い日時の受領を記録",
     enters: [STATES.reversed],
     build: (g): History =>
-      paying(g, [
+      paying(g, () => [
         { kind: "receive", amount: 1000, method: "stripe", at: 9 },
         { kind: "receive", amount: 500, method: "manual", at: 2 },
       ]),
   },
   [STATES.overpaid]: {
-    name: "請求 3000 円に 5000 円受領",
+    name: "請求額より 2000 円多く受領",
     enters: [STATES.overpaid],
     build: (g): History =>
-      paying(g, [{ kind: "receive", amount: 5000, method: "cash", at: 1 }]),
+      paying(g, (total) => [
+        { kind: "receive", amount: total + 2000, method: "cash", at: 1 },
+      ]),
   },
   [STATES.exactlyPaid]: {
-    name: "請求 3000 円に 3000 円受領",
+    name: "請求額ちょうどを受領",
     enters: [STATES.exactlyPaid],
     build: (g): History =>
-      paying(g, [{ kind: "receive", amount: 3000, method: "cash", at: 1 }]),
+      paying(g, (total) => [
+        { kind: "receive", amount: total, method: "cash", at: 1 },
+      ]),
   },
   [STATES.underpaid]: {
-    name: "請求 3000 円に 1000 円受領",
+    name: "請求額に届かない受領",
     enters: [STATES.underpaid],
-    build: (g): History =>
-      paying(g, [{ kind: "receive", amount: 1000, method: "cash", at: 1 }]),
+    build: (g): History => paying(g, partial),
   },
   [STATES.zeroNoReceipt]: {
     name: "未回答で受領なし",
@@ -513,9 +567,9 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<History>> = {
     name: "受領してから辞退に変える",
     enters: [STATES.paidZeroBill],
     build: (g): History =>
-      paying(g, [
-        { kind: "receive", amount: 3000, method: "cash", at: 1 },
-        { kind: "answer", answer: { ...simpleAccepted, status: "declined" } },
+      paying(g, (total) => [
+        { kind: "receive", amount: total, method: "cash", at: 1 },
+        { kind: "answer", answer: { ...g.answer, status: "declined" } },
       ]),
   },
   [STATES.zeroReceipt]: {
@@ -526,6 +580,38 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<History>> = {
       answer: { ...g.answer, status: "pending" },
       actions: [{ kind: "receive", amount: 0, method: "manual", at: 1 }],
     }),
+  },
+  [STATES.unansweredPaid]: {
+    name: "未回答のまま 1000 円を受領",
+    enters: [STATES.unansweredPaid],
+    build: (g): History => ({
+      ...g,
+      answer: { ...g.answer, status: "pending" },
+      actions: [{ kind: "receive", amount: 1000, method: "cash", at: 1 }],
+    }),
+  },
+  [STATES.declinedPaid]: {
+    name: "請求額を受領してから辞退に変える",
+    enters: [STATES.declinedPaid],
+    build: (g): History =>
+      paying(g, (total) => [
+        { kind: "receive", amount: total, method: "stripe", at: 2 },
+        { kind: "answer", answer: { ...g.answer, status: "declined" } },
+      ]),
+  },
+  [STATES.zeroOnlyUnattended]: {
+    name: "辞退のまま 0 円の受領だけが残る",
+    enters: [STATES.zeroOnlyUnattended],
+    build: (g): History => ({
+      ...g,
+      answer: { ...g.answer, status: "declined" },
+      actions: [{ kind: "receive", amount: 0, method: "manual", at: 1 }],
+    }),
+  },
+  [STATES.partialPaid]: {
+    name: "請求額の 3 分の 1 を受領",
+    enters: [STATES.partialPaid],
+    build: (g): History => paying(g, partial),
   },
 };
 
@@ -558,9 +644,9 @@ function corrupt(
 }
 
 const AUTHORITY_DECISION =
-  "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05: payment.ts のコメントを根拠に法則 L1〜L7 を採用";
+  "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05: payment.ts のコメントを根拠に法則 L1〜L9 を採用";
 const OWNS_LIMITS =
-  "料金・金額・人数は 0 以上の整数に限る。生成する範囲は料金 0〜20000 円、受領額 0〜30000 円、同伴者 0〜4 人、操作 8 件まで。集計系の関数（summarizeBilling など）と calcChangeFloor は対象外";
+  "料金・金額・人数は 0 以上の整数に限る。生成する範囲は料金 0〜20000 円、受領額 0〜30000 円、同伴者 0〜4 人、操作 8 件まで。集計系の関数（summarizeBilling、summarizeMoney）は payment-summary.oracle.test.ts が受け持つ";
 
 const shared = {
   resolve,
@@ -873,6 +959,82 @@ oracleProperty({
       history: { constructed: CONSTRUCTED[STATES.smallFee].name },
       corrupt: (trace) =>
         corrupt(trace, "validFees#", (v) => [true, (v as boolean[])[1]]),
+    },
+  ],
+});
+
+oracleProperty({
+  ...shared,
+  id: "payment-L8-change-floor",
+  law: {
+    statement:
+      "ゲストの回答変更で下回れない請求額は、現請求額と受領合計の大きい方",
+    authority: `src/lib/payment.ts calcChangeFloor の JSDoc「現請求額と受領額の大きい方を下限にする」。${AUTHORITY_DECISION}`,
+    limits: `${OWNS_LIMITS}。下限を使って変更を断る判断（src/app/i/[token]/_actions.ts）は対象外`,
+  },
+  owns: ["src/lib/payment.ts#calcChangeFloor"],
+  histories: histories([
+    STATES.partialPaid,
+    STATES.overpaid,
+    STATES.exactlyPaid,
+    STATES.paidZeroBill,
+  ]),
+  check: (plan, observations, expected) =>
+    eachStep(plan, observations, "L8", (i) =>
+      differs(
+        `changeFloor#${i}`,
+        "L8",
+        valueAt(observations, `changeFloor#${i}`),
+        expected.steps[i].changeFloor,
+      ),
+    ),
+  calibrations: [
+    {
+      name: "一部受領の下限を受領額にする",
+      law: "L8",
+      history: { constructed: CONSTRUCTED[STATES.partialPaid].name },
+      // 一部受領したステップの下限を、受領合計にする
+      corrupt: (trace, plan) =>
+        corrupt(
+          trace,
+          "changeFloor#1",
+          () => expectedPayments(plan).steps[1].record.paidAmount,
+        ),
+    },
+  ],
+});
+
+oracleProperty({
+  ...shared,
+  id: "payment-L9-refund-pending",
+  law: {
+    statement:
+      "返金待ちは、出席（accepted）でなく、受領合計が 0 円より大きい招待に限る",
+    authority: `src/lib/payment.ts isRefundPending の JSDoc「出席していないのに受領が残っている招待」。「受領が残っている」は受領合計 > 0 と読む（0 円の受領だけなら返金待ちではない）。Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05: 0 円の受領だけが残る未出席の招待は返金待ちにしない。${AUTHORITY_DECISION}`,
+    limits: OWNS_LIMITS,
+  },
+  owns: ["src/lib/payment.ts#isRefundPending"],
+  histories: histories([
+    STATES.declinedPaid,
+    STATES.unansweredPaid,
+    STATES.zeroOnlyUnattended,
+    STATES.overpaid,
+  ]),
+  check: (plan, observations, expected) =>
+    eachStep(plan, observations, "L9", (i) =>
+      differs(
+        `refundPending#${i}`,
+        "L9",
+        valueAt(observations, `refundPending#${i}`),
+        expected.steps[i].refundPending,
+      ),
+    ),
+  calibrations: [
+    {
+      name: "未回答で受領が残っても返金待ちにしない",
+      law: "L9",
+      history: { constructed: CONSTRUCTED[STATES.unansweredPaid].name },
+      corrupt: (trace) => corrupt(trace, "refundPending#1", () => false),
     },
   ],
 });
