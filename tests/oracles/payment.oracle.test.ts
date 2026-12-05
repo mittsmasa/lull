@@ -167,13 +167,16 @@ function resolve(history: History): PaymentPlan {
           voidedAt: null,
         },
       ];
-    } else {
+    } else if (action.kind === "void") {
       const live = rows.filter((row) => row.voidedAt === null);
       if (live.length === 0) continue;
       const target = live[action.target % live.length];
       rows = rows.map((row) =>
         row === target ? { ...row, voidedAt: action.at } : row,
       );
+    } else {
+      const unhandled: never = action;
+      throw new Error(`未対応の操作: ${JSON.stringify(unhandled)}`);
     }
     steps.push({ settings, answer, rows });
   }
