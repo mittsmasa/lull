@@ -44,6 +44,9 @@ export default defineConfig({
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
+      // Biome の recommended で止めていたもの。Oxlint の既定では有効にならない
+      "react/no-danger": "error",
+      "react/no-array-index-key": "error",
     },
     options: {
       typeAware: true,

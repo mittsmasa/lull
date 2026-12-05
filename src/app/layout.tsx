@@ -49,7 +49,10 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: SPLASH_GATE_SCRIPT }} />
+        <script
+          // oxlint-disable-next-line react/no-danger -- 固定の文字列で、外から値を受け取らない
+          dangerouslySetInnerHTML={{ __html: SPLASH_GATE_SCRIPT }}
+        />
       </head>
       <body className="font-sans antialiased">
         <SerwistProvider swUrl="/sw.js">
