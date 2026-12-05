@@ -1,4 +1,7 @@
 minimumReleaseAge: 4320
+minimumReleaseAgeExclude:
+  # oracle テストの試験導入で、公開 3 日未満の版を入れるための一時的な除外。2026-12-06 19:02 UTC 以降に削除する
+  - "@tanstack/oracles@0.0.1"
 trustPolicy: no-downgrade
 trustPolicyExcludePrune: true
 trustPolicyExclude:
