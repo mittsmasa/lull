@@ -49,10 +49,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
-        <script
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: 固定の文字列で、外から値を受け取らない
-          dangerouslySetInnerHTML={{ __html: SPLASH_GATE_SCRIPT }}
-        />
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_GATE_SCRIPT }} />
       </head>
       <body className="font-sans antialiased">
         <SerwistProvider swUrl="/sw.js">

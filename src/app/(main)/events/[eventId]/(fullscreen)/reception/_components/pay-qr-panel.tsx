@@ -93,7 +93,7 @@ export function PayQrPanel({
           )}
           <div className="m-3 flex size-[240px] flex-none items-center justify-center bg-ticket shadow-[0_0_0_12px_var(--l-card)] md:size-[220px]">
             {image.state === "ready" ? (
-              // biome-ignore lint/performance/noImgElement: data URL のため next/image は使わない
+              // oxlint-disable-next-line nextjs/no-img-element -- data URL のため next/image は使わない
               <img
                 src={image.src}
                 alt="お支払い用の QR コード"
