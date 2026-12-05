@@ -60,6 +60,7 @@ e2e/.auth/
 
 # test db
 .test-db/
+.test-db-oracle/
 
 # serwist
 public/sw.js

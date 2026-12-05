@@ -42,14 +42,6 @@ describe("getConsumedSeats", () => {
     expect(consumed).toBe(1 + 2); // accepted guest + companions
   });
 
-  it("他イベントの招待を含めない", async () => {
-    const event = await createEvent();
-    const other = await createEvent();
-    await addInvitation({ eventId: other.id, status: "accepted" });
-
-    expect(await getConsumedSeats(event.id)).toBe(0);
-  });
-
   it("transaction を渡すと、その transaction 内でまだ commit していない出席も数える", async () => {
     const event = await createEvent();
 

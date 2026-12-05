@@ -1,7 +1,9 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { beforeEach, vi } from "vite-plus/test";
 
-const TEST_DB_DIR = ".test-db";
+// DB の oracle（vitest.oracle.db.config.ts）は別の置き場所を渡し、db テストと
+// 同じファイルを取り合わないようにする。未設定なら db テストの既定のまま
+const TEST_DB_DIR = process.env.TEST_DB_DIR ?? ".test-db";
 const TEST_DB_PATH = `${TEST_DB_DIR}/test.db`;
 
 // setupFiles はテストファイルごとに再実行されるため、
