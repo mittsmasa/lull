@@ -9,7 +9,10 @@ export type Scan = {
   key: ScanKey;
   /** 前に読んでからの経過（ms）。最初の 1 件は読み始めの時刻 */
   gap: number;
-  /** 通した QR の照会が失敗するか（通さなかった QR では使わない） */
+  /**
+   * 通した QR の照会が通信で失敗するか（通さなかった QR では使わない）。
+   * 照会が ok: false を返したときは失敗の待ちに入らないので、ここでは false
+   */
   lookupFails: boolean;
 };
 

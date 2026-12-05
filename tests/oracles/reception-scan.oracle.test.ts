@@ -28,7 +28,7 @@
  * 履歴は、QR（A・B・C）、前に読んでからの経過（0〜6000 ms、2999・3000・3001 を厚めに）、
  * 通したときの照会の成否を 1 件として、12 件まで並べたもの。Driver は
  * use-reception-commands.ts と同じく、読むたびに passScanGate の gate を差し替え、
- * 通した QR の照会が失敗したら failScanGate の gate に置き換える。モデル
+ * 通した QR の照会が通信で失敗したら（fetch が例外を投げたら）failScanGate の gate に置き換える。モデル
  * （reception-scan.oracle.model.ts）は法則の文から 1 件ずつ「通すか」を出す。
  * gate の中身は観測しない。
  *
@@ -335,7 +335,7 @@ oracleProperty({
   law: {
     statement:
       "直前に読んだ QR が無いか、違う QR なら、失敗の待ち中でもすぐ通す",
-    authority: `src/lib/reception.ts ScanGate の JSDoc「直前と同じものを見続けている間は無視する」（直前と違うものは無視しない）。失敗の待ち中に別の QR を通す点は、src/lib/reception.test.ts の「照会に失敗したあとでも、別の QR はすぐ通す」。${AUTHORITY_DECISION}`,
+    authority: `src/lib/reception.ts ScanGate の JSDoc「直前と同じものを見続けている間は無視する」（直前と違うものは無視しない）。失敗の待ち中に別の QR を通す点は、passScanGate の実装（失敗の待ちは prev.key === key のときだけ効く）。${AUTHORITY_DECISION}`,
     limits: LIMITS,
   },
   owns: ["src/lib/reception.ts#passScanGate"],
