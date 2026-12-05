@@ -268,15 +268,17 @@ export async function getInvitationSummaryByToken(
 }
 
 /**
- * 出席の招待（status が出席で、無効化されていない）。座席と受付の数はこの条件で数える。
- * getEventStats が使う isActiveAttendance（event-stats.ts）と同じ条件
+ * 出席の招待（status が出席で、無効化されていない）。座席・受付の数と受付の一覧は
+ * この条件で選ぶ。getEventStats が使う isActiveAttendance（event-stats.ts）と同じ条件
  */
+const attending = and(
+  eq(invitations.status, "accepted"),
+  isNull(invitations.invalidatedAt),
+);
+
+/** その会の出席の招待 */
 function attendingIn(eventId: string) {
-  return and(
-    eq(invitations.eventId, eventId),
-    eq(invitations.status, "accepted"),
-    isNull(invitations.invalidatedAt),
-  );
+  return and(eq(invitations.eventId, eventId), attending);
 }
 
 /**
@@ -290,20 +292,21 @@ export async function getConsumedSeats(
   eventId: string,
   executor: Pick<typeof db, "select"> = db,
 ): Promise<number> {
-  const acceptedGuests = await executor
+  // GROUP BY の無い COUNT は、該当が無くても 1 行（0）を返す
+  const [guests] = await executor
     .select({ count: count() })
     .from(invitations)
     .where(attendingIn(eventId))
-    .get();
+    .all();
 
-  const acceptedCompanions = await executor
+  const [guestCompanions] = await executor
     .select({ count: count() })
     .from(companions)
     .innerJoin(invitations, eq(companions.invitationId, invitations.id))
     .where(attendingIn(eventId))
-    .get();
+    .all();
 
-  return (acceptedGuests?.count ?? 0) + (acceptedCompanions?.count ?? 0);
+  return guests.count + guestCompanions.count;
 }
 
 /** 座席サマリー */
@@ -371,13 +374,7 @@ export async function getReceptionRoster(
       eq(invitations.eventId, eventId),
       viewer.scope === "all"
         ? undefined
-        : or(
-            and(
-              eq(invitations.status, "accepted"),
-              isNull(invitations.invalidatedAt),
-            ),
-            eq(invitations.memberId, viewer.memberId),
-          ),
+        : or(attending, eq(invitations.memberId, viewer.memberId)),
     ),
     columns: {
       id: true,
@@ -417,16 +414,16 @@ export async function getReceptionRoster(
 export async function getCheckInSummary(
   eventId: string,
 ): Promise<CheckInSummary> {
-  const guestStats = await db
+  const [guestStats] = await db
     .select({
       total: count(),
       checkedIn: count(sql`CASE WHEN ${invitations.checkedIn} = 1 THEN 1 END`),
     })
     .from(invitations)
     .where(attendingIn(eventId))
-    .get();
+    .all();
 
-  const companionStats = await db
+  const [companionStats] = await db
     .select({
       total: count(),
       checkedIn: count(sql`CASE WHEN ${companions.checkedIn} = 1 THEN 1 END`),
@@ -434,13 +431,13 @@ export async function getCheckInSummary(
     .from(companions)
     .innerJoin(invitations, eq(companions.invitationId, invitations.id))
     .where(attendingIn(eventId))
-    .get();
+    .all();
 
   return {
-    totalAccepted: guestStats?.total ?? 0,
-    totalCompanions: companionStats?.total ?? 0,
-    checkedInGuests: guestStats?.checkedIn ?? 0,
-    checkedInCompanions: companionStats?.checkedIn ?? 0,
+    totalAccepted: guestStats.total,
+    totalCompanions: companionStats.total,
+    checkedInGuests: guestStats.checkedIn,
+    checkedInCompanions: companionStats.checkedIn,
   };
 }
 
@@ -561,12 +558,12 @@ export async function countInvitationsIssuedBy(
   eventId: string,
   memberId: string,
 ): Promise<number> {
-  const row = await db
+  const [row] = await db
     .select({ count: count() })
     .from(invitations)
     .where(
       and(eq(invitations.eventId, eventId), eq(invitations.memberId, memberId)),
     )
-    .get();
-  return row?.count ?? 0;
+    .all();
+  return row.count;
 }
