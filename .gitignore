@@ -45,7 +45,8 @@ test-results/
 e2e/.auth/
 
 # claude code
-.claude/
+.claude/*
+!.claude/skills/
 
 # ide
 .idea
