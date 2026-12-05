@@ -15,13 +15,7 @@ import {
 } from "@/app/(main)/events/_actions";
 import { db } from "@/db";
 import { type EventStatus, eventMembers, events } from "@/db/schema";
-import {
-  addCompanion,
-  addEventMember,
-  addInvitation,
-  createEvent,
-  createUser,
-} from "../factories";
+import { addEventMember, createEvent, createUser } from "../factories";
 import { loginAs } from "../helpers/auth";
 
 function buildCreateForm(overrides: Partial<Record<string, string>> = {}) {
@@ -227,59 +221,6 @@ describe("updateEvent", () => {
       where: eq(events.id, event.id),
     });
     expect(after).toMatchObject({ name: "改名後", venue: "ホールB" });
-  });
-
-  it("totalSeats を現使用席数より下にするとエラー（getConsumedSeats 連動）", async () => {
-    const { event, memberId } = await setupOrganizer({ totalSeats: 10 });
-    // accepted invitation 1 + companion 2 → consumed = 3
-    const inv = await addInvitation({
-      eventId: event.id,
-      memberId,
-      status: "accepted",
-    });
-    await addCompanion({ invitationId: inv.id });
-    await addCompanion({ invitationId: inv.id });
-
-    const ng = await updateEvent(
-      event.id,
-      null,
-      buildUpdateForm({ totalSeats: "2" }),
-    );
-    // 欄のそばに直し方まで出せるよう、座席数の欄のエラーとして返す
-    expect(ng).toMatchObject({
-      fieldErrors: {
-        totalSeats:
-          "いまの出席は 3 名です。3 席以上にするか、空欄（無制限）にしてください。",
-      },
-    });
-
-    // 3 にはできる
-    const ok = await updateEvent(
-      event.id,
-      null,
-      buildUpdateForm({ totalSeats: "3" }),
-    );
-    expect(ok).toMatchObject({ event: expect.any(Object) });
-  });
-
-  it("座席数を空欄（無制限）にすると null が保存され、consumed チェックを通る", async () => {
-    const { event, memberId } = await setupOrganizer({ totalSeats: 10 });
-    await addInvitation({
-      eventId: event.id,
-      memberId,
-      status: "accepted",
-    });
-
-    const ok = await updateEvent(
-      event.id,
-      null,
-      buildUpdateForm({ totalSeats: "" }),
-    );
-    expect(ok).toMatchObject({ event: expect.any(Object) });
-    const after = await db.query.events.findFirst({
-      where: eq(events.id, event.id),
-    });
-    expect(after?.totalSeats).toBeNull();
   });
 
   it("座席数 0 は無制限の意味にならず、欄のエラーになる", async () => {

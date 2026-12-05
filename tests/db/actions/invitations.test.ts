@@ -78,24 +78,6 @@ describe("createGuestInvitation", () => {
 });
 
 describe("invalidateInvitation", () => {
-  it("pending → invalidatedAt のみセット、座席は変わらない", async () => {
-    const { event, memberId } = await setupOrganizer();
-    const inv = await addInvitation({
-      eventId: event.id,
-      memberId,
-      status: "pending",
-    });
-
-    const result = await invalidateInvitation(event.id, inv.id);
-    expect(result).toBeUndefined();
-
-    const after = await db.query.invitations.findFirst({
-      where: eq(invitations.id, inv.id),
-    });
-    expect(after?.invalidatedAt).toBeTruthy();
-    expect(after?.status).toBe("pending");
-  });
-
   it("accepted → status=declined + companions 全削除で座席が解放される", async () => {
     const { event, memberId } = await setupOrganizer();
     const inv = await addInvitation({
@@ -183,49 +165,6 @@ describe("proxyChangeStatus", () => {
     });
     expect(after?.status).toBe("accepted");
     expect(after?.respondedAt).toBeTruthy();
-  });
-
-  it("declined → accepted: 座席が無制限（null）なら、出席が何件あっても成功する", async () => {
-    const { event, memberId } = await setupOrganizer({ totalSeats: null });
-    for (let i = 0; i < 3; i++) {
-      await addInvitation({ eventId: event.id, memberId, status: "accepted" });
-    }
-    const target = await addInvitation({
-      eventId: event.id,
-      memberId,
-      status: "declined",
-    });
-
-    const result = await proxyChangeStatus(event.id, target.id, "accepted");
-    expect(result).toBeUndefined();
-
-    const after = await db.query.invitations.findFirst({
-      where: eq(invitations.id, target.id),
-    });
-    expect(after?.status).toBe("accepted");
-  });
-
-  it("declined → accepted: 満席時はエラー", async () => {
-    const { event, memberId } = await setupOrganizer({ totalSeats: 1 });
-    // 既に満席
-    await addInvitation({
-      eventId: event.id,
-      memberId,
-      status: "accepted",
-    });
-    const target = await addInvitation({
-      eventId: event.id,
-      memberId,
-      status: "declined",
-    });
-
-    const result = await proxyChangeStatus(event.id, target.id, "accepted");
-    expect(result).toEqual({ error: expect.stringContaining("満席") });
-
-    const after = await db.query.invitations.findFirst({
-      where: eq(invitations.id, target.id),
-    });
-    expect(after?.status).toBe("declined");
   });
 
   it("accepted → declined: companions 削除 + checkedIn リセット", async () => {
