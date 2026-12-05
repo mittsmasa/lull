@@ -158,6 +158,7 @@ oracleProperty({
     "createBreakdown",
     "createDueLine",
     "createOnsite",
+    "createAtMinimum",
     "createBelowMinimum",
     "createGuarded",
     "createNothingDue",

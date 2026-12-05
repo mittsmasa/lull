@@ -153,7 +153,7 @@ export const historyArb: fc.Arbitrary<ReceiptHistory> = fc.record({
   fees: fc.record({
     attendanceFee: fc.constantFrom(0, 30, 500, 1000),
     afterPartyEnabled: fc.boolean(),
-    afterPartyFee: fc.constantFrom(0, 40, 1000),
+    afterPartyFee: fc.constantFrom(0, 40, 50, 1000),
   }),
   answer: fc.record({
     status: fc.oneof(
@@ -361,6 +361,13 @@ export const STATES = {
     name: "受付の決済 QR でセッションを作る",
     enters: (c: Ctx) =>
       c.s.type === "create" && c.s.via === "onsite" && newSession(c),
+  },
+  createAtMinimum: {
+    name: "差額ちょうど 50 円のセッションを作る",
+    enters: (c: Ctx) =>
+      isCreate(c) &&
+      newSession(c) &&
+      c.after.sessions[c.after.sessions.length - 1].amount === 50,
   },
   createBelowMinimum: {
     name: "差額 50 円未満の生成を断る",
@@ -787,6 +794,14 @@ export const CONSTRUCTED: Record<
     name: "受付の決済 QR でセッションを作り、作り直す",
     enters: [STATES.createOnsite.name],
     build: built([A.create("onsite", "performer"), A.create("onsite")]),
+  },
+  createAtMinimum: {
+    name: "差額ちょうど 50 円の生成は断らない",
+    enters: [STATES.createAtMinimum.name],
+    build: built([A.mark(), A.answer(0, true), A.create()], {
+      fees: { attendanceFee: 500, afterPartyEnabled: true, afterPartyFee: 50 },
+      answer: { status: "accepted", companions: 0, afterParty: false },
+    }),
   },
   createBelowMinimum: {
     name: "差額 40 円の生成を断る",
