@@ -81,6 +81,7 @@ rm .env.vercel-prod
 ```
 
 **注意点:**
+
 - `eval` だけでは子プロセスに渡らない。`export` が必須
 - worktree 内で作業している場合、`.env.vercel-prod` は worktree の cwd に pull すること（本体リポジトリ側に置いても worktree からは見えない）
 - 適用結果は `turso db shell lull "PRAGMA table_info(<table>);"` で実テーブルを確認する（成功メッセージを信用しない）

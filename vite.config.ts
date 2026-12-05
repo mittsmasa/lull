@@ -1,9 +1,9 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
-import { playwright } from "vite-plus/test/browser-playwright";
 import { vrt } from "storybook-addon-vrt/vitest-plugin";
 import { defineConfig } from "vite-plus";
+import { playwright } from "vite-plus/test/browser-playwright";
 
 const dirname =
   typeof __dirname !== "undefined"
@@ -35,7 +35,7 @@ export default defineConfig({
     semi: true,
     trailingComma: "all",
     arrowParens: "always",
-    sortImports: true,
+    sortImports: { newlinesBetween: false },
     sortPackageJson: false,
   },
   lint: {

@@ -18,13 +18,13 @@ cp .env.example .env.local
 
 必須の設定値:
 
-| 変数 | 値 | 備考 |
-|---|---|---|
-| `BETTER_AUTH_SECRET` | 任意の文字列 | dev 用なので適当でよい |
-| `BETTER_AUTH_URL` | `http://localhost:3000` | |
-| `GOOGLE_CLIENT_ID` | 本物の値 or `emulate-client` | エミュレータ利用時は後者 |
-| `GOOGLE_CLIENT_SECRET` | 本物の値 or `emulate-secret` | 同上 |
-| `APP_PUBLIC_URL` | `http://localhost:3000` | |
+| 変数                   | 値                           | 備考                     |
+| ---------------------- | ---------------------------- | ------------------------ |
+| `BETTER_AUTH_SECRET`   | 任意の文字列                 | dev 用なので適当でよい   |
+| `BETTER_AUTH_URL`      | `http://localhost:3000`      |                          |
+| `GOOGLE_CLIENT_ID`     | 本物の値 or `emulate-client` | エミュレータ利用時は後者 |
+| `GOOGLE_CLIENT_SECRET` | 本物の値 or `emulate-secret` | 同上                     |
+| `APP_PUBLIC_URL`       | `http://localhost:3000`      |                          |
 
 ### 3. DB を初期化
 

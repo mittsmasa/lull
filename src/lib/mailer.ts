@@ -1,5 +1,4 @@
 import "server-only";
-
 import { Resend } from "resend";
 
 const DEFAULT_FROM = "Lull <invitation@lull.live>";

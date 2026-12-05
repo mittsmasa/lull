@@ -1,5 +1,12 @@
 import { eq } from "drizzle-orm";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { confirmCheckoutPayment } from "@/app/i/[token]/_actions";
 import { db } from "@/db";
 import { invitations } from "@/db/schema";

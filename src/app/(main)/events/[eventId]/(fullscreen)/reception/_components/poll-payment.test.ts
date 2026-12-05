@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { pollUntilPaid } from "./poll-payment";
 
 /** 返り値を手で決められる check（呼ばれた回数と、同時に走っている数を数える） */

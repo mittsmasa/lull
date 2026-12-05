@@ -3,9 +3,6 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { ConfirmDialog } from "@/app/(main)/events/[eventId]/_components/confirm-dialog";
-import { eyebrowClass } from "@/app/(main)/events/[eventId]/_components/page-parts";
-import { SidePanel } from "@/app/(main)/events/[eventId]/_components/side-panel";
 import {
   deleteInvitation,
   invalidateInvitation,
@@ -13,6 +10,9 @@ import {
   proxyChangeStatus,
   unmarkInvitationPaid,
 } from "@/app/(main)/events/[eventId]/(app)/(tabbed)/invitations/_actions";
+import { ConfirmDialog } from "@/app/(main)/events/[eventId]/_components/confirm-dialog";
+import { eyebrowClass } from "@/app/(main)/events/[eventId]/_components/page-parts";
+import { SidePanel } from "@/app/(main)/events/[eventId]/_components/side-panel";
 import { Notice } from "@/components/lull/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

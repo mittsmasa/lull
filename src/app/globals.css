@@ -38,8 +38,8 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-m-plus-rounded), "Hiragino Maru Gothic ProN",
-    sans-serif;
+  --font-sans:
+    var(--font-m-plus-rounded), "Hiragino Maru Gothic ProN", sans-serif;
   /* 旧画面が使う font-serif は、書き換えるまで本文の書体に寄せる */
   --font-serif: var(--font-sans);
   --font-disp: var(--font-archivo), "Arial Narrow", sans-serif;
@@ -123,9 +123,7 @@
 
 /* イベント内の下部タブ（68px）が出ている画面では、モバイルのトーストをタブの上に出す */
 body:has([data-event-tabbar]) [data-sonner-toaster] {
-  --mobile-offset-bottom: calc(
-    80px + env(safe-area-inset-bottom)
-  ) !important;
+  --mobile-offset-bottom: calc(80px + env(safe-area-inset-bottom)) !important;
 }
 
 /*
