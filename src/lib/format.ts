@@ -59,19 +59,29 @@ export function formatDatetime(datetime: string): string {
  * SSR 環境（UTC）でもゲスト・主催者に同じ時刻を見せるため timeZone を明示する
  */
 export function formatEpochDatetime(ts: number): string {
-  const parts = new Intl.DateTimeFormat("ja-JP", {
+  const p = jstParts(ts, {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
-    hour12: false,
+  });
+  return `${p.year}/${p.month}/${p.day} ${p.hour}:${p.minute}`;
+}
+
+/**
+ * epoch ミリ秒を JST で読み、頼んだ部分（年・月・日・時・分）を種類ごとに返す。
+ * ロケール依存の区切り文字を経由せず、呼び出し側で組み立てるために使う
+ */
+function jstParts(
+  ts: number,
+  options: Intl.DateTimeFormatOptions,
+): Record<string, string> {
+  const parts = new Intl.DateTimeFormat("ja-JP", {
+    ...options,
     timeZone: "Asia/Tokyo",
   }).formatToParts(new Date(ts));
-  const get = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((p) => p.type === type)?.value ?? "";
-  // ロケール依存の区切り文字を経由せず組み立てる（"2026/03/15 14:00" に固定）
-  return `${get("year")}/${get("month")}/${get("day")} ${get("hour")}:${get("minute")}`;
+  return Object.fromEntries(parts.map((part) => [part.type, part.value]));
 }
 
 /**
@@ -106,74 +116,77 @@ export function formatYenJa(amount: number): string {
 
 const WEEKDAYS_EN = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"] as const;
 
-type DateParts = { year: number; month: number; day: number; week: string };
+/** 曜日は 0 = 日曜 */
+type DateParts = { year: number; month: number; day: number; weekday: number };
 
-/** "YYYY-MM-DD..." の日付部分を取り出す。タイムゾーンを経由しないので SSR でも日付がずれない */
-function parseDateParts(datetime: string): DateParts | null {
+/**
+ * "YYYY-MM-DD..." の日付部分を読んで render で組み立てる。読めなければ datetime を
+ * そのまま返す。タイムゾーンを経由しないので SSR でも日付がずれない
+ */
+function formatWrittenDate(
+  datetime: string,
+  render: (p: DateParts) => string,
+): string {
   const match = datetime.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!match) return null;
+  if (!match) return datetime;
   const [year, month, day] = [
     Number(match[1]),
     Number(match[2]),
     Number(match[3]),
   ];
-  const week =
-    WEEKDAYS_EN[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
-  return { year, month, day, week };
+  // Date.UTC は 0〜99 年を 1900 年代に読み替えるので、setUTCFullYear で年を置く
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day);
+  return render({ year, month, day, weekday: date.getUTCDay() });
 }
 
 /** "2027年2月13日"。和文の本文で使う */
 export function formatDateJa(datetime: string): string {
-  const p = parseDateParts(datetime);
-  if (!p) return datetime;
-  return `${p.year}年${p.month}月${p.day}日`;
+  return formatWrittenDate(
+    datetime,
+    (p) => `${p.year}年${p.month}月${p.day}日`,
+  );
 }
 
 /** "2.13 SAT"。半券の Date 欄など、年を省く欧文表記 */
 export function formatMonthDayDot(datetime: string): string {
-  const p = parseDateParts(datetime);
-  if (!p) return datetime;
-  return `${p.month}.${p.day} ${p.week}`;
+  return formatWrittenDate(
+    datetime,
+    (p) => `${p.month}.${p.day} ${WEEKDAYS_EN[p.weekday]}`,
+  );
 }
 
 /** "2027.2.13 SAT"。年つきの欧文表記 */
 export function formatDateDot(datetime: string): string {
-  const p = parseDateParts(datetime);
-  if (!p) return datetime;
-  return `${p.year}.${p.month}.${p.day} ${p.week}`;
+  return formatWrittenDate(
+    datetime,
+    (p) => `${p.year}.${p.month}.${p.day} ${WEEKDAYS_EN[p.weekday]}`,
+  );
 }
 
 /** "2027.02.13 SAT"。見出しの上の小さな欧文表記。桁をそろえる */
 export function formatDateDotPadded(datetime: string): string {
-  const p = parseDateParts(datetime);
-  if (!p) return datetime;
-  return `${p.year}.${String(p.month).padStart(2, "0")}.${String(p.day).padStart(2, "0")} ${p.week}`;
+  return formatWrittenDate(
+    datetime,
+    (p) =>
+      `${p.year}.${String(p.month).padStart(2, "0")}.${String(p.day).padStart(2, "0")} ${WEEKDAYS_EN[p.weekday]}`,
+  );
 }
 
 /**
  * epoch ミリ秒を JST の時刻（"18:42"）にする。受付時刻の表示用
  */
 export function formatEpochTime(ts: number): string {
-  return new Intl.DateTimeFormat("ja-JP", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: "Asia/Tokyo",
-  }).format(new Date(ts));
+  const p = jstParts(ts, { hour: "2-digit", minute: "2-digit" });
+  return `${p.hour}:${p.minute}`;
 }
 
 /**
  * epoch ミリ秒を JST の月日（"12月1日"）にする。回答日・受領日の表示用
  */
 export function formatEpochMonthDayJa(ts: number): string {
-  const parts = new Intl.DateTimeFormat("ja-JP", {
-    month: "numeric",
-    day: "numeric",
-    timeZone: "Asia/Tokyo",
-  }).formatToParts(new Date(ts));
-  const get = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((p) => p.type === type)?.value ?? "";
-  return `${get("month")}月${get("day")}日`;
+  const p = jstParts(ts, { month: "numeric", day: "numeric" });
+  return `${p.month}月${p.day}日`;
 }
 
 const WEEKDAYS_JA = ["日", "月", "火", "水", "木", "金", "土"] as const;
@@ -183,31 +196,22 @@ const WEEKDAYS_JA = ["日", "月", "火", "水", "木", "金", "土"] as const;
  * タイムゾーンを経由せず文字列から組み立てる（SSR でずれない）
  */
 export function formatDatetimeWeekday(datetime: string): string {
-  const p = parseDateParts(datetime);
-  if (!p) return datetime;
-  const week =
-    WEEKDAYS_JA[new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay()];
-  const time = datetime.match(/T(\d{2}:\d{2})/)?.[1];
-  return `${p.year}/${p.month}/${p.day}（${week}）${time ?? ""}`;
+  const time = datetime.match(/T(\d{2}:\d{2})/)?.[1] ?? "";
+  return formatWrittenDate(
+    datetime,
+    (p) => `${p.year}/${p.month}/${p.day}（${WEEKDAYS_JA[p.weekday]}）${time}`,
+  );
 }
 
 /** "M/D"（"2/13"）。一覧の短い日付 */
 export function formatMonthDay(datetime: string): string {
-  const p = parseDateParts(datetime);
-  if (!p) return datetime;
-  return `${p.month}/${p.day}`;
+  return formatWrittenDate(datetime, (p) => `${p.month}/${p.day}`);
 }
 
 /** epoch ミリ秒を JST の "M/D"（"12/1"）にする。回答日の表示用 */
 export function formatEpochMonthDay(ts: number): string {
-  const parts = new Intl.DateTimeFormat("ja-JP", {
-    month: "numeric",
-    day: "numeric",
-    timeZone: "Asia/Tokyo",
-  }).formatToParts(new Date(ts));
-  const get = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((p) => p.type === type)?.value ?? "";
-  return `${get("month")}/${get("day")}`;
+  const p = jstParts(ts, { month: "numeric", day: "numeric" });
+  return `${p.month}/${p.day}`;
 }
 
 /** 金額の数字だけ（"61,000"）。単位「円」は呼び出し側で小さく添える */
