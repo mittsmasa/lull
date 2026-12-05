@@ -39,7 +39,7 @@ import type { Observation, Verdict } from "@tanstack/oracles";
 import fc from "fast-check";
 import type { PaidMethod } from "../../src/db/schema";
 import { buildPaymentCompletedMail } from "../../src/lib/emails/payment-completed";
-import { type Billing, PAID_METHOD_LABELS } from "../../src/lib/payment";
+import type { Billing } from "../../src/lib/payment";
 
 const DECISION =
   "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05";
@@ -167,6 +167,14 @@ function inputOf(h: PaymentMailHistory) {
 // モデル（法則の文をそのまま書く）
 // ============================================================
 
+/** 支払い方法のラベル（受付と管理画面で見せる言葉） */
+const METHOD_LABELS: Record<PaidMethod, string> = {
+  stripe: "カード",
+  cash: "現金",
+  electronic: "受付で電子決済",
+  manual: "振込など",
+};
+
 /** CR/LF/Tab の連なりを 1 つの空白にして前後を trim */
 const safeName = (name: string) => name.replace(/[\r\n\t]+/g, " ").trim();
 
@@ -195,7 +203,7 @@ function expectedPayment(h: PaymentMailHistory): string[] {
   const input = inputOf(h);
   return [
     `- 受領額: ${yen(input.receivedAmount)}`,
-    `- お支払い方法: ${PAID_METHOD_LABELS[input.paidMethod]}`,
+    `- お支払い方法: ${METHOD_LABELS[input.paidMethod]}`,
     `- 受領日時: ${jst(input.paidAt)}`,
     ...(input.paidAmount !== input.receivedAmount
       ? [`- 受領済みの合計: ${yen(input.paidAmount)}`]

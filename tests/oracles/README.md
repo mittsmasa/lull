@@ -17,6 +17,8 @@ Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05。
 
 リード文の初回と更新の入れ違いを見るテストは、もとから無い。
 
+宛名（ゲストの名前）と招待状の URL を本文に載せることも、法則にしていない。
+
 ### 帯の文字サイズの選び方（`bandTitleSizes`）
 
 `band-title.test.ts` を消した。見ていたのは次の 4 つ。
@@ -34,6 +36,8 @@ Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05。
 
 - 出す条件: ホーム画面からの起動で、そのセッションで初めて、reduced-motion でないとき
 - `<head>` スクリプトが html に印を付ける条件（`navigator.standalone` を含む）
+
+どちらも見た目の入り口の演出で、約束として法則にする根拠が無い。ただし、`SPLASH_GATE_SCRIPT` は `shouldShowSplash.toString()` を埋め込み、全体を空の `catch` で包んでいる。`shouldShowSplash` が外の import に頼るように変わると、スクリプトは例外を握りつぶし、スプラッシュが黙って出なくなる。これを見るテストはもう無い。
 
 ### 見つけたが後回しにしたもの（limit に書いた）
 

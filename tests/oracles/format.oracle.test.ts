@@ -55,6 +55,18 @@ import type {
 import fc from "fast-check";
 import * as format from "../../src/lib/format";
 
+// 起動時の TZ とロケールが効いていなければ、法則は UTC と de_DE を試していない。
+// LC_ALL などが LANG より優先されると、ここで止める。
+{
+  const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const grouped = (1234567).toLocaleString();
+  if (zone !== "UTC" || grouped !== "1.234.567") {
+    throw new Error(
+      `format oracle は TZ=UTC LANG=de_DE.UTF-8 で起動する（今は ${zone}、${grouped}）`,
+    );
+  }
+}
+
 const DECISION =
   "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05";
 
