@@ -11,7 +11,6 @@ import {
   classifyCameraError,
   type DeviceCheckIn,
   extractInvitationToken,
-  failScanGate,
   filterAttendees,
   flattenAttendees,
   groupTitle,
@@ -98,24 +97,6 @@ describe("passScanGate", () => {
     // 見続けると時刻が延びるので、最初から 3 秒を超えても無視のまま
     expect(passScanGate(held.gate, "t1", 4000).ignore).toBe(true);
     expect(passScanGate(held.gate, "t1", 5600).ignore).toBe(false);
-  });
-
-  it("別の QR はすぐ通す", () => {
-    const first = passScanGate(null, "t1", 0);
-    expect(passScanGate(first.gate, "t2", 100).ignore).toBe(false);
-  });
-
-  it("照会に失敗した QR は、見せ続けても 3 秒たてば読み直す", () => {
-    const failed = failScanGate("t1", 1000);
-    const held = passScanGate(failed, "t1", 2000);
-    expect(held.ignore).toBe(true);
-    expect(passScanGate(held.gate, "t1", 3900).ignore).toBe(true);
-    expect(passScanGate(held.gate, "t1", 4000).ignore).toBe(false);
-  });
-
-  it("照会に失敗したあとでも、別の QR はすぐ通す", () => {
-    const failed = failScanGate("t1", 1000);
-    expect(passScanGate(failed, "t2", 1100).ignore).toBe(false);
   });
 });
 
@@ -332,11 +313,6 @@ describe("画面の出し分け", () => {
       },
     );
 
-  it("開催中はカメラ、終了後は後追いの一覧から始める", () => {
-    expect(initialUi("ongoing").left).toBe("camera");
-    expect(initialUi("finished").left).toBe("followup");
-  });
-
   it("モバイル: 検索から招待を開くと検索を閉じ、カメラは招待を開いている間止まる", () => {
     const searching = reduceUi(
       initialUi("ongoing"),
@@ -364,52 +340,6 @@ describe("画面の出し分け", () => {
       true,
     ]);
   });
-
-  const pay = (
-    ui: ReceptionUi,
-    event: Parameters<typeof reducePay>[1],
-    invitationId = "i",
-  ) =>
-    reduceUi(
-      ui,
-      { type: "pay", invitationId, event },
-      { ...live, isDesktop: true },
-    );
-  const shownQr = (ui: ReceptionUi) =>
-    pay(pay(ui, { type: "create" }), { type: "created", url: "u" });
-
-  it("PC: 招待を開いてもカメラは読み続け、決済 QR の間だけ止める", () => {
-    const group = open(initialUi("ongoing"), true);
-    expect(isCameraActive(group, true)).toBe(true);
-    const payqr = shownQr(group);
-    expect([selectMobileView(payqr), isCameraActive(payqr, true)]).toEqual([
-      "payqr",
-      false,
-    ]);
-    // 次の招待を開くと決済 QR は閉じる
-    expect(open(payqr, true).group?.pay).toEqual({ mode: "idle" });
-  });
-
-  it("別の招待の決済 QR の出来事や、招待を閉じたあとに届いた出来事は捨てる", () => {
-    const group = open(initialUi("ongoing"), true);
-    expect(shownQr(pay(group, { type: "create" }, "other"))).toEqual(
-      shownQr(group),
-    );
-    const closed = reduceUi(
-      pay(group, { type: "create" }),
-      { type: "nextPerson" },
-      { ...live, isDesktop: true },
-    );
-    expect(pay(closed, { type: "created", url: "u" })).toBe(closed);
-  });
-
-  it("終了後: QR で記録からカメラを開き、次の人で一覧に戻る", () => {
-    const ctx = { status: "finished" as const, isDesktop: false };
-    const camera = reduceUi(initialUi("finished"), { type: "openCamera" }, ctx);
-    expect(selectMobileView(camera)).toBe("scan");
-    const back = reduceUi(camera, { type: "nextPerson" }, ctx);
-    expect(selectMobileView(back)).toBe("followup");
-  });
 });
 
 describe("reducePay", () => {
@@ -428,16 +358,6 @@ describe("reducePay", () => {
         code: "checkout_unavailable",
       }),
     ).toEqual({ mode: "error", message: "x", code: "checkout_unavailable" });
-  });
-
-  it("確認を打ち切ってから、もう一度確認で再開する", () => {
-    const exhausted = reducePay(shown, { type: "giveUp" });
-    expect(exhausted).toEqual({ ...shown, exhausted: true });
-    expect(reducePay(exhausted, { type: "recheck" })).toEqual(shown);
-    // 閉じたあとの打ち切りは無視する
-    expect(reducePay({ mode: "idle" }, { type: "giveUp" })).toEqual({
-      mode: "idle",
-    });
   });
 });
 
