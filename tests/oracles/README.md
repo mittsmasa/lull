@@ -1,0 +1,15 @@
+# 手放した観点
+
+単体テストを oracle に置き換えたとき、oracle が見なくなった観点をまとまりごとに書きます。
+
+## 読み取りの集計とホーム
+
+対象は `src/lib/queries/{events,members,programs,invitations}.ts` と `src/lib/event-home.ts` です。oracle は `queries.oracle.db.test.ts`（法則 R1〜R5）と `event-home.oracle.test.ts`（法則 H1〜H4）です。
+
+- 開始日時が同じ会どうしの並び（getEventsByUserId）と、sortOrder が同じ曲どうしの並び（getProgramsByEventId）は見ません。どちらも法則で「順は問わない」と決めました
+- 最近の回答（selectRecentReplies）で、回答日時が同じ招待が limit の境目にあるとき、どれが残るかは見ません。法則でどれが残ってもよいと決めました
+- メンバー・招待・出演者招待・出演者の一覧の並びは見ません。法則で順を問わないと決めました
+- ホームの開始日時は `YYYY-MM-DDTHH:mm` の形だけを生成します。形の崩れた日時の表示は、書式の関数（`src/lib/format.ts`）の受け持ちとして見ません
+- React の `cache` による同じリクエスト内の使い回しは見ません。テストの環境では `cache` が使い回さないためです
+- getPaymentSummary は本番から呼ばれていなかったので、関数ごと消しました（テストも消しました）
+- 読む列を絞る指定（`columns`）と、集計の `.get()` の `?.` は、外しても返り値が変わりません。返り値の法則では見られない gap として残しています。前者は読む列の量（性能）の問題で、後者は集計が必ず 1 行返るため通らない分岐です

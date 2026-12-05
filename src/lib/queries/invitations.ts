@@ -148,7 +148,7 @@ export async function getInvitationsByEventId(
     where: eq(invitations.eventId, eventId),
     with: {
       companions: {
-        columns: { id: true, name: true, afterPartyAttending: true },
+        columns: { name: true, afterPartyAttending: true },
       },
       member: { columns: { displayName: true } },
       payments: true,
@@ -268,6 +268,18 @@ export async function getInvitationSummaryByToken(
 }
 
 /**
+ * 出席の招待（status が出席で、無効化されていない）。座席と受付の数はこの条件で数える。
+ * getEventStats が使う isActiveAttendance（event-stats.ts）と同じ条件
+ */
+function attendingIn(eventId: string) {
+  return and(
+    eq(invitations.eventId, eventId),
+    eq(invitations.status, "accepted"),
+    isNull(invitations.invalidatedAt),
+  );
+}
+
+/**
  * 座席消費数を計算
  *
  * 座席の確認と更新を一つの transaction で行うときは、その tx を `executor` に渡す。
@@ -281,18 +293,14 @@ export async function getConsumedSeats(
   const acceptedGuests = await executor
     .select({ count: count() })
     .from(invitations)
-    .where(
-      and(eq(invitations.eventId, eventId), eq(invitations.status, "accepted")),
-    )
+    .where(attendingIn(eventId))
     .get();
 
   const acceptedCompanions = await executor
     .select({ count: count() })
     .from(companions)
     .innerJoin(invitations, eq(companions.invitationId, invitations.id))
-    .where(
-      and(eq(invitations.eventId, eventId), eq(invitations.status, "accepted")),
-    )
+    .where(attendingIn(eventId))
     .get();
 
   return (acceptedGuests?.count ?? 0) + (acceptedCompanions?.count ?? 0);
@@ -415,9 +423,7 @@ export async function getCheckInSummary(
       checkedIn: count(sql`CASE WHEN ${invitations.checkedIn} = 1 THEN 1 END`),
     })
     .from(invitations)
-    .where(
-      and(eq(invitations.eventId, eventId), eq(invitations.status, "accepted")),
-    )
+    .where(attendingIn(eventId))
     .get();
 
   const companionStats = await db
@@ -427,9 +433,7 @@ export async function getCheckInSummary(
     })
     .from(companions)
     .innerJoin(invitations, eq(companions.invitationId, invitations.id))
-    .where(
-      and(eq(invitations.eventId, eventId), eq(invitations.status, "accepted")),
-    )
+    .where(attendingIn(eventId))
     .get();
 
   return {
@@ -437,51 +441,6 @@ export async function getCheckInSummary(
     totalCompanions: companionStats?.total ?? 0,
     checkedInGuests: guestStats?.checkedIn ?? 0,
     checkedInCompanions: companionStats?.checkedIn ?? 0,
-  };
-}
-
-export type PaymentSummary = {
-  /** 懇親会参加者数（accepted の本人） */
-  afterPartyGuestCount: number;
-  /** 懇親会参加の同伴者数（本人が参加のときのみ数える） */
-  afterPartyCompanionCount: number;
-  afterPartyTotalCount: number;
-};
-
-/**
- * 懇親会参加人数のサマリー取得。
- * 請求・受領の集計は請求額の動的計算が必要なため summarizeBilling（payment.ts）が担う
- */
-export async function getPaymentSummary(
-  eventId: string,
-): Promise<PaymentSummary> {
-  const guestStats = await db
-    .select({
-      afterParty: count(
-        sql`CASE WHEN ${invitations.status} = 'accepted' AND ${invitations.afterPartyAttendance} = 'attending' THEN 1 END`,
-      ),
-    })
-    .from(invitations)
-    .where(eq(invitations.eventId, eventId))
-    .get();
-
-  const companionStats = await db
-    .select({
-      afterParty: count(
-        sql`CASE WHEN ${companions.afterPartyAttending} = 1 AND ${invitations.status} = 'accepted' AND ${invitations.afterPartyAttendance} = 'attending' THEN 1 END`,
-      ),
-    })
-    .from(companions)
-    .innerJoin(invitations, eq(companions.invitationId, invitations.id))
-    .where(eq(invitations.eventId, eventId))
-    .get();
-
-  const afterPartyGuestCount = guestStats?.afterParty ?? 0;
-  const afterPartyCompanionCount = companionStats?.afterParty ?? 0;
-  return {
-    afterPartyGuestCount,
-    afterPartyCompanionCount,
-    afterPartyTotalCount: afterPartyGuestCount + afterPartyCompanionCount,
   };
 }
 
