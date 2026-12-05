@@ -10,7 +10,46 @@ const dirname =
     ? __dirname
     : path.dirname(fileURLToPath(import.meta.url));
 
+// fmt と lint で共通の除外。git ignore 済みのものは別途除外される
+const ignorePatterns = [
+  ".claude/**",
+  ".mcp.json",
+  ".workflow/**",
+  "storybook-static/**",
+  "pnpm-lock.yaml",
+  // drizzle-kit の生成物。再生成のたびに整形差分が出るため触らない
+  "drizzle/meta/**",
+];
+
 export default defineConfig({
+  staged: {
+    "*": "vp check --fix",
+  },
+  fmt: {
+    ignorePatterns,
+    printWidth: 80,
+    tabWidth: 2,
+    useTabs: false,
+    endOfLine: "lf",
+    singleQuote: false,
+    semi: true,
+    trailingComma: "all",
+    arrowParens: "always",
+    sortImports: true,
+    sortPackageJson: false,
+  },
+  lint: {
+    ignorePatterns,
+    plugins: ["eslint", "typescript", "react", "nextjs", "jsx-a11y"],
+    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
+    rules: {
+      "vite-plus/prefer-vite-plus-imports": "error",
+    },
+    options: {
+      typeAware: true,
+      typeCheck: true,
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(dirname, "src"),
