@@ -9,7 +9,7 @@
   ],
   "rangeStrategy": "pin",
   "timezone": "Asia/Tokyo",
-  "minimumReleaseAge": "3 days",
+  "minimumReleaseAge": "7 days",
   "packageRules": [
     {
       "description": "devDependencies の patch / minor は 1 本にまとめる。major はこのルールに当たらず monorepo 単位かパッケージ単位に分かれる",

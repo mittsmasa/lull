@@ -267,9 +267,18 @@ export async function getInvitationSummaryByToken(
   });
 }
 
-/** 座席消費数を計算 */
-export async function getConsumedSeats(eventId: string): Promise<number> {
-  const acceptedGuests = await db
+/**
+ * 座席消費数を計算
+ *
+ * 座席の確認と更新を一つの transaction で行うときは、その tx を `executor` に渡す。
+ * Turso（HTTP）の transaction は最初の文と一緒に BEGIN IMMEDIATE を送るため、
+ * tx の外で数えると、数えてからロックを取るまでの間に他の更新が割り込む
+ */
+export async function getConsumedSeats(
+  eventId: string,
+  executor: Pick<typeof db, "select"> = db,
+): Promise<number> {
+  const acceptedGuests = await executor
     .select({ count: count() })
     .from(invitations)
     .where(
@@ -277,7 +286,7 @@ export async function getConsumedSeats(eventId: string): Promise<number> {
     )
     .get();
 
-  const acceptedCompanions = await db
+  const acceptedCompanions = await executor
     .select({ count: count() })
     .from(companions)
     .innerJoin(invitations, eq(companions.invitationId, invitations.id))

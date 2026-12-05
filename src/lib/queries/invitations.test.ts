@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
+import { db } from "@/db";
+import { invitations } from "@/db/schema";
 import {
   addCompanion,
   addEventMember,
@@ -46,6 +48,23 @@ describe("getConsumedSeats", () => {
     await addInvitation({ eventId: other.id, status: "accepted" });
 
     expect(await getConsumedSeats(event.id)).toBe(0);
+  });
+
+  it("transaction を渡すと、その transaction 内でまだ commit していない出席も数える", async () => {
+    const event = await createEvent();
+
+    const consumed = await db.transaction(async (tx) => {
+      await tx.insert(invitations).values({
+        id: "inv-in-tx",
+        token: "token-in-tx",
+        eventId: event.id,
+        status: "accepted",
+        inviterDisplayName: "主催者",
+      });
+      return getConsumedSeats(event.id, tx);
+    });
+
+    expect(consumed).toBe(1);
   });
 });
 
