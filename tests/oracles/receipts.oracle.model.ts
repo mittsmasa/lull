@@ -35,6 +35,8 @@ export type FailOp =
   | "expireAlready"
   | "createError";
 export type DeliverVia = "webhook" | "async" | "confirm" | "confirmBogus";
+/** 招待に保存された支払い方法。onsite は当日支払いの廃止前に回答した招待 */
+export type PaymentMethod = "prepaid" | "onsite";
 
 /** 生成する操作。pick はその時点の候補から選ぶ番号（候補が無ければ操作を落とす） */
 export type ReceiptAction =
@@ -52,6 +54,8 @@ export type ReceiptAction =
   | { type: "mark"; actor: Actor }
   | { type: "onsite"; actor: Actor }
   | { type: "unmark"; actor: Actor }
+  /** 受付が QR で招待を検索する */
+  | { type: "lookup"; actor: Actor }
   | { type: "fail"; op: FailOp }
   /** 同時に押す。receive は当日受領と手動記録、deliver は webhook と招待状の確認 */
   | { type: "race"; kind: "receive" | "deliver"; pick: number };
@@ -64,6 +68,7 @@ export type ReceiptHistory = {
   invalidated: boolean;
   email: boolean;
   stripe: boolean;
+  paymentMethod: PaymentMethod;
   actions: ReadonlyArray<ReceiptAction>;
 };
 
@@ -78,6 +83,7 @@ export type ReceiptStep =
   | { type: "mark"; actor: Actor }
   | { type: "onsite"; actor: Actor }
   | { type: "unmark"; actor: Actor }
+  | { type: "lookup"; actor: Actor }
   | { type: "fail"; op: FailOp }
   | { type: "race"; kind: "receive" }
   | { type: "race"; kind: "deliver"; session: string };
@@ -106,9 +112,10 @@ export type Session = {
 };
 export type Mail = { amount: number; total: number | null; breakdown: boolean };
 
-/** 受付が返す受領（取消を除いた合計と一覧、現請求額） */
+/** 受付が返す受領（取消を除いた合計と一覧、現請求額、支払い方法） */
 export type Payment = {
   billingTotal: number;
+  paymentMethod: PaymentMethod;
   paidAmount: number;
   receipts: ReadonlyArray<{
     amount: number;
@@ -137,10 +144,22 @@ export type Outcome =
   | { kind: "confirm"; paid: boolean }
   | { kind: "webhook"; status: number }
   | { kind: "reception"; code: string; payment: Payment | null }
+  /** 受付の検索。通れば受領と懇親会（参加・人数）を返す */
+  | {
+      kind: "lookup";
+      code: string;
+      payment: Payment | null;
+      afterParty: AfterParty | null;
+    }
   | { kind: "admin"; error: string | null }
   | { kind: "raceReceive"; allowed: ReadonlyArray<RaceReceive> }
   | { kind: "raceDeliver"; webhook: number; paid: boolean }
   | { kind: "none" };
+
+export type AfterParty = {
+  attendance: "attending" | "declined" | null;
+  count: number;
+};
 
 export type ReceiptExpectation = {
   outcome: Outcome;
@@ -261,6 +280,7 @@ const recorded = (rows: ReadonlyArray<Row>, id: string) =>
 function paymentOf(c: Constants, w: World): Payment {
   return {
     billingTotal: billOf(c.fees, w.answer).total,
+    paymentMethod: c.paymentMethod,
     paidAmount: paidOf(w.rows),
     receipts: live(w.rows).map(({ amount, method, session }) => ({
       amount,
@@ -437,6 +457,23 @@ function receptionGuard(c: Constants, actor: Actor): string | null {
   return null;
 }
 
+/** R10: 受付の検索。権限、開催状況、無効化、回答の順に断る */
+function lookupGuard(c: Constants, w: World, actor: Actor): string | null {
+  if (actor === "outsider") return "forbidden";
+  if (c.status !== "ongoing" && c.status !== "finished") return "not_started";
+  if (c.invalidated) return "invalidated";
+  if (w.answer.status !== "accepted") return w.answer.status;
+  return null;
+}
+
+/** R10: 懇親会の参加と人数。参加なら本人と同伴者全員（同伴者は本人と同じに答える） */
+function afterPartyOf(answer: Answer): AfterParty {
+  if (answer.status !== "accepted") return { attendance: null, count: 0 };
+  return answer.afterParty
+    ? { attendance: "attending", count: 1 + answer.companions }
+    : { attendance: "declined", count: 0 };
+}
+
 /** R2: 当日受領。通れば残額ちょうどの行を足す */
 function onsiteReceive(c: Constants, w: World, actor: Actor) {
   const guard = receptionGuard(c, actor);
@@ -569,6 +606,22 @@ function step(
         r.world,
       );
     }
+    case "lookup": {
+      const guard = lookupGuard(c, w, s.actor);
+      if (guard)
+        return done({
+          kind: "lookup",
+          code: guard,
+          payment: null,
+          afterParty: null,
+        });
+      return done({
+        kind: "lookup",
+        code: "found",
+        payment: paymentOf(c, w),
+        afterParty: afterPartyOf(w.answer),
+      });
+    }
     case "unmark": {
       if (s.actor !== "organizer")
         return done({ kind: "admin", error: MSG.forbidden });
@@ -641,6 +694,7 @@ const constantsOf = (h: Omit<ReceiptHistory, "actions">): Constants => ({
   invalidated: h.invalidated,
   email: h.email,
   stripe: h.stripe,
+  paymentMethod: h.paymentMethod,
 });
 
 /** 無効化した招待は出席のままではない（未回答か欠席） */

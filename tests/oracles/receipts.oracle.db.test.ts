@@ -20,7 +20,7 @@
  * 動く部品は 3 つある。payments の行の並びである台帳。差額（請求 − 取り消していない行の和）。
  * Stripe 側のセッションの表（open・expired・complete と、確定したか）。
  *
- * 法則は 6 つ。
+ * 法則は 7 つ。
  * R1：paid なセッションは、webhook・招待状の確認・受付の確認・生成時の回収のどれで何度届いても、
  *     最初の 1 回だけ額面どおりの stripe の行を足す。取り消したあとも足さない。同時に届いても
  *     1 行。unpaid、別の招待のセッション、存在しない招待のセッションは足さない（別の招待の
@@ -36,6 +36,10 @@
  * R8：webhook は、未設定なら 503、署名なし・不正は 400、それ以外は 200。
  * R9：手動記録と解除は主催者だけ、受付の action はメンバーだけで開催中だけ、受付の決済 QR は出席
  *     だけ。断った操作は台帳も保存中の ID もセッションの表も変えず、メールも送らない。
+ * R10：受付の QR 検索は、メンバーでなければ forbidden、開催中か終了後でなければ not_started、
+ *     無効化なら invalidated、未回答なら pending、欠席なら declined で断る。通れば found で、
+ *     受領（請求額・取り消していない行の和と一覧・招待の支払い方法）と懇親会（参加・人数）を返す。
+ *     受付が返す受領には、どの action でも招待の支払い方法（prepaid／onsite）が入る。
  * 法則が破れると、二重課金の記録、取り消した受領の復活、ゲストへの重複メールが起きる。
  *
  * 履歴（receipts.oracle.histories.ts）は、料金設定・最初の回答・会の段階・無効化・メールアドレス・
@@ -561,6 +565,93 @@ oracleProperty({
               }
             : o,
         ),
+    },
+  ],
+});
+
+oracleProperty({
+  ...shared,
+  id: "receipts-R10-lookup-payment",
+  law: {
+    statement:
+      "受付の QR 検索は、会のメンバーでなければ forbidden、開催中か終了後でなければ not_started、無効化した招待は invalidated、未回答は pending、欠席は declined で断る。通れば found を返し、受領として請求額・取り消していない行の和と一覧・招待の支払い方法（prepaid／onsite）を、懇親会として参加（attending／declined）と人数（参加なら本人と懇親会に出る同伴者、不参加なら 0）を返す。検索は台帳もセッションの表も変えない",
+    authority: `reception/_actions.ts lookupInvitationByToken のコメント（メンバー権限、開催中 / 終了後、請求額は常に現在の設定・回答から算出）と src/lib/event-status.ts canCheckIn。消した tests/db/actions/receive-onsite-payment.test.ts「lookup 結果に懇親会・請求・支払い情報が含まれる」。Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-06: 残した単体テストを法則に広げて置き換える`,
+    limits: `${LIMITS}。来場済みの招待（already_checked_in）と同伴者の一覧はチェックインの oracle が持つ`,
+  },
+  owns: [
+    "src/app/(main)/events/[eventId]/(fullscreen)/reception/_actions.ts#lookupInvitationByToken",
+  ],
+  histories: histories([
+    "lookupFound",
+    "lookupFinished",
+    "lookupAnswer",
+    "lookupNotStarted",
+    "lookupInvalidated",
+  ]),
+  check: (_plan, observations, expected) =>
+    eachStep(expected.length, observations, "R10", (i) => {
+      const o = expected[i].outcome;
+      if (o.kind !== "lookup") return undefined;
+      const outcome = outcomeAt(observations, i);
+      if (outcome?.kind !== "lookup")
+        return violation(
+          `outcome#${i}`,
+          `検索の結果が無い: ${JSON.stringify(outcome)}`,
+          "R10",
+        );
+      const code = differs(`outcome#${i}`, "R10", outcome.code, o.code);
+      if (code) return code;
+      const payment = paymentDiffer(outcome.payment, o.payment);
+      if (payment) return violation(`outcome#${i}`, payment, "R10");
+      const party = differs(
+        `outcome#${i}`,
+        "R10",
+        outcome.afterParty,
+        o.afterParty,
+      );
+      if (party) return party;
+      const d = unchanged(observations, i);
+      return d ? violation(`state#${i}`, d, "R10") : undefined;
+    }),
+  calibrations: [
+    {
+      name: "検索が招待の支払い方法でなく prepaid を返す",
+      law: "R10",
+      history: { constructed: CONSTRUCTED.lookupFound.name },
+      corrupt: (trace) =>
+        corruptLast(trace, "outcome#", (v) => {
+          const o = v as Extract<ObservedOutcome, { kind: "lookup" }>;
+          return o.payment
+            ? { ...o, payment: { ...o.payment, paymentMethod: "prepaid" } }
+            : o;
+        }),
+    },
+    {
+      name: "検索が懇親会の人数に本人を数えない",
+      law: "R10",
+      history: { constructed: CONSTRUCTED.lookupFound.name },
+      corrupt: (trace) =>
+        corruptLast(trace, "outcome#", (v) => {
+          const o = v as Extract<ObservedOutcome, { kind: "lookup" }>;
+          return o.afterParty
+            ? {
+                ...o,
+                afterParty: { ...o.afterParty, count: o.afterParty.count - 1 },
+              }
+            : o;
+        }),
+    },
+    {
+      name: "終了した会の検索を not_started で断る",
+      law: "R10",
+      history: { constructed: CONSTRUCTED.lookupFinished.name },
+      corrupt: (trace) =>
+        corruptLast(trace, "outcome#", () => ({
+          kind: "lookup",
+          code: "not_started",
+          payment: null,
+          afterParty: null,
+        })),
     },
   ],
 });

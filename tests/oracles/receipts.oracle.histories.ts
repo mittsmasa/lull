@@ -121,6 +121,13 @@ const actionArb: fc.Arbitrary<ReceiptAction> = fc.oneof(
   },
   {
     arbitrary: fc.record({
+      type: fc.constant<"lookup">("lookup"),
+      actor: actorArb,
+    }),
+    weight: 2,
+  },
+  {
+    arbitrary: fc.record({
       type: fc.constant<"fail">("fail"),
       op: fc.constantFrom<
         | "retrieveError"
@@ -182,6 +189,10 @@ export const historyArb: fc.Arbitrary<ReceiptHistory> = fc.record({
     { arbitrary: fc.constant(true), weight: 9 },
     { arbitrary: fc.constant(false), weight: 1 },
   ),
+  paymentMethod: fc.oneof(
+    { arbitrary: fc.constant<"prepaid">("prepaid"), weight: 3 },
+    { arbitrary: fc.constant<"onsite">("onsite"), weight: 1 },
+  ),
   actions: fc.array(actionArb, { maxLength: 8 }),
 });
 
@@ -214,6 +225,9 @@ const isCreate = (c: Ctx) => c.s.type === "create";
 const delivered = (c: Ctx) => (c.s.type === "deliver" ? c.s.session : null);
 const newSession = (c: Ctx) =>
   c.after.sessions.length > c.before.sessions.length;
+/** 受付の検索の結果の code（検索でなければ null） */
+const lookupCode = (c: Ctx) =>
+  c.after.outcome.kind === "lookup" ? c.after.outcome.code : null;
 
 /** 状態の名前と、その状態に入ったかの判定（計画とモデルの期待値だけを読む） */
 export const STATES = {
@@ -515,6 +529,42 @@ export const STATES = {
       c.after.outcome.kind === "reception" &&
       c.after.outcome.code === "not_receivable",
   },
+  // R4（支払い方法）
+  createOnsiteMethod: {
+    name: "支払い方法が onsite の招待でセッションを作る",
+    enters: (c: Ctx) =>
+      c.plan.paymentMethod === "onsite" && isCreate(c) && newSession(c),
+  },
+  // R10
+  lookupFound: {
+    name: "受付の検索で、取り消した行と当日受領のある招待の受領と懇親会を返す",
+    enters: (c: Ctx) =>
+      lookupCode(c) === "found" &&
+      c.after.rows.some((r) => r.voided) &&
+      c.after.rows.some((r) => !r.voided && r.method === "electronic") &&
+      c.after.outcome.kind === "lookup" &&
+      (c.after.outcome.afterParty?.count ?? 0) >= 2,
+  },
+  lookupFinished: {
+    name: "終了した会でも受付の検索は受領を返す",
+    enters: (c: Ctx) =>
+      lookupCode(c) === "found" && c.plan.status === "finished",
+  },
+  lookupAnswer: {
+    name: "部外者の検索と、未回答・欠席の招待の検索を断る",
+    enters: (c: Ctx) =>
+      lookupCode(c) === "declined" &&
+      c.plan.answer.status === "pending" &&
+      c.plan.steps.some((x) => x.type === "lookup" && x.actor === "outsider"),
+  },
+  lookupNotStarted: {
+    name: "開催前の会の受付の検索を断る",
+    enters: (c: Ctx) => lookupCode(c) === "not_started",
+  },
+  lookupInvalidated: {
+    name: "無効化した招待の受付の検索を断る",
+    enters: (c: Ctx) => lookupCode(c) === "invalidated",
+  },
   invalidatedReception: {
     name: "無効化した招待の当日受領・確認・決済 QR を断る",
     enters: (c: Ctx) =>
@@ -553,6 +603,7 @@ const base: Omit<ReceiptHistory, "actions"> = {
   invalidated: false,
   email: true,
   stripe: true,
+  paymentMethod: "prepaid",
 };
 
 const A = {
@@ -596,6 +647,10 @@ const A = {
   }),
   unmark: (actor: Actor = "organizer"): ReceiptAction => ({
     type: "unmark",
+    actor,
+  }),
+  lookup: (actor: Actor = "organizer"): ReceiptAction => ({
+    type: "lookup",
     actor,
   }),
   answer: (
@@ -987,6 +1042,45 @@ export const CONSTRUCTED: Record<
         status: "published",
       },
     ),
+  },
+  createOnsiteMethod: {
+    name: "支払い方法が onsite の招待で、招待状と決済 QR からセッションを作る",
+    enters: [STATES.createOnsiteMethod.name],
+    build: built([A.create(), A.create("onsite")], { paymentMethod: "onsite" }),
+  },
+  lookupFound: {
+    name: "Stripe の受領を解除して当日受領し、検索する（支払い方法 onsite）",
+    enters: [STATES.lookupFound.name],
+    build: built(
+      [A.lookup(), ...paidOnce, A.unmark(), A.onsite(), A.lookup("performer")],
+      { paymentMethod: "onsite" },
+    ),
+  },
+  lookupFinished: {
+    name: "終了した会で手動記録し、検索する",
+    enters: [STATES.lookupFinished.name],
+    build: built([A.lookup(), A.mark(), A.lookup()], { status: "finished" }),
+  },
+  lookupAnswer: {
+    name: "部外者が検索し、未回答と欠席の招待を検索する",
+    enters: [STATES.lookupAnswer.name],
+    build: built(
+      [A.lookup("outsider"), A.lookup(), A.answer(0, false, false), A.lookup()],
+      { answer: { status: "pending", companions: 0, afterParty: false } },
+    ),
+  },
+  lookupNotStarted: {
+    name: "公開中の会で検索する",
+    enters: [STATES.lookupNotStarted.name],
+    build: built([A.lookup(), A.lookup("outsider")], { status: "published" }),
+  },
+  lookupInvalidated: {
+    name: "無効化した招待を検索する",
+    enters: [STATES.lookupInvalidated.name],
+    build: built([A.lookup()], {
+      invalidated: true,
+      answer: { status: "declined", companions: 0, afterParty: false },
+    }),
   },
   invalidatedReception: {
     name: "無効化した招待の当日受領・確認・決済 QR を断る",

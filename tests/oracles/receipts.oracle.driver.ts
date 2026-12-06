@@ -15,6 +15,7 @@ import {
 import {
   checkInvitationPayment,
   createOnsiteCheckoutSession,
+  lookupInvitationByToken,
   receiveOnsitePayment,
 } from "@/app/(main)/events/[eventId]/(fullscreen)/reception/_actions";
 import {
@@ -56,6 +57,7 @@ import {
 
 export type ObservedPayment = {
   billingTotal: number;
+  paymentMethod: string | null;
   paidAmount: number;
   receipts: { amount: number; method: string; session: string | null }[];
 };
@@ -65,6 +67,12 @@ export type ObservedOutcome =
   | { kind: "confirm"; paid: boolean }
   | { kind: "webhook"; status: number }
   | { kind: "reception"; code: string; payment: ObservedPayment | null }
+  | {
+      kind: "lookup";
+      code: string;
+      payment: ObservedPayment | null;
+      afterParty: { attendance: string | null; count: number } | null;
+    }
   | { kind: "admin"; error: string | null }
   | { kind: "raceReceive"; onsite: string; mark: string | null }
   | { kind: "raceDeliver"; webhook: number; paid: boolean }
@@ -247,6 +255,7 @@ function readMail(m: { to: string; text: string }): ObservedMail {
 
 function readPayment(p: {
   billing: { total: number };
+  paymentMethod: string | null;
   paidAmount: number;
   receipts: {
     amount: number;
@@ -256,6 +265,7 @@ function readPayment(p: {
 }): ObservedPayment {
   return {
     billingTotal: p.billing.total,
+    paymentMethod: p.paymentMethod,
     paidAmount: p.paidAmount,
     receipts: p.receipts.map((r) => ({
       amount: r.amount,
@@ -378,7 +388,7 @@ async function run(
     status: plan.answer.status,
     guestName: "受領太郎",
     guestEmail: plan.email ? GUEST_EMAIL : null,
-    paymentMethod: "prepaid",
+    paymentMethod: plan.paymentMethod,
     invalidatedAt: plan.invalidated ? 1 : null,
   });
   await writeAnswer(inv.id, plan.answer);
@@ -543,6 +553,22 @@ async function run(
         outcome = { kind: "admin", error: res?.error ?? null };
         break;
       }
+      case "lookup": {
+        loginAs(users[s.actor]);
+        const res = await lookupInvitationByToken(event.id, inv.token);
+        outcome = res.ok
+          ? {
+              kind: "lookup",
+              code: res.code,
+              payment: readPayment(res.invitation.payment),
+              afterParty: {
+                attendance: res.invitation.afterPartyAttendance,
+                count: res.invitation.afterPartyCount,
+              },
+            }
+          : { kind: "lookup", code: res.code, payment: null, afterParty: null };
+        break;
+      }
       case "onsite": {
         loginAs(users[s.actor]);
         const res = await receiveOnsitePayment(event.id, inv.id);
@@ -672,6 +698,7 @@ export function paymentDiffer(
   if (!observed) return "受領を返さなかった";
   if (
     observed.billingTotal !== expected.billingTotal ||
+    observed.paymentMethod !== expected.paymentMethod ||
     observed.paidAmount !== expected.paidAmount ||
     observed.receipts.length !== expected.receipts.length ||
     expected.receipts.some(

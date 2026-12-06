@@ -145,8 +145,8 @@ oracleProperty({
   id: "checkout-R4-amount-is-due",
   law: {
     statement:
-      "作るセッションの額は差額（請求 − 取り消していない行の和）。明細は受領 0 なら参加費と懇親会費（単価か数量が 0 の行は除く）、受領ありなら差額 1 行。Stripe 無効・無効化・公開中か開催中でない・差額 0（受領ありならすでにお支払い済み、無ければお支払いいただく金額はありません）・50 円未満・決済 QR で出席でない招待は、決まったエラーで断り、セッションを作らない",
-    authority: `src/lib/stripe-checkout.ts createInvitationCheckoutSession の JSDoc とコメント（差額だけを請求する、受領ありなら差額 1 行、Stripe の最低請求額 50 円）、reception/_actions.ts createOnsiteCheckoutSession（出席の招待だけ）。${AUTHORITY_DECISION}`,
+      "作るセッションの額は差額（請求 − 取り消していない行の和）で、招待の支払い方法（prepaid／onsite）によらない。明細は受領 0 なら参加費と懇親会費（単価か数量が 0 の行は除く）、受領ありなら差額 1 行。Stripe 無効・無効化・公開中か開催中でない・差額 0（受領ありならすでにお支払い済み、無ければお支払いいただく金額はありません）・50 円未満・決済 QR で出席でない招待は、決まったエラーで断り、セッションを作らない",
+    authority: `src/lib/stripe-checkout.ts createInvitationCheckoutSession の JSDoc とコメント（差額だけを請求する、受領ありなら差額 1 行、Stripe の最低請求額 50 円）、reception/_actions.ts createOnsiteCheckoutSession（出席の招待だけ）。支払い方法によらないのは、消した create-checkout-session.test.ts「payment_method が onsite でも生成できる（当日支払いの廃止前に回答した招待の救済）」と、2026-12-06 の masahiro mitsuhashi の決定（残した単体テストを法則に広げて置き換える）。${AUTHORITY_DECISION}`,
     limits: LIMITS,
   },
   owns: [
@@ -158,6 +158,7 @@ oracleProperty({
     "createBreakdown",
     "createDueLine",
     "createOnsite",
+    "createOnsiteMethod",
     "createAtMinimum",
     "createBelowMinimum",
     "createGuarded",
