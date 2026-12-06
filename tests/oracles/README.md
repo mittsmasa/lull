@@ -44,6 +44,13 @@ DB を通さない側（`invitation-view.ts`・`payment-phase.ts`・`guest-party
 | `routes/invitations.ts` の `remainingSeats: null`      | 1    | 消すと型エラーになる変異。要約 API は残席で応答を変えない（「無効」と「準備中」は残席に関係しない）ので、どの履歴でも区別できない |
 | `getInvitationSummaryByToken` の 2 つの `columns` 指定 | 2    | 消すと全列を読むが、応答は変わらない。「要約は必要な列だけを読む」という法則が要る（未承認）                                      |
 
+## 招待一覧の管理
+
+対象: `src/lib/invitation-admin.ts`（oracle: `invitation-admin.oracle.test.ts`）。削除したテスト: `src/lib/invitation-admin.test.ts`（22 件）。
+
+- `invitationQueryString` が出す文字列の項目の並び順（filter、issuer、q の順）。L3 は、文字列に出る項目の集合と、読み直して同じクエリに戻ることだけを見る
+- `invitationQueryString` の符号化の具体的な形（日本語を `%E5%B1%B1…` にし、空白を `+` にする）。読み直して同じ値に戻れば、どの形でも受け入れる
+
 ## 読み取りの集計とホーム
 
 対象は `src/lib/queries/{events,members,programs,invitations}.ts` と `src/lib/event-home.ts` です。oracle は `queries.oracle.db.test.ts`（法則 R1〜R5）と `event-home.oracle.test.ts`（法則 H1〜H4）です。
@@ -58,8 +65,6 @@ DB を通さない側（`invitation-view.ts`・`payment-phase.ts`・`guest-party
 - getEventStats で会の行が無いときの料金の既定値（`fees ?? {...}`）は見ません。会が無ければ招待の行も 0 件なので、既定値が何であっても返り値は変わらないためです
 - getConsumedSeats に transaction を渡す経路は、tx の中で出席の招待を 1 件（同伴者 1 人）書いて数えるところまでを見ます。並行する別の transaction どうしで残席がどう決まるか（同時に回答したとき）は見ません
 
-oracle は watch（`pnpm test`）では走らず、`pnpm test:oracles` と CI だけで走る。
-
 ## 回答と請求の下限
 
 oracle: `respond.oracle.db.test.ts`（法則 R1〜R5）。置き換えたテスト: `tests/db/actions/respond-invitation.test.ts`、`tests/db/actions/respond-invitation-payment.test.ts`。
@@ -70,3 +75,44 @@ oracle: `respond.oracle.db.test.ts`（法則 R1〜R5）。置き換えたテス�
 - Stripe のセッションを失効できなかったときに `console.error` へ残すことは約束にしていない。oracle はログが 1 回までであることだけを見る
 - 入力の誤りが重なるとき、どのキーを返すかは決めていない。oracle は誤りのあるキーの空でない部分集合を許す（同伴者が 5 人以上だと、欠席のチェックが走らず `companions` だけが返る）
 - 料金の組み合わせは参加費 0/500 円、懇親会費 0/1,000 円、受領は 0〜2 行、回答は 1 履歴 3 回までに絞った
+
+## まとまり #9 書式・文面・小物
+
+Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05。
+
+### メールの文言
+
+招待への回答のメールと、お支払い完了のメールの文の文言は見ない。対象はリード文、支払い案内、招待状の案内、締めの 4 つ。oracle（`invitation-response-mail` / `payment-completed-mail`）は、種類が分かれることと、本文の欄の並びを見る。
+
+種類の入れ違いを見分けるため、回答のメールでは種類ごとに約束する目印の語だけを見る（2026-12-06 に法則を広げた）。件名と本文の出欠の言葉（出席・欠席）がそろい「辞退」が出ないこと、回答済みのリード文に「更新」と書くこと、支払い案内が入金済みなら「確認済み」、事前払いなら「オンラインで支払う」の導線、それ以外なら「当日」を書くこと。文の残りは見ない。
+
+宛名（ゲストの名前）と招待状の URL を本文に載せることも、法則にしていない。
+
+### 帯の文字サイズの選び方（`bandTitleSizes`）
+
+`band-title.test.ts` を消した。見ていたのは次の 4 つ。
+
+- 短い英字の名前を最大の大きさで 1 行に置く
+- 和文の名前を 2 行に収まる大きさまで下げる
+- 極端に長い名前を下限の大きさで折り返す
+- 低い帯で上限を下げる
+
+どれも見た目の調整で、約束として法則にする根拠が無い。
+
+### スプラッシュを出す条件（`shouldShowSplash`、`SPLASH_GATE_SCRIPT`）
+
+`splash-gate.test.ts` を消した。見ていたのは次の 2 つ。
+
+- 出す条件: ホーム画面からの起動で、そのセッションで初めて、reduced-motion でないとき
+- `<head>` スクリプトが html に印を付ける条件（`navigator.standalone` を含む）
+
+どちらも見た目の入り口の演出で、約束として法則にする根拠が無い。ただし、`SPLASH_GATE_SCRIPT` は `shouldShowSplash.toString()` を埋め込み、全体を空の `catch` で包んでいる。`shouldShowSplash` が外の import に頼るように変わると、スクリプトは例外を握りつぶし、スプラッシュが黙って出なくなる。これを見るテストはもう無い。
+
+### 見つけたが後回しにしたもの（limit に書いた）
+
+- ゼロ幅スペース（U+200B）だけの表示名を受け付ける（trim が落とさない）
+- 会の名前の U+2028・VT・FF が件名に残る（CR/LF/Tab だけを空白にしている）
+- 件名の前置きが、回答のメールは `[Lull] 「`、お支払い完了のメールは `[Lull]「` で揃っていない
+- -0 円が「-0 円」になる
+
+oracle は watch（`pnpm test`）では走らず、`pnpm test:oracles` と CI だけで走る。
