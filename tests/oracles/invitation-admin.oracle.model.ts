@@ -27,9 +27,10 @@ export const REMOVED_LABEL = "削除済みのメンバー";
 export type ModelReceipt = {
   id: string;
   amount: number;
-  method: "cash";
+  method: "stripe" | "cash" | "electronic" | "manual";
   receivedAt: number;
-  checkoutSessionId: null;
+  /** Stripe の受領なら Checkout セッション ID */
+  checkoutSessionId: string | null;
 };
 
 /** 一覧の 1 行（getInvitationsByEventId の戻り値のうち、一覧が読む列） */

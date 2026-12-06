@@ -97,6 +97,7 @@ import {
   type ModelIssuer,
   type ModelQuery,
   type ModelRaw,
+  type ModelReceipt,
   type ModelRow,
   parseRaw,
   REMOVED,
@@ -156,9 +157,11 @@ type RowSpec = {
   companionNames: string[];
   afterPartyAttendance: ModelRow["afterPartyAttendance"];
   afterPartyCompanionCount: number;
-  receipts: number[];
+  receipts: ReceiptSpec[];
   createdAt: number;
 };
+
+type ReceiptSpec = { amount: number; method: ModelReceipt["method"] };
 
 type KeywordSpec = {
   /** true なら行の値から切り出す。false か行が無ければ free を使う */
@@ -200,7 +203,13 @@ const rowSpecArb: fc.Arbitrary<RowSpec> = fc.record({
   companionNames: fc.array(fc.constantFrom(...NAMES), { maxLength: 3 }),
   afterPartyAttendance: fc.constantFrom("attending", "declined", null),
   afterPartyCompanionCount: fc.integer({ min: 0, max: 3 }),
-  receipts: fc.array(fc.constantFrom(...AMOUNTS), { maxLength: 3 }),
+  receipts: fc.array(
+    fc.record({
+      amount: fc.constantFrom(...AMOUNTS),
+      method: fc.constantFrom("stripe", "cash", "electronic", "manual"),
+    }),
+    { maxLength: 3 },
+  ),
   // 0〜5 に絞って、作成日時が同じ行を出やすくする
   createdAt: fc.integer({ min: 0, max: 5 }),
 });
@@ -344,13 +353,14 @@ function toRow(spec: RowSpec, index: number): ModelRow {
       spec.afterPartyCompanionCount,
       companionNames.length,
     ),
-    paidAmount: spec.receipts.reduce((sum, amount) => sum + amount, 0),
-    receipts: spec.receipts.map((amount, k) => ({
+    paidAmount: spec.receipts.reduce((sum, receipt) => sum + receipt.amount, 0),
+    receipts: spec.receipts.map((receipt, k) => ({
       id: `r${index}-${k}`,
-      amount,
-      method: "cash",
+      amount: receipt.amount,
+      method: receipt.method,
       receivedAt: k,
-      checkoutSessionId: null,
+      checkoutSessionId:
+        receipt.method === "stripe" ? `cs_r${index}-${k}` : null,
     })),
     createdAt: spec.createdAt,
   };
@@ -904,7 +914,12 @@ const C = {
     build: (g: History): History => ({
       ...g,
       eventStatus: "published",
-      rows: [row({ invalidatedAt: 5, receipts: [1000] })],
+      rows: [
+        row({
+          invalidatedAt: 5,
+          receipts: [{ amount: 1000, method: "manual" }],
+        }),
+      ],
     }),
   },
   finished: {
@@ -930,10 +945,16 @@ const C = {
         row({
           status: "accepted",
           companionNames: ["井上 ゆか"],
-          receipts: [1000],
+          receipts: [{ amount: 1000, method: "stripe" }],
         }),
-        row({ status: "accepted", receipts: [1000] }),
-        row({ status: "declined", receipts: [500] }),
+        row({
+          status: "accepted",
+          receipts: [{ amount: 1000, method: "manual" }],
+        }),
+        row({
+          status: "declined",
+          receipts: [{ amount: 500, method: "cash" }],
+        }),
       ],
     }),
   },
@@ -1025,7 +1046,7 @@ const at =
 const DECISION =
   "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05: L1〜L13 を採用";
 const LIMITS =
-  "招待は 6 件まで、料金は 0・500・1000・3000 円、受領は 1 件 0〜6000 円で 3 件まで。検索の文字は履歴の文字表に限り、ひらがなとカタカナは同じとみなさない。無効化済みで出席の招待は要件上生まれないので作らない";
+  "招待は 6 件まで、料金は 0・500・1000・3000 円、受領は 1 件 0〜6000 円で 3 件まで（方法は 4 種、Stripe には Checkout セッション ID）。検索の文字は履歴の文字表に限り、ひらがなとカタカナは同じとみなさない。無効化済みで出席の招待は要件上生まれないので作らない";
 
 const shared = {
   resolve,
