@@ -3,7 +3,7 @@ import {
   type PaymentRecord,
   type Receipt,
   STRIPE_MIN_AMOUNT_JPY,
-} from "@/lib/payment";
+} from "./payment";
 
 /**
  * 招待状（/i/:token）でどの画面を出すかの判定。
