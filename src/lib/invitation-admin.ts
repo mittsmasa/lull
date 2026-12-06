@@ -12,7 +12,7 @@ import {
   isRefundPending,
   isUnderpaid,
   type Receipt,
-} from "@/lib/payment";
+} from "./payment";
 
 /**
  * 管理画面の招待（M7 一覧・M8 詳細）の見せ方と絞り込み。
@@ -60,7 +60,7 @@ export function canViewInvitation(
 // 出欠
 // ============================================================
 
-/** 管理画面の出欠。無効化された招待は status に関わらず「無効」 */
+/** 管理画面の出欠。無効化された招待（invalidatedAt が null でない）は status に関わらず「無効」 */
 export type Attendance = "pending" | "accepted" | "declined" | "invalid";
 
 export const attendanceLabels: Record<Attendance, string> = {
@@ -84,7 +84,7 @@ export const attendanceVariants: Record<
 export function selectAttendance(
   invitation: Pick<AdminInvitationInput, "status" | "invalidatedAt">,
 ): Attendance {
-  if (invitation.invalidatedAt) return "invalid";
+  if (invitation.invalidatedAt !== null) return "invalid";
   return invitation.status;
 }
 

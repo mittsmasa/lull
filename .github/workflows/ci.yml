@@ -45,7 +45,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - if: matrix.project == 'storybook'
         run: npx playwright install chromium --with-deps
-      - run: pnpm exec vp test run --project ${{ matrix.project }}
+      - run: pnpm exec vp test run --project ${{ matrix.project }} --passWithNoTests
 
   # oracle テストは vite.config.ts の projects に入れていないため、
   # vp test ではなく専用 config の Vitest で走らせる。

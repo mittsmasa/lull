@@ -185,5 +185,8 @@ optimization project.
 - Typecheck each oracle file after you edit it (Vitest strips types without
   checking them).
 - Oracle files: `tests/oracles/**/*.oracle.test.ts`. Gap check: `pnpm oracles:gaps`.
+- Oracles that go through the test DB: `tests/oracles/**/*.oracle.db.test.ts`
+  (config `vitest.oracle.db.config.ts`). Gap check: `pnpm oracles:gaps:db`. It
+  runs serially (`--contexts 1`): the test DB is one file.
 
 <!-- END @tanstack/oracles -->
