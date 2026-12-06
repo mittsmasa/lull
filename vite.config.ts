@@ -80,43 +80,8 @@ export default defineConfig({
     },
   },
   test: {
+    // 単体・DB のテストは oracle（vitest.oracle*.config.ts）に置き換えた
     projects: [
-      // ユニットテスト（Node.js 環境）
-      {
-        extends: true,
-        test: {
-          name: "unit",
-          include: ["src/**/*.test.{ts,tsx}"],
-          exclude: ["src/lib/queries/**/*.test.ts"],
-          environment: "node",
-        },
-      },
-      // DB を含むテスト（Node.js 環境、直列実行、test DB に向ける）
-      {
-        extends: true,
-        resolve: {
-          alias: {
-            "server-only": path.resolve(
-              dirname,
-              "tests/db/__mocks__/server-only.ts",
-            ),
-          },
-        },
-        test: {
-          name: "db",
-          include: ["tests/db/**/*.test.ts", "src/lib/queries/**/*.test.ts"],
-          environment: "node",
-          setupFiles: ["tests/db/setup.ts"],
-          maxWorkers: 1,
-          // setup.ts でテスト DB を初期化するため、ファイル間で同じプロセス・
-          // 同じ DB コネクションを共有する必要がある
-          isolate: false,
-          fileParallelism: false,
-          // vitest 4: maxWorkers が他 project と異なる場合、groupOrder も
-          // 別にする必要がある（同じだと起動時に検証エラー）
-          sequence: { groupOrder: 1 },
-        },
-      },
       // Storybook テスト（ブラウザ環境）
       {
         extends: true,
