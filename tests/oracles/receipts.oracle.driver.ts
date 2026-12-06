@@ -364,6 +364,14 @@ async function run(
     userId: users.performer.id,
     role: "performer",
   });
+  // 別の招待（メールアドレスなし）。cs_other はこの招待のセッション。
+  // 先に入れて、条件の抜けた検索がこちらを拾うようにする
+  const other = await addInvitation({
+    eventId: event.id,
+    memberId,
+    status: "accepted",
+    guestEmail: null,
+  });
   const inv = await addInvitation({
     eventId: event.id,
     memberId,
@@ -374,13 +382,6 @@ async function run(
     invalidatedAt: plan.invalidated ? 1 : null,
   });
   await writeAnswer(inv.id, plan.answer);
-  // 別の招待（メールアドレスなし）。cs_other はこの招待のセッション
-  const other = await addInvitation({
-    eventId: event.id,
-    memberId,
-    status: "accepted",
-    guestEmail: null,
-  });
 
   const stripe = createMockStripe();
   for (const s of FOREIGN_SESSIONS) {
