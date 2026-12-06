@@ -10,29 +10,33 @@
  * ```
  *
  * 間違えやすいのは支払い案内。入金済み、未入金で事前払い、それ以外（当日払い・
- * 未設定）の 3 種類があり、案内文は未入金のときだけ添える。文言は見ず、種類が
- * 3 つに分かれることと、入力がどの種類に入るかを、兄弟の入力と比べて見る。
+ * 未設定）の 3 種類があり、案内文は未入金のときだけ添える。種類が 3 つに分かれる
+ * ことは兄弟の入力と比べて見て、どの種類かは種類ごとの目印の語（「確認済み」
+ * 「オンラインで支払う」「当日」）で見る。
  *
  * 動く部品は 5 つある。会の名前、出欠と前回の回答、同伴者と懇親会の回答、請求
  * （calcBilling が返す形）、支払いの設定（方法・案内文・入金済みか）。
  *
  * 法則は 3 つ。
  * I1：すべての入力について、件名は M1 と同じ扱いの会の名前を「」で含み、出席と欠席で
- *     違う件名になる。リード文は会の名前を同じ扱いで含み、前回が未回答かどうかで
- *     2 種類に分かれる。
+ *     違う件名になる。件名は本文の「- 発表会:」と同じ出欠の言葉（出席・欠席）を使い、
+ *     件名にも本文にも「辞退」は出ない。リード文は会の名前を同じ扱いで含み、前回が
+ *     未回答かどうかで 2 種類に分かれ、回答済みのときだけ「更新」と書く。
  * I2：すべての入力について、回答内容に発表会の出欠、名前、メールを載せる。同伴者
  *     （無ければ「なし」）は出席のときだけ。懇親会の行は出席で懇親会の回答がある
  *     ときだけ。会場は参加で会場があるときだけ、開始時刻はあれば添える。
  * I3：すべての入力について、請求欄は請求合計が 0 より大きいときだけ載り、小計が
  *     0 より大きい行と合計を出す。支払い案内は入金済み、未入金で事前払い、それ以外の
- *     3 種類。案内文は未入金で空でないときだけ載る。
+ *     3 種類で、入金済みは「確認済み」、事前払いは「オンラインで支払う」の導線、
+ *     それ以外は「当日」を書き、事前払い以外は導線を出さない。案内文は未入金で
+ *     空でないときだけ載る。
  *
  * 履歴は、会の名前を文字の並びで、出欠・前回の回答・支払いの設定を全組み合わせから、
  * 同伴者を 0〜3 人、懇親会を null か回答で作る。請求は calcBilling の形に限り、
  * 欠席なら人数は 0。種類の区別は、driver が同じ入力の出欠・前回の回答・支払いの
  * 設定だけを替えた兄弟を作って比べる。
  *
- * 限界：リード文・支払い案内・締めの文言は見ない（手放した観点）。件名の前置きは
+ * 限界：リード文・支払い案内は目印の語だけを見て、文の残りと締めの文言は見ない。件名の前置きは
  * 支払い完了のメールと空白の有無が揃っていない（未決）。宛名と招待状の URL を
  * 載せることは法則にない。
  */
@@ -52,6 +56,8 @@ import type { Billing } from "../../src/lib/payment";
 
 const DECISION =
   "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05";
+const WIDENED =
+  "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-06: 種類の区別に加えて、種類ごとに約束する中身（出欠の言葉、更新の明示、支払いの導線の有無）まで見るよう広げる";
 
 function checkAll(
   law: string,
@@ -251,11 +257,19 @@ function expectedBilling(h: ResponseMailHistory): string[] | null {
 const guideKind = (h: Pick<ResponseMailHistory, "paid" | "paymentMethod">) =>
   h.paid === true ? 0 : h.paymentMethod === "prepaid" ? 1 : 2;
 
+/** 種類ごとの目印: 入金済みは確認済み、事前払いはオンラインの導線、それ以外は当日 */
+const GUIDE_MARKS = [
+  { confirmed: true, online: false, onsite: false },
+  { confirmed: false, online: true, onsite: false },
+  { confirmed: false, online: false, onsite: true },
+] as const;
+
 function expectedPayment(h: ResponseMailHistory) {
   if (!(billingTotal(h) > 0)) return null;
   return {
     kinds: [0, 1, 2],
     kind: guideKind(h),
+    marks: GUIDE_MARKS[guideKind(h)],
     note: h.paid !== true && h.paymentNote ? [h.paymentNote] : [],
   };
 }
@@ -278,6 +292,8 @@ const linesOf = (input: InvitationResponseMailInput) =>
 /** 値の並びを「最初に同じ値が出た位置」の並びにする。種類の分かれ方だけが残る */
 const classes = (values: ReadonlyArray<unknown>) =>
   values.map((v) => values.indexOf(v));
+
+const ATTENDANCE_WORDS = ["出席", "欠席"] as const;
 
 const GUIDE_SIBLINGS = [
   { paid: true, paymentMethod: "prepaid" },
@@ -303,6 +319,21 @@ function drive(
     observe("subjectNamesEvent", mail.subject.includes(quoted));
     observe("subjectByAttendance", mail.subject !== flipped.subject);
     observe("leadNamesEvent", lines[2]?.includes(quoted) ?? false);
+    observe("leadSaysUpdate", lines[2]?.includes("更新") ?? false);
+    observe(
+      "subjectWords",
+      ATTENDANCE_WORDS.filter((w) => mail.subject.includes(w)),
+    );
+    observe(
+      "bodyWords",
+      ATTENDANCE_WORDS.filter((w) =>
+        (lines.find((l) => l.startsWith("- 発表会: ")) ?? "").includes(w),
+      ),
+    );
+    observe(
+      "saysJitai",
+      mail.subject.includes("辞退") || mail.text.includes("辞退"),
+    );
     observe(
       "leadByPrev",
       classes(
@@ -325,6 +356,11 @@ function drive(
       observe("payment", {
         kinds: classes(guides.map((g) => g ?? null)),
         kind: payment[0] === undefined ? null : guides.indexOf(payment[0]),
+        marks: {
+          confirmed: payment[0]?.includes("確認済み") ?? false,
+          online: payment.some((l) => l.includes("オンラインで支払う")),
+          onsite: payment[0]?.includes("当日") ?? false,
+        },
         note: payment.slice(1),
       });
     }
@@ -518,19 +554,23 @@ oracleProperty({
   id: "invitation-response-mail-I1-subject-lead",
   law: {
     statement:
-      "すべての入力について、件名は M1 と同じ扱いの会の名前を「」で含み、出席と欠席で違う件名になる。リード文は会の名前を同じ扱いで含み、前回が未回答かどうかで 2 種類に分かれる",
-    authority: `src/lib/emails/invitation-response.ts のコメント「subject ヘッダのヘッダーインジェクション対策と、本文中の表示崩れ防止」、invitation-response.test.ts「件名と本文を「欠席」でそろえる」。${DECISION}: I1 を採用し、文言は見ず種類の区別だけを見る`,
+      "すべての入力について、件名は M1 と同じ扱いの会の名前を「」で含み、出席と欠席で違う件名になる。件名は本文の「- 発表会:」と同じ出欠の言葉（出席・欠席）を使い、件名にも本文にも「辞退」は出ない。リード文は会の名前を同じ扱いで含み、前回が未回答かどうかで 2 種類に分かれ、回答済みのときだけ「更新」と書く",
+    authority: `src/lib/emails/invitation-response.ts のコメント「subject ヘッダのヘッダーインジェクション対策と、本文中の表示崩れ防止」、消した invitation-response.test.ts の「件名と本文を「欠席」でそろえる」。${DECISION}: I1 を採用。${WIDENED}`,
     limits:
-      "件名とリード文の文言は見ない。件名の前置き「[Lull] 「」と支払い完了の「[Lull]「」の揃いは未決",
+      "件名とリード文は出欠の言葉・「辞退」・「更新」の有無だけを見て、文の残りは見ない。件名の前置き「[Lull] 「」と支払い完了の「[Lull]「」の揃いは未決",
   },
   owns: ["src/lib/emails/invitation-response.ts#buildInvitationResponseMail"],
   histories: histories([STATES.declined, STATES.updated]),
-  model: () =>
+  model: (h) =>
     [
       ["subjectNamesEvent", true],
       ["subjectByAttendance", true],
       ["leadNamesEvent", true],
       ["leadByPrev", [0, 1, 1]],
+      ["leadSaysUpdate", h.prevStatus !== "pending"],
+      ["subjectWords", [h.attendance === "accepted" ? "出席" : "欠席"]],
+      ["bodyWords", [h.attendance === "accepted" ? "出席" : "欠席"]],
+      ["saysJitai", false],
     ] as const,
   reached: reachedIn([STATES.declined, STATES.updated]),
   driver: drive,
@@ -541,6 +581,18 @@ oracleProperty({
       law: "I1",
       history: { constructed: "欠席に更新" },
       corrupt: (trace) => corrupt(trace, "leadByPrev", [0, 0, 0]),
+    },
+    {
+      name: "欠席の件名に出席と書く",
+      law: "I1",
+      history: { constructed: "欠席に更新" },
+      corrupt: (trace) => corrupt(trace, "subjectWords", ["出席"]),
+    },
+    {
+      name: "更新なのに更新と書かない",
+      law: "I1",
+      history: { constructed: "欠席に更新" },
+      corrupt: (trace) => corrupt(trace, "leadSaysUpdate", false),
     },
   ],
 });
@@ -595,10 +647,10 @@ oracleProperty({
   id: "invitation-response-mail-I3-billing-payment",
   law: {
     statement:
-      "すべての入力について、請求欄は請求合計が 0 より大きいときだけ載り、小計が 0 より大きい行と合計を出す。支払い案内は入金済み、未入金で事前払い、それ以外の 3 種類。案内文は未入金で空でないときだけ載る",
-    authority: `src/lib/emails/invitation-response.ts InvitationResponseMailInput の JSDoc「請求内訳（total 0 なら支払い案内は出さない）」「入金記録済みか（記録済みなら支払い導線の案内を出さない）」。${DECISION}: I3 を採用し、支払い案内の文言は見ず種類の区別だけを見る`,
+      "すべての入力について、請求欄は請求合計が 0 より大きいときだけ載り、小計が 0 より大きい行と合計を出す。支払い案内は入金済み、未入金で事前払い、それ以外の 3 種類で、入金済みは「確認済み」、事前払いは「オンラインで支払う」の導線、それ以外は「当日」を書き、事前払い以外は導線を出さない。案内文は未入金で空でないときだけ載る",
+    authority: `src/lib/emails/invitation-response.ts InvitationResponseMailInput の JSDoc「請求内訳（total 0 なら支払い案内は出さない）」「入金記録済みか（記録済みなら支払い導線の案内を出さない）」。${DECISION}: I3 を採用。${WIDENED}`,
     limits:
-      "請求は calcBilling の形で、欠席なら人数 0。支払い案内の文言は見ない",
+      "請求は calcBilling の形で、欠席なら人数 0。支払い案内は目印の語（確認済み・オンラインで支払う・当日）だけを見る",
   },
   owns: ["src/lib/emails/invitation-response.ts#buildInvitationResponseMail"],
   histories: histories([
@@ -633,8 +685,20 @@ oracleProperty({
         corrupt(trace, "payment", {
           kinds: [0, 1, 2],
           kind: 0,
+          marks: GUIDE_MARKS[0],
           note: ["振込先は受付でお伝えします。"],
         }),
+    },
+    {
+      name: "事前払いに当日払いの案内を出す",
+      law: "I3",
+      history: { constructed: "未入金の事前払いで案内文あり" },
+      corrupt: (trace) =>
+        trace.map((o) =>
+          o.checkpoint === "payment" && o.value && typeof o.value === "object"
+            ? { ...o, value: { ...o.value, marks: GUIDE_MARKS[2] } }
+            : o,
+        ),
     },
   ],
 });
