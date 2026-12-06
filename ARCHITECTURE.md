@@ -40,7 +40,7 @@
 | 項目     | 選定                                                                                                                        |
 | -------- | --------------------------------------------------------------------------------------------------------------------------- |
 | テスト   | @tanstack/oracles（ロジックと DB を通る振る舞いの法則。Vitest で実行）、Storybook の play と VRT（画面）、Playwright（E2E） |
-| CI/CD    | GitHub Actions（リント・テスト・VRT・E2E）                                                                                  |
+| CI       | GitHub Actions（リント・テスト・VRT・E2E）                                                                                  |
 | リンター | Vite+（Oxlint + Oxfmt。Oxlint の tsgolint で型検査も兼ねる）                                                                |
 
 ---
