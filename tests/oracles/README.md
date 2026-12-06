@@ -27,4 +27,21 @@
 
 `src/lib/deferred-delete.ts` の 4 件（`changed()` 2 件、`!pending.has(id)`、`toastId !== null`）は、このグループの oracle を外しても出る。deferred-delete の oracle の持ち物で、このグループの範囲外。
 
+## まとまり #5 ゲストの招待状画面
+
+置き換えたテスト: `src/lib/invitation-view.test.ts`、`src/app/i/[token]/_components/payment-phase.test.ts`、`src/app/i/[token]/_components/guest-party.test.ts`、`tests/db/routes/invitation-summary.test.ts`。
+
+### 手放した観点
+
+なし。要約 API の `Cache-Control` ヘッダーは法則 S2（`invitation-summary.oracle.db.test.ts`）が見る。
+
+### 残った gap
+
+DB を通さない側（`invitation-view.ts`・`payment-phase.ts`・`guest-party.ts`）の gap は 0。DB の gap check に次の 3 件が残る。
+
+| gap                                                    | 件数 | 理由                                                                                                                              |
+| ------------------------------------------------------ | ---- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `routes/invitations.ts` の `remainingSeats: null`      | 1    | 消すと型エラーになる変異。要約 API は残席で応答を変えない（「無効」と「準備中」は残席に関係しない）ので、どの履歴でも区別できない |
+| `getInvitationSummaryByToken` の 2 つの `columns` 指定 | 2    | 消すと全列を読むが、応答は変わらない。「要約は必要な列だけを読む」という法則が要る（未承認）                                      |
+
 oracle は watch（`pnpm test`）では走らず、`pnpm test:oracles` と CI だけで走る。
