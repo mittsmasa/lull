@@ -315,7 +315,7 @@ function initialArrivals(plan: CheckInPlan): Arrivals {
 
 /**
  * R2: 集計は「この会の出席の招待」の本人・同伴者と、そのうち来場済みの数。
- * 無効化した招待も件数に含める（requirements.md「統計では無効化済みの招待も件数に含める」）
+ * 出席のまま無効化した招待は数えない（queries.oracle.db.test.ts の R1 と同じ定義。メンテナの決定 2026-12-05）
  */
 function summaryOf(plan: CheckInPlan, arrivals: Arrivals): Summary {
   const summary: Summary = {
@@ -325,7 +325,7 @@ function summaryOf(plan: CheckInPlan, arrivals: Arrivals): Summary {
     checkedInCompanions: 0,
   };
   plan.groups.forEach((grp, g) => {
-    if (grp.status !== "accepted") return;
+    if (grp.status !== "accepted" || grp.invalidated) return;
     summary.totalAccepted += 1;
     if (arrivals[groupPerson(g)] !== null) summary.checkedInGuests += 1;
     grp.companions.forEach((_, k) => {
