@@ -7,7 +7,7 @@ import {
   type PaymentRow,
   summarizeMoney,
   toPaymentRecord,
-} from "@/lib/payment";
+} from "./payment";
 
 /** getEventStats が招待ごとに読む行（招待 + 同伴者） */
 export type GuestRow = {
@@ -30,8 +30,10 @@ export type GuestSummary = {
 
 /**
  * 出席で、無効化されていない招待か。出席人数・来場・懇親会はこの招待の本人 + 同伴者を数える。
- * 一覧カード（getEventsByUserId の cardFigures）と getEventStats の SQL も同じ条件
- * （status = 'accepted' AND invalidated_at IS NULL）で数える
+ * 一覧カード（getEventsByUserId の cardFigures）と getEventStats の SQL、座席の
+ * getConsumedSeats、受付の getCheckInSummary と getReceptionRoster
+ * （queries/invitations.ts の attending）も同じ条件
+ * （status = 'accepted' AND invalidated_at IS NULL）で選ぶ
  */
 function isActiveAttendance(row: GuestRow): boolean {
   return row.status === "accepted" && row.invalidatedAt === null;

@@ -59,25 +59,20 @@ const responseSchema = z
       .optional()
       .default(null),
   })
-  .superRefine((data, ctx) => {
-    if (data.attendance === "declined" && data.companions.length > 0) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "欠席の場合、同伴者は入力できません",
-        path: ["companions"],
-      });
-    }
-    if (
-      data.attendance === "declined" &&
-      data.afterPartyAttendance === "attending"
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "欠席の場合、懇親会には参加できません",
-        path: ["afterPartyAttendance"],
-      });
-    }
-  });
+  // 欠席は同伴者も懇親会参加も持たない
+  .refine(
+    (data) => data.attendance !== "declined" || data.companions.length === 0,
+    { message: "欠席の場合、同伴者は入力できません", path: ["companions"] },
+  )
+  .refine(
+    (data) =>
+      data.attendance !== "declined" ||
+      data.afterPartyAttendance !== "attending",
+    {
+      message: "欠席の場合、懇親会には参加できません",
+      path: ["afterPartyAttendance"],
+    },
+  );
 
 export async function respondToInvitation(
   token: string,
@@ -95,7 +90,7 @@ export async function respondToInvitation(
     with: {
       event: true,
       // 変更前の請求額を出すため、懇親会の参加状況まで取る
-      companions: { columns: { id: true, afterPartyAttending: true } },
+      companions: true,
       payments: true,
     },
   });
@@ -123,26 +118,19 @@ export async function respondToInvitation(
     return { error: "この招待リンクは期限切れです" };
   }
 
-  // 回答変更の制約チェック
-  if (invitation.status !== "pending") {
-    if (event.status !== "published") {
-      return { error: "回答の変更期間は終了しました" };
-    }
-  } else {
-    if (event.status !== "published" && event.status !== "ongoing") {
-      return { error: "現在回答を受け付けていません" };
-    }
+  // 回答済みの変更は公開中だけ受け付ける。未回答は、準備中と終了を上で断ったので
+  // 公開中か開催中で、どちらでも受け付ける
+  if (invitation.status !== "pending" && event.status !== "published") {
+    return { error: "回答の変更期間は終了しました" };
   }
 
   // バリデーション
   const parsed = responseSchema.safeParse(data);
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
+    // キーごとに最初の誤りを返す
     for (const issue of parsed.error.issues) {
-      const key = issue.path[0]?.toString();
-      if (key && !fieldErrors[key]) {
-        fieldErrors[key] = issue.message;
-      }
+      fieldErrors[String(issue.path[0])] ??= issue.message;
     }
     return { error: "入力内容を確認してください", fieldErrors };
   }
