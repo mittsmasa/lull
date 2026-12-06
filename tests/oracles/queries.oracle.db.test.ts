@@ -25,8 +25,9 @@
  * R1 集計：どの DB の状態でも、集計の数はその会の行を数えた値と一致する。出席は
  *    出席で無効化されていない招待の本人と同伴者。getEventStats の各項目、一覧カードの
  *    演目数・出席・来場、getCheckInSummary、getSeatSummary（残りは座席数 − 消費。負も
- *    ある。無制限なら null）、countInvitationsIssuedBy（無効化を含む）。ほかの会の行は
- *    数えない。
+ *    ある。無制限なら null）、countInvitationsIssuedBy（無効化を含む）。getConsumedSeats
+ *    に transaction を渡すと、その中で書いてまだ commit していない出席も数える。ほかの
+ *    会の行は数えない。
  * R2 イベント一覧：getEventsByUserId は、ユーザーがメンバーの会だけを役割つきで返す。
  *    終了以外を開始日時の昇順、そのあと終了を降順に並べる。
  * R3 行の写し：id・token・会で引くクエリは、条件に合う行だけを保存した値のまま返し、
@@ -46,13 +47,16 @@
  * もの。モデル（queries.oracle.model.ts）は行に id と時刻を振り、法則の文から各クエリ
  * の返り値を出す。お金は支払いの oracle のモデルで出す。Driver は履歴ごとに DB を
  * 空にして行を置き、外すメンバーを最後に消してから、すべての会・ユーザー・招待・
- * メンバーについてクエリを呼び、返り値をそのまま記録する。Check は法則ごとに、記録と
+ * メンバーについてクエリを呼び、返り値をそのまま記録する。最後に会ごとに、transaction
+ * の中で出席の招待（同伴者 1 人）を書いて getConsumedSeats に tx を渡して数え、
+ * rollback で戻す。Check は法則ごとに、記録と
  * 期待値に同じ射影（数・行・名前・id）を当てて比べる。順を問わない一覧（メンバー・
  * 招待・出演者・同じ sortOrder の曲・同じ開始日時の会）は id で並べ直して比べ、並びを
  * 約束する一覧はその並びの規則も確かめる。
  *
  * 限界：同じ受領日時の受領の並び（支払いの oracle が見る）は扱わない。受領日時は
- * どれも違う値にしている。読み取りだけを見て、書き込みの action は呼ばない。
+ * どれも違う値にしている。読み取りだけを見て、書き込みの action は呼ばない。tx の中で
+ * 書くのは出席の招待 1 件（同伴者 1 人）だけで、並行する別の transaction は扱わない。
  */
 import { differs, oracleProperty, pass, violation } from "@tanstack/oracles";
 import type {
@@ -60,7 +64,7 @@ import type {
   Observation,
   Verdict,
 } from "@tanstack/oracles";
-import { eq } from "drizzle-orm";
+import { eq, TransactionRollbackError } from "drizzle-orm";
 import fc from "fast-check";
 import { db } from "@/db";
 import {
@@ -83,6 +87,7 @@ import {
 import {
   countInvitationsIssuedBy,
   getCheckInSummary,
+  getConsumedSeats,
   getEventForInvitationManagement,
   getInvitationByToken,
   getInvitationForAdmin,
@@ -307,6 +312,38 @@ function otherEventOf(plan: QueryPlan, eventId: string): string {
     : ids[(ids.indexOf(eventId) + 1) % ids.length];
 }
 
+/** transaction の中で書く、まだ commit しない出席の招待の id */
+const UNCOMMITTED = "inv-uncommitted";
+
+/**
+ * transaction の中で出席の招待（同伴者 1 人）を書き、その tx を渡して座席の消費を数える。
+ * 書いた行は rollback で戻すので、ほかの観測の DB の状態は変わらない
+ */
+async function consumedInTransaction(eventId: string): Promise<number> {
+  let consumed: number | undefined;
+  try {
+    await db.transaction(async (tx) => {
+      await tx.insert(invitations).values({
+        id: UNCOMMITTED,
+        token: UNCOMMITTED,
+        eventId,
+        status: "accepted",
+        inviterDisplayName: "書きかけ",
+      });
+      await tx
+        .insert(companions)
+        .values({ invitationId: UNCOMMITTED, name: "書きかけの同伴者" });
+      consumed = await getConsumedSeats(eventId, tx);
+      tx.rollback();
+    });
+  } catch (error) {
+    if (!(error instanceof TransactionRollbackError)) throw error;
+  }
+  if (consumed === undefined)
+    throw new Error("transaction の中で数えられなかった");
+  return consumed;
+}
+
 async function driver(
   plan: QueryPlan,
   observe: (checkpoint: string, value: unknown) => void,
@@ -367,6 +404,8 @@ async function driver(
         `perfByToken:${pi.token}`,
         await getPerformerInvitationByToken(pi.token),
       );
+    for (const e of plan.events)
+      record(`seatInTx:${e.id}`, await consumedInTransaction(e.id));
   } catch (error) {
     observe(
       "error",
@@ -403,6 +442,9 @@ function expectedQueries(plan: QueryPlan): Expected {
     put(`stats:${e}`, eventStats(plan, e));
     put(`checkin:${e}`, checkInSummary(plan, e));
     put(`seat:${e}`, seatSummary(plan, e, totalSeats));
+    // transaction の中で書いた出席（本人と同伴者 1 人）も、その tx で数えれば消費に入る
+    if (e !== MISSING)
+      put(`seatInTx:${e}`, seatSummary(plan, e, null).consumed + 2);
     put(`members:${e}`, modelEventMembers(plan, e));
     put(`options:${e}`, memberOptions(plan, e));
     put(`perfInvs:${e}`, performerInvitationList(plan, e));
@@ -475,6 +517,7 @@ const projectR1: Projection = (kind, value) => {
     case "stats":
     case "checkin":
     case "seat":
+    case "seatInTx":
     case "issued":
       return value;
     case "events":
@@ -1090,8 +1133,8 @@ oracleProperty({
   id: "queries-R1-counts",
   law: {
     statement:
-      "どの DB の状態でも、集計の数はその会の行を数えた値と一致する。出席は出席で無効化されていない招待の本人と同伴者。getEventStats の各項目、一覧カードの演目数・出席・来場、getCheckInSummary、getSeatSummary（残りは座席数 − 消費、無制限なら null）、countInvitationsIssuedBy（無効化を含む）。ほかの会の行は数えない",
-    authority: `src/lib/queries/events.ts の EventWithRole・EventStats の JSDoc と cardFigures のコメント（「無効化済みは除く」「getEventStats と同じ定義」）、src/lib/event-stats.ts の isActiveAttendance と toBillingRows のコメント、getSeatSummary・countInvitationsIssuedBy の JSDoc。${AUTHORITY_DECISION}`,
+      "どの DB の状態でも、集計の数はその会の行を数えた値と一致する。出席は出席で無効化されていない招待の本人と同伴者。getEventStats の各項目、一覧カードの演目数・出席・来場、getCheckInSummary、getSeatSummary（残りは座席数 − 消費、無制限なら null）、countInvitationsIssuedBy（無効化を含む）。getConsumedSeats に transaction を渡すと、その中で書いてまだ commit していない出席も数える。ほかの会の行は数えない",
+    authority: `src/lib/queries/events.ts の EventWithRole・EventStats の JSDoc と cardFigures のコメント（「無効化済みは除く」「getEventStats と同じ定義」）、src/lib/event-stats.ts の isActiveAttendance と toBillingRows のコメント、getSeatSummary・countInvitationsIssuedBy の JSDoc、getConsumedSeats の executor 引数（respondToInvitation と proxyChangeStatus が tx を渡して残席を判定する）。${AUTHORITY_DECISION}`,
     limits: LIMITS,
   },
   owns: [
@@ -1118,6 +1161,12 @@ oracleProperty({
           ...(v as Row),
           expectedAttendees: Number((v as Row).expectedAttendees) + 2,
         })),
+    },
+    {
+      name: "transaction の中で書いた出席を数えない",
+      law: "R1",
+      history: { constructed: CONSTRUCTED.counting.name },
+      corrupt: (trace) => corrupt(trace, "seatInTx:ev0", (v) => Number(v) - 2),
     },
   ],
 });
