@@ -37,11 +37,11 @@
 
 ### 開発・運用
 
-| 項目     | 選定                                             |
-| -------- | ------------------------------------------------ |
-| テスト   | Vitest（ユニットテスト。E2E は後から追加）       |
-| CI/CD    | GitHub Actions（リント・テスト・デプロイ自動化） |
-| リンター | ESLint                                           |
+| 項目     | 選定                                                                                                                        |
+| -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| テスト   | @tanstack/oracles（ロジックと DB を通る振る舞いの法則。Vitest で実行）、Storybook の play と VRT（画面）、Playwright（E2E） |
+| CI/CD    | GitHub Actions（リント・テスト・VRT・E2E）                                                                                  |
+| リンター | Vite+（Oxlint + Oxfmt。Oxlint の tsgolint で型検査も兼ねる）                                                                |
 
 ---
 
@@ -169,7 +169,6 @@ draft（準備中）→ inviting（招待中）→ live（当日）→ archived�
 
 - リアルタイム同期方式（SSE / WebSocket / ポーリング）
 - Web Push 通知
-- E2E テスト（Playwright）
 - 環境分離（staging / production）
 - QR コード生成ライブラリの選定
 - LINE OAuth のチャネル設定詳細
