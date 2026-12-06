@@ -18,30 +18,29 @@
 
 ### バックエンド
 
-| 項目       | 選定                                     |
-| ---------- | ---------------------------------------- |
-| API        | Hono RPC（Next.js Route Handler に配置） |
-| DB         | Cloudflare D1（SQLite ベース）           |
-| ORM        | Drizzle ORM                              |
-| 認証       | Better Auth                              |
-| セッション | DB セッション（D1 に保存）               |
+| 項目       | 選定                                                     |
+| ---------- | -------------------------------------------------------- |
+| API        | Hono RPC（Next.js Route Handler に配置）                 |
+| DB         | Turso（libSQL。SQLite 互換）。ローカルは `file:local.db` |
+| ORM        | Drizzle ORM                                              |
+| 認証       | Better Auth                                              |
+| セッション | DB セッション（Turso に保存）                            |
 
 ### インフラ
 
-| 項目             | 選定                                 |
-| ---------------- | ------------------------------------ |
-| ホスティング     | Cloudflare Pages                     |
-| サーバーサイド   | Cloudflare Workers / Pages Functions |
-| DB               | Cloudflare D1                        |
-| デプロイアダプタ | @opennextjs/cloudflare               |
+| 項目         | 選定                                |
+| ------------ | ----------------------------------- |
+| ホスティング | Vercel                              |
+| デプロイ     | Vercel の Git 連携（`vercel.json`） |
+| DB           | Turso（`@libsql/client` で接続）    |
 
 ### 開発・運用
 
-| 項目     | 選定                                             |
-| -------- | ------------------------------------------------ |
-| テスト   | Vitest（ユニットテスト。E2E は後から追加）       |
-| CI/CD    | GitHub Actions（リント・テスト・デプロイ自動化） |
-| リンター | ESLint                                           |
+| 項目     | 選定                                                                                                                        |
+| -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| テスト   | @tanstack/oracles（ロジックと DB を通る振る舞いの法則。Vitest で実行）、Storybook の play と VRT（画面）、Playwright（E2E） |
+| CI       | GitHub Actions（リント・テスト・VRT・E2E）                                                                                  |
+| リンター | Vite+（Oxlint + Oxfmt。Oxlint の tsgolint で型検査も兼ねる）                                                                |
 
 ---
 
@@ -51,7 +50,7 @@
 
 - **Better Auth** を使用
 - ソーシャルログイン: Google OAuth / LINE Login
-- セッションは **D1 に保存**（DB セッション方式）
+- セッションは **Turso に保存**（DB セッション方式）
 - サーバーサイドで即座にセッション無効化が可能
 
 ### ゲスト
@@ -169,7 +168,6 @@ draft（準備中）→ inviting（招待中）→ live（当日）→ archived�
 
 - リアルタイム同期方式（SSE / WebSocket / ポーリング）
 - Web Push 通知
-- E2E テスト（Playwright）
 - 環境分離（staging / production）
 - QR コード生成ライブラリの選定
 - LINE OAuth のチャネル設定詳細
