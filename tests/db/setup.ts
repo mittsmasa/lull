@@ -24,7 +24,8 @@ process.env.TURSO_AUTH_TOKEN = "";
 // Server Action から呼ばれる next/cache, next/navigation, @/lib/session を
 // テスト中に動かすため、最小限の no-op / 例外スロー実装に置き換える。
 vi.mock("next/cache", () => ({
-  revalidatePath: () => {},
+  // 呼び出しを oracle（checkin.oracle.db.test.ts の R5）が読む
+  revalidatePath: vi.fn(),
   revalidateTag: () => {},
 }));
 
