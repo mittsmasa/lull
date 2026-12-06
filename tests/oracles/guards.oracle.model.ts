@@ -1,6 +1,6 @@
 /*
  * guards.oracle.db.test.ts のモデル。本番（src/）は import しない。
- * 会の世界（段階、メンバー、出演者招待、演目、ゲスト招待）を持ち、ガード表から
+ * 会の世界（段階、メンバー、出演者招待、演目、ゲスト招待、消えた親の子の行）を持ち、ガード表から
  * 各操作が通るかを決め、通った操作だけが世界を変える（法則 G1〜G4）。
  * ガード表の各行の根拠は docs/requirements.md（行番号は行のコメント）。
  */
@@ -26,16 +26,22 @@ export const PEOPLE: ReadonlyArray<Person> = [
   "newcomer",
 ];
 
+/**
+ * 表示名の欄に送る値。null なら通る名前、文字列なら空か空白だけの名前
+ * （requirements.md L22・L125-126: 表示名は 1〜50 文字）
+ */
+export type Blank = string | null;
+
 export type Action =
   | { kind: "updateEvent" }
   | { kind: "deleteEvent" }
   | { kind: "setStatus"; to: Stage }
-  | { kind: "createPerformerInvitation" }
-  | { kind: "updateDisplayName" }
+  | { kind: "createPerformerInvitation"; blank: Blank }
+  | { kind: "updateDisplayName"; blank: Blank }
   | { kind: "removeMember"; target: Person }
   | { kind: "invalidatePerformerInvitation"; pick: number }
   | { kind: "deletePerformerInvitation"; pick: number }
-  | { kind: "acceptPerformerInvitation"; pick: number }
+  | { kind: "acceptPerformerInvitation"; pick: number; blank: Blank }
   | { kind: "createProgram" }
   | { kind: "updateProgram"; pick: number }
   | { kind: "deleteProgram"; pick: number }
@@ -63,6 +69,12 @@ export type GuestInvitation = {
   issuer: Person | null;
   inviterDisplayName: string;
   guestName: string | null;
+  /** 本人の来場記録（checkedIn と checkedInAt がそろって立つ） */
+  checkedIn: boolean;
+  /** 同伴者の数 */
+  companions: number;
+  /** 取消されていない受領の合計 */
+  paid: number;
 };
 
 /**
@@ -79,10 +91,15 @@ export type World = {
   programs: Array<Program | null>;
   order: number[];
   guestInvitations: Array<GuestInvitation | null>;
+  /** 親（演目・ゲスト招待）が消えたのに残った子の行（曲・出演者・同伴者・受領）の数 */
+  orphans: number;
 };
 
-/** 操作の結果。ok は通った、refused は断った、login はログインページへ戻した */
-export type Outcome = "ok" | "refused" | "login";
+/**
+ * 操作の結果。ok は通った、refused は断った、login はログインページへ戻した、
+ * login:join はログイン後にその出演者招待のページへ戻るようにして戻した
+ */
+export type Outcome = "ok" | "refused" | "login" | "login:join";
 
 export type Expectation = { outcome: Outcome | null; world: World };
 
@@ -91,12 +108,17 @@ export function initialWorld(stage: Stage): World {
   const guest = (
     status: GuestInvitation["status"],
     invalidated: boolean,
+    extra: Partial<GuestInvitation> = {},
   ): GuestInvitation => ({
     status,
     invalidated,
     issuer: "issuer",
     inviterDisplayName: "発行者",
     guestName: null,
+    checkedIn: false,
+    companions: 0,
+    paid: 0,
+    ...extra,
   });
   return {
     exists: true,
@@ -137,7 +159,12 @@ export function initialWorld(stage: Stage): World {
       guest("declined", false),
       guest("pending", false),
       guest("pending", true),
+      // 来場済みで同伴者 1 人、3000 円受領済みの出席
+      guest("accepted", false, { checkedIn: true, companions: 1, paid: 3000 }),
+      // 返金待ち（受領が残ったままの無効化済みの欠席）
+      guest("declined", true, { paid: 3000 }),
     ],
+    orphans: 0,
   };
 }
 
@@ -236,6 +263,16 @@ function accept(world: World, actor: Person, pick: number, index: number) {
   };
 }
 
+/** 出席 → 欠席。同伴者と、本人と同伴者の来場記録を消す（L200・L221）。受領は残る */
+function toDeclined(inv: GuestInvitation): GuestInvitation {
+  return { ...inv, status: "declined", checkedIn: false, companions: 0 };
+}
+
+/** 返金待ち: 出席でないのに受領が残る（src/lib/payment.ts の isRefundPending の JSDoc） */
+function refundPending(inv: GuestInvitation): boolean {
+  return inv.status !== "accepted" && inv.paid > 0;
+}
+
 /** ゲスト招待への操作（無効化・代理変更・削除）。断るなら undefined */
 function guestEffect(
   action: Extract<
@@ -246,21 +283,22 @@ function guestEffect(
 ): GuestInvitation | null | undefined {
   switch (action.kind) {
     case "invalidateInvitation":
-      // 出席の無効化は欠席にして席を返す（座席の法則は seats oracle）
+      // 出席の無効化は欠席にする（L34・L294）。欠席にするので来場記録と同伴者も消す（L221）
       if (inv.invalidated) return undefined;
-      return {
-        ...inv,
-        invalidated: true,
-        status: inv.status === "accepted" ? "declined" : inv.status,
-      };
-    case "proxyChangeStatus": {
+      return inv.status === "accepted"
+        ? { ...toDeclined(inv), invalidated: true }
+        : { ...inv, invalidated: true };
+    case "proxyChangeStatus":
       // pending と無効化済みは代理変更の対象外。出席 ⇄ 欠席（L302）
-      const from = action.accept ? "declined" : "accepted";
-      if (inv.invalidated || inv.status !== from) return undefined;
-      return { ...inv, status: action.accept ? "accepted" : "declined" };
-    }
+      if (
+        inv.invalidated ||
+        inv.status !== (action.accept ? "declined" : "accepted")
+      )
+        return undefined;
+      return action.accept ? { ...inv, status: "accepted" } : toDeclined(inv);
     case "deleteInvitation":
-      return inv.invalidated ? null : undefined;
+      // 消せるのは無効化済みだけ。返金待ちの受領が残る招待は消さない
+      return inv.invalidated && !refundPending(inv) ? null : undefined;
   }
 }
 
@@ -270,13 +308,21 @@ export function stepWorld(
   { actor, action }: Step,
   index: number,
 ): Result {
-  if (actor === "anon") return { outcome: "login", world };
+  // 未ログインはログインへ。受諾はログイン後にその招待のページへ戻す（L61）
+  if (actor === "anon")
+    return {
+      outcome:
+        action.kind === "acceptPerformerInvitation" ? "login:join" : "login",
+      world,
+    };
   const refused: Result = { outcome: "refused", world };
   const ok = (next: Partial<World>): Result => ({
     outcome: "ok",
     world: { ...world, ...next },
   });
   if (!world.exists) return refused;
+  // 空か空白だけの表示名は、誰がどの段階で送っても断る（L22・L125-126）
+  if ("blank" in action && action.blank !== null) return refused;
   if (action.kind === "acceptPerformerInvitation")
     return accept(world, actor, action.pick, index);
 
@@ -398,6 +444,9 @@ export function stepWorld(
             issuer: actor,
             inviterDisplayName: me.displayName,
             guestName: `ゲスト${index}`,
+            checkedIn: false,
+            companions: 0,
+            paid: 0,
           },
         ],
       });

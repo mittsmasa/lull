@@ -3,7 +3,8 @@
  * 決め、断ったときは DB を何も変えないことを保証する。主催者・出演者・ゲスト招待を
  * 発行した出演者・メンバーでない人・未ログインの人が、段階を変えながら操作を重ね、
  * 各操作の結果（通った・断った・ログインへ戻した）と、会の世界（段階・メンバー・
- * 出演者招待・演目・ゲスト招待）を DB から読んで比べる。対象は events・performers・
+ * 出演者招待・演目・ゲスト招待とその来場記録・同伴者・受領、親を失った子の行）を
+ * DB から読んで比べる。対象は events・performers・
  * program・invitations の action と、出演者招待の受諾（acceptPerformerInvitation）。
  *
  * ```ts
@@ -12,32 +13,44 @@
  * await createProgram(eventId, input)          // → finished 以外でメンバーなら通る
  * await invalidateInvitation(eventId, id)      // → 主催者か、その招待を発行した出演者だけ
  * await acceptPerformerInvitation(token, name) // → 本人の受諾済みとメンバーは何も変えずに通る
+ * await acceptPerformerInvitation(token, "\u3000") // → { error }: 空白だけの表示名
+ * await acceptPerformerInvitation(token, name) // → /?returnTo=/join/<token> へ（未ログインのとき）
+ * await proxyChangeStatus(eventId, id, "declined") // → 来場記録と同伴者が消え、受領は残る
+ * await deleteInvitation(eventId, id)          // → { error }: 返金待ちの受領が残るとき
  * // 断ったとき → { error }。DB は呼ぶ前と同じ
  * ```
  *
  * 間違えやすいのは、役割と段階が同時に効く操作。出演者は演目を変えられるが、出演者を
  * 消せない。ゲスト招待の無効化は、出演者でも自分が発行した招待なら通る。終了した会の
- * 受諾済みの出演者招待は、期限切れにならず本人を会へ通す。
+ * 受諾済みの出演者招待は、期限切れにならず本人を会へ通す。無効化済みの欠席でも、
+ * 受領が残っていれば（返金待ち）消せない。出席を欠席にするのは代理変更だけでなく
+ * 出席の無効化もで、どちらでも来場記録と同伴者が消える。
  *
  * 動く部品は、ガード表（操作ごとの通る段階と通る人）と、会の世界。ガード表は
  * requirements.md の段階の節と §4 の権限表から引く。会の世界は、通った操作の効果
  * だけで変わる。
  *
  * 法則は 4 つ。
- * G1：どの操作・段階・人・対象でも、ガード表の行と対象の状態をすべて満たすときだけ
- *     通る。未ログインはログインページへ戻す。会を消したあとは、どの操作も断る。
+ * G1：どの操作・段階・人・対象でも、ガード表の行と対象の状態をすべて満たし、表示名が
+ *     空でも空白だけでもないときだけ通る。返金待ちの招待は消せない。未ログインは
+ *     ログインページへ戻し、出演者招待の受諾ではログイン後にその招待へ戻るようにする。
+ *     会を消したあとは、どの操作も断る。
  * G2：断った呼び出しは DB を何も変えない（Better Auth の session / verification を
  *     除く全テーブルが、呼ぶ前と同じ）。
  * G3：段階の変更は draft→published、published→draft / ongoing、ongoing→finished
  *     だけ通り、通ったら段階はその値になる。
- * G4：通った操作は、その操作の効果だけを会の世界に起こす。ほかの会は変わらない。
+ * G4：通った操作は、その操作の効果だけを会の世界に起こす。欠席にすると来場記録と
+ *     同伴者が消える。消した演目や招待の子の行（曲・出演者・同伴者・受領）は残らない。
+ *     ほかの会は変わらない。
  * 法則が破れると、出演者が他人の招待を消す、終了した会の演目が書き換わる、断られた
  * のに半分だけ保存される、といったことが起きる。
  *
  * 履歴は、開始の段階（4 つ）と、5 人のうち誰かの操作を 8 件まで並べたもの。段階の
  * 変更と会の削除も操作に混ぜる。招待や演目を指す操作は、5 回に 1 回ほかの会の行を
- * 指す（この会には無いので、断るか何も変えない）。会は座席無制限・会費 0 円にして、座席と請求で断られ
- * ないようにする（座席は seats oracle が見る）。モデル（guards.oracle.model.ts）は
+ * 指す（この会には無いので、断るか何も変えない）。表示名の欄は 4 回に 1 回、空か
+ * 空白だけ（全角を含む）の名前を送る。ゲスト招待には、来場済みで同伴者と受領のある
+ * 出席と、返金待ちの欠席を置く。会は座席無制限・会費 0 円にして、座席と請求で断られ
+ * ないようにする（座席は seats oracle が見る）。子の行は会で絞らず DB 全体で数える。モデル（guards.oracle.model.ts）は
  * 法則の文から各操作の結果と、そのあとの会の世界を出す。Driver は履歴ごとに test DB
  * を空にし、factories で会を作り、操作する人でログインして action を呼ぶ。新しく
  * できた行は、作られた順に追う。
@@ -45,7 +58,8 @@
  * 限界：段階で断らない出演者招待の削除と演目の表示切り替え（文書に段階の決まりがない）
  * は、全段階で通るものとして見る。演目の並びは関係（どれが前か）だけを見て、番号の
  * 詰め方は programs.oracle.db.test.ts に任せる。フォームの検証は event-form oracle、
- * 座席は seats oracle、受領と返金待ちの削除制限は扱わない。直列の履歴だけを見る。
+ * 座席は seats oracle、受領の記録と解除は receipts oracle に任せる。表示名は 50 文字を
+ * 超える名前と前後の空白の削り方を見ない。直列の履歴だけを見る。
  */
 import { createHash } from "node:crypto";
 import { differs, oracleProperty, pass, violation } from "@tanstack/oracles";
@@ -86,6 +100,7 @@ import { acceptPerformerInvitation } from "@/app/join/[token]/_actions";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import {
+  addCompanion,
   addEventMember,
   addInvitation,
   addPerformerInvitation,
@@ -116,9 +131,11 @@ import {
 } from "./guards.oracle.model";
 
 const {
+  companions,
   eventMembers,
   events,
   invitations,
+  payments,
   performerInvitations,
   programPerformers,
   programPieces,
@@ -129,6 +146,11 @@ const {
 // 履歴の文法
 // ============================================================
 
+/** 表示名の欄。4 回に 1 回、空か空白だけ（全角の空白も含む）の名前を送る */
+const blankArb = fc.oneof(
+  { arbitrary: fc.constant(null), weight: 3 },
+  fc.constantFrom("", "  ", "\u3000"),
+);
 /** 0 以上はこの会の行、負は他の会の行（5 回に 1 回） */
 const pickArb = fc.oneof(
   { arbitrary: fc.nat({ max: 5 }), weight: 4 },
@@ -147,8 +169,14 @@ const actionArb: fc.Arbitrary<Action> = fc.oneof(
     }),
     weight: 3,
   },
-  fc.record({ kind: fc.constant("createPerformerInvitation" as const) }),
-  fc.record({ kind: fc.constant("updateDisplayName" as const) }),
+  fc.record({
+    kind: fc.constant("createPerformerInvitation" as const),
+    blank: blankArb,
+  }),
+  fc.record({
+    kind: fc.constant("updateDisplayName" as const),
+    blank: blankArb,
+  }),
   fc.record({
     kind: fc.constant("removeMember" as const),
     target: fc.constantFrom(...PEOPLE),
@@ -165,6 +193,7 @@ const actionArb: fc.Arbitrary<Action> = fc.oneof(
     arbitrary: fc.record({
       kind: fc.constant("acceptPerformerInvitation" as const),
       pick: pickArb,
+      blank: blankArb,
     }),
     weight: 2,
   },
@@ -329,18 +358,39 @@ async function readState(ids: Ids): Promise<ObservedState> {
     const row = await db.query.invitations.findFirst({
       where: eq(invitations.id, id),
     });
-    guests.push(
-      row
-        ? {
-            status: row.status,
-            invalidated: row.invalidatedAt !== null,
-            issuer: personOfMember(row.memberId),
-            inviterDisplayName: row.inviterDisplayName,
-            guestName: row.guestName,
-          }
-        : null,
-    );
+    if (!row) {
+      guests.push(null);
+      continue;
+    }
+    const companionRows = await db
+      .select({ id: companions.id })
+      .from(companions)
+      .where(eq(companions.invitationId, id));
+    const paymentRows = await db
+      .select({ amount: payments.amount, voidedAt: payments.voidedAt })
+      .from(payments)
+      .where(eq(payments.invitationId, id));
+    guests.push({
+      status: row.status,
+      invalidated: row.invalidatedAt !== null,
+      issuer: personOfMember(row.memberId),
+      inviterDisplayName: row.inviterDisplayName,
+      guestName: row.guestName,
+      checkedIn: checkedInOf(row),
+      companions: companionRows.length,
+      paid: paymentRows
+        .filter((p) => p.voidedAt === null)
+        .reduce((sum, p) => sum + p.amount, 0),
+    });
   }
+  // 親が消えたのに残った子の行。会の id で絞らず DB 全体を数える
+  const [{ orphans }] = await db.all<{ orphans: number }>(sql`
+    SELECT
+      (SELECT count(*) FROM program_pieces WHERE program_id NOT IN (SELECT id FROM programs))
+      + (SELECT count(*) FROM program_performers WHERE program_id NOT IN (SELECT id FROM programs))
+      + (SELECT count(*) FROM companions WHERE invitation_id NOT IN (SELECT id FROM invitations))
+      + (SELECT count(*) FROM payments WHERE invitation_id NOT IN (SELECT id FROM invitations))
+      AS orphans`);
   return {
     exists: event !== undefined,
     status: (event?.status ?? "draft") as Stage,
@@ -354,7 +404,20 @@ async function readState(ids: Ids): Promise<ObservedState> {
       .sort((a, b) => a[1] - b[1] || a[0] - b[0])
       .map(([i]) => i),
     guestInvitations: guests,
+    orphans,
   };
+}
+
+/**
+ * 来場記録。旗（checkedIn）と時刻（checkedInAt）はそろって立つ。片方だけなら
+ * true とも false とも違う値にして、モデルとの食い違いとして見せる
+ */
+function checkedInOf(row: {
+  checkedIn: boolean;
+  checkedInAt: number | null;
+}): boolean {
+  if (row.checkedIn === (row.checkedInAt !== null)) return row.checkedIn;
+  return `checkedIn=${row.checkedIn},checkedInAt=${row.checkedInAt}` as never;
 }
 
 /** ほかの会とその演目・招待・出演者招待・メンバーの行 */
@@ -427,6 +490,26 @@ async function setup(stage: Stage): Promise<Ids> {
       invalidatedAt,
     });
   }
+  // 来場済みで同伴者 1 人、3000 円受領済みの出席
+  const attended = await addInvitation({
+    eventId: event.id,
+    memberId: issuerMember,
+    inviterDisplayName: "発行者",
+    status: "accepted",
+    checkedIn: true,
+    checkedInAt: 1000,
+    payments: [{ amount: 3000, method: "cash", receivedAt: 1 }],
+  });
+  await addCompanion({ invitationId: attended.id });
+  // 返金待ち（受領が残ったままの無効化済みの欠席）
+  await addInvitation({
+    eventId: event.id,
+    memberId: issuerMember,
+    inviterDisplayName: "発行者",
+    status: "declined",
+    invalidatedAt: 1,
+    payments: [{ amount: 3000, method: "cash", receivedAt: 1 }],
+  });
   // ほかの会（主催者は同じ人）。どの操作でも変わらないこと
   const other = await createEvent({ status: stage, totalSeats: null });
   await addEventMember({
@@ -472,10 +555,18 @@ function classify(result: unknown): Outcome {
   if (typeof result === "object" && "error" in result) return "refused";
   return "ok";
 }
-function classifyThrown(error: unknown): Outcome | undefined {
+function classifyThrown(
+  error: unknown,
+  token: string | null,
+): Outcome | undefined {
   const message = error instanceof Error ? error.message : "";
-  if (message === "REDIRECT:/" || message.startsWith("REDIRECT:/?returnTo="))
-    return "login";
+  if (message === "REDIRECT:/") return "login";
+  // 受諾はログイン後にその招待のページ（/join/<token>）へ戻す。ほかの戻り先は例外のまま
+  if (
+    token !== null &&
+    message === `REDIRECT:/?returnTo=${encodeURIComponent(`/join/${token}`)}`
+  )
+    return "login:join";
   if (message.startsWith("REDIRECT:/events")) return "ok";
   return undefined;
 }
@@ -506,6 +597,12 @@ const at = (
   return i === undefined ? "missing" : list[i];
 };
 
+/** pick が指す出演者招待の token（他の会の招待は token を追わない） */
+const tokenOf = (ids: Ids, pick: number) =>
+  ids.tokens.get(
+    at(ids.performerInvitations, ids.foreign.performerInvitations, pick),
+  ) ?? "missing-token";
+
 async function act(ids: Ids, action: Action, index: number): Promise<unknown> {
   const e = ids.eventId;
   const programInput = async () => ({
@@ -527,10 +624,14 @@ async function act(ids: Ids, action: Action, index: number): Promise<unknown> {
       return createPerformerInvitation(
         e,
         null,
-        form({ displayName: `新人${index}` }),
+        form({ displayName: action.blank ?? `新人${index}` }),
       );
     case "updateDisplayName":
-      return updateDisplayName(e, null, form({ displayName: `名${index}` }));
+      return updateDisplayName(
+        e,
+        null,
+        form({ displayName: action.blank ?? `名${index}` }),
+      );
     case "removeMember":
       return removeMember(e, await memberIdOf(ids, action.target));
     case "invalidatePerformerInvitation":
@@ -551,17 +652,11 @@ async function act(ids: Ids, action: Action, index: number): Promise<unknown> {
           action.pick,
         ),
       );
-    case "acceptPerformerInvitation": {
-      const id = at(
-        ids.performerInvitations,
-        ids.foreign.performerInvitations,
-        action.pick,
-      );
+    case "acceptPerformerInvitation":
       return acceptPerformerInvitation(
-        ids.tokens.get(id) ?? "missing-token",
-        `参加${index}`,
+        tokenOf(ids, action.pick),
+        action.blank ?? `参加${index}`,
       );
-    }
     case "createProgram":
       return createProgram(e, await programInput());
     case "updateProgram":
@@ -636,7 +731,12 @@ async function driver(
       try {
         outcome = classify(await act(ids, s.action, index));
       } catch (error) {
-        outcome = classifyThrown(error);
+        outcome = classifyThrown(
+          error,
+          s.action.kind === "acceptPerformerInvitation"
+            ? tokenOf(ids, s.action.pick)
+            : null,
+        );
         if (outcome === undefined) throw error;
       }
       observe(`outcome#${index}`, outcome);
@@ -711,6 +811,9 @@ const STATES = {
   anon: "未ログインの操作をログインへ戻す",
   reorder: "演目を並べ替える",
   foreignRow: "主催者が他の会の招待や演目を指して、他の会は変わらない",
+  blankName: "空か空白だけの表示名を断る",
+  declineAttended: "来場済みの出席を欠席にし、来場記録と同伴者を消す",
+  refundPending: "返金待ちの受領が残る招待の削除を断られる",
 } as const;
 type StateName = (typeof STATES)[keyof typeof STATES];
 const ALL_STATES = Object.values(STATES) as StateName[];
@@ -739,6 +842,8 @@ function reached(
         states.add(ok ? STATES.advance : STATES.badTransition);
       return;
     }
+    if ("blank" in action && action.blank !== null)
+      states.add(STATES.blankName);
     if (action.kind === "acceptPerformerInvitation") {
       const i = pickIndex(before.performerInvitations.length, action.pick);
       const inv = i === undefined ? null : before.performerInvitations[i];
@@ -759,6 +864,29 @@ function reached(
       const inv = i === undefined ? null : before.guestInvitations[i];
       if (ok && inv?.issuer === actor) states.add(STATES.issuerInvalidates);
       if (inv && inv.issuer !== actor) states.add(STATES.othersInvitation);
+    }
+    if (
+      ok &&
+      (action.kind === "invalidateInvitation" ||
+        action.kind === "proxyChangeStatus")
+    ) {
+      const i = pickIndex(before.guestInvitations.length, action.pick);
+      const inv = i === undefined ? null : before.guestInvitations[i];
+      if (
+        inv?.checkedIn &&
+        expected[k + 1].world.guestInvitations[i ?? 0]?.status === "declined"
+      )
+        states.add(STATES.declineAttended);
+    }
+    if (
+      action.kind === "deleteInvitation" &&
+      roleOk &&
+      guard.stages.includes(before.status)
+    ) {
+      const i = pickIndex(before.guestInvitations.length, action.pick);
+      const inv = i === undefined ? null : before.guestInvitations[i];
+      if (inv?.invalidated && inv.status !== "accepted" && inv.paid > 0)
+        states.add(STATES.refundPending);
     }
     if (action.kind === "removeMember" && me?.role === "organizer") {
       const linked = before.programs.some((p) =>
@@ -799,7 +927,7 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<GuardHistory>> = {
     name: "下書きで出演者招待を発行・無効化（2 回目は断る）・削除し、公開してゲスト招待を発行し、開催を始める",
     enters: [STATES.advance],
     build: built("draft", [
-      step("organizer", { kind: "createPerformerInvitation" }),
+      step("organizer", { kind: "createPerformerInvitation", blank: null }),
       step("organizer", { kind: "invalidatePerformerInvitation", pick: 0 }),
       step("organizer", { kind: "invalidatePerformerInvitation", pick: 0 }),
       step("organizer", { kind: "deletePerformerInvitation", pick: 0 }),
@@ -820,7 +948,7 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<GuardHistory>> = {
     enters: [STATES.roleRefused],
     build: built("published", [
       step("newcomer", { kind: "createGuestInvitation" }),
-      step("performer", { kind: "createPerformerInvitation" }),
+      step("performer", { kind: "createPerformerInvitation", blank: null }),
       step("performer", { kind: "removeMember", target: "issuer" }),
     ]),
   },
@@ -851,23 +979,39 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<GuardHistory>> = {
     name: "メンバーでない人が下書きの会の出演者招待を受け、表示名を変える",
     enters: [STATES.newcomerJoins],
     build: built("draft", [
-      step("newcomer", { kind: "acceptPerformerInvitation", pick: 0 }),
-      step("newcomer", { kind: "updateDisplayName" }),
+      step("newcomer", {
+        kind: "acceptPerformerInvitation",
+        pick: 0,
+        blank: null,
+      }),
+      step("newcomer", { kind: "updateDisplayName", blank: null }),
     ]),
   },
   [STATES.memberOpens]: {
     name: "出演者が未受諾の出演者招待を開く",
     enters: [STATES.memberOpens],
     build: built("published", [
-      step("issuer", { kind: "acceptPerformerInvitation", pick: 0 }),
+      step("issuer", {
+        kind: "acceptPerformerInvitation",
+        pick: 0,
+        blank: null,
+      }),
     ]),
   },
   [STATES.finishedAccepted]: {
     name: "終了した会で、受諾した本人が出演者招待を開く",
     enters: [STATES.finishedAccepted],
     build: built("finished", [
-      step("performer", { kind: "acceptPerformerInvitation", pick: 2 }),
-      step("newcomer", { kind: "acceptPerformerInvitation", pick: 0 }),
+      step("performer", {
+        kind: "acceptPerformerInvitation",
+        pick: 2,
+        blank: null,
+      }),
+      step("newcomer", {
+        kind: "acceptPerformerInvitation",
+        pick: 0,
+        blank: null,
+      }),
     ]),
   },
   [STATES.linkedRemove]: {
@@ -903,7 +1047,7 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<GuardHistory>> = {
     name: "未ログインで出演者招待を開く",
     enters: [STATES.anon],
     build: built("published", [
-      step("anon", { kind: "acceptPerformerInvitation", pick: 0 }),
+      step("anon", { kind: "acceptPerformerInvitation", pick: 0, blank: null }),
     ]),
   },
   [STATES.reorder]: {
@@ -913,6 +1057,37 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<GuardHistory>> = {
       step("performer", { kind: "createProgram" }),
       step("issuer", { kind: "reorderPrograms" }),
       step("performer", { kind: "deleteProgram", pick: 1 }),
+    ]),
+  },
+  [STATES.blankName]: {
+    name: "空か空白だけの表示名で、出演者招待の発行・受諾・表示名の変更をする",
+    enters: [STATES.blankName],
+    build: built("published", [
+      step("organizer", { kind: "createPerformerInvitation", blank: "  " }),
+      step("newcomer", {
+        kind: "acceptPerformerInvitation",
+        pick: 0,
+        blank: "",
+      }),
+      step("performer", { kind: "updateDisplayName", blank: "\u3000" }),
+    ]),
+  },
+  [STATES.declineAttended]: {
+    name: "来場済みの出席を代理で欠席にし、無効化して消そうとする",
+    enters: [STATES.declineAttended],
+    build: built("ongoing", [
+      step("organizer", { kind: "proxyChangeStatus", pick: 3, accept: false }),
+      step("organizer", { kind: "invalidateInvitation", pick: 3 }),
+      step("organizer", { kind: "deleteInvitation", pick: 3 }),
+    ]),
+  },
+  [STATES.refundPending]: {
+    name: "主催者と発行者が返金待ちの招待を消そうとし、主催者が来場済みの出席を無効化する",
+    enters: [STATES.refundPending],
+    build: built("published", [
+      step("issuer", { kind: "deleteInvitation", pick: 4 }),
+      step("organizer", { kind: "invalidateInvitation", pick: 3 }),
+      step("organizer", { kind: "deleteInvitation", pick: 4 }),
     ]),
   },
   [STATES.foreignRow]: {
@@ -956,9 +1131,9 @@ function corruptLast(
 }
 
 const AUTHORITY_DECISION =
-  "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05: 段階と役割のガードの法則 G1〜G4 を採用";
+  "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05: 段階と役割のガードの法則 G1〜G4 を採用。2026-12-06: 表示名の検証、受諾のログイン後の戻り先、返金待ちの削除制限、来場記録と同伴者のリセット、子の行の削除まで法則を広げる";
 const LIMITS =
-  "出演者招待の削除と演目の表示切り替えは文書に段階の決まりがなく、全段階で通るとして見る。演目の番号の詰め方は programs oracle、フォームの検証は event-form oracle、座席は seats oracle に任せる。会は座席無制限・会費 0 円で、受領と返金待ちの削除制限は扱わない。直列の履歴だけ、操作は 8 件まで";
+  "出演者招待の削除と演目の表示切り替えは文書に段階の決まりがなく、全段階で通るとして見る。演目の番号の詰め方は programs oracle、フォームの検証は event-form oracle、座席は seats oracle に任せる。会は座席無制限・会費 0 円にし、受領は返金待ちの判定のために置いた行だけ（受領の記録と解除は receipts oracle）。表示名は空か空白だけの名前と通る名前だけを送り、50 文字を超える名前と前後の空白の削り方は見ない。直列の履歴だけ、操作は 8 件まで";
 
 const shared = {
   model: (plan: GuardHistory) => expectedGuards(plan),
@@ -975,8 +1150,8 @@ oracleProperty({
   id: "guards-G1-table",
   law: {
     statement:
-      "どの操作・段階・人・対象でも、ガード表の行（通る段階・通る人）と対象の状態をすべて満たすときだけ通る。未ログインはログインページへ戻す。会を消したあとは、どの操作も断る",
-    authority: `docs/requirements.md L86-89・L94-105・L116-117（会）、L127-146（メンバー・出演者招待）、L31・L137（受諾）、L165（演目）、L208-209・L302（ゲスト招待）、§4 権限表と注 ○*。${AUTHORITY_DECISION}`,
+      "どの操作・段階・人・対象でも、ガード表の行（通る段階・通る人）と対象の状態をすべて満たし、表示名が空でも空白だけでもないときだけ通る。返金待ちの受領が残る招待は削除できない。未ログインはログインページへ戻し、出演者招待の受諾ではログイン後にその招待のページへ戻るようにする。会を消したあとは、どの操作も断る",
+    authority: `docs/requirements.md L22・L125-126（表示名は 1〜50 文字）、L61（ログイン後に元のページへ戻す）、src/lib/payment.ts の isRefundPending の JSDoc（返金待ち）、L86-89・L94-105・L116-117（会）、L127-146（メンバー・出演者招待）、L31・L137（受諾）、L165（演目）、L208-209・L302（ゲスト招待）、§4 権限表と注 ○*。${AUTHORITY_DECISION}`,
     limits: LIMITS,
   },
   owns: [
@@ -1009,6 +1184,8 @@ oracleProperty({
     STATES.linkedRemove,
     STATES.afterDelete,
     STATES.anon,
+    STATES.blankName,
+    STATES.refundPending,
   ]),
   check: (_plan, observations, expected) =>
     eachStep(expected, observations, "G1", (i) =>
@@ -1033,6 +1210,24 @@ oracleProperty({
       law: "G1",
       history: { constructed: CONSTRUCTED[STATES.stageRefused].name },
       corrupt: (trace) => corruptLast(trace, "outcome#", () => "ok"),
+    },
+    {
+      name: "calibration: G1 空白だけの表示名に変えられる",
+      law: "G1",
+      history: { constructed: CONSTRUCTED[STATES.blankName].name },
+      corrupt: (trace) => corruptLast(trace, "outcome#", () => "ok"),
+    },
+    {
+      name: "calibration: G1 返金待ちの招待を消せる",
+      law: "G1",
+      history: { constructed: CONSTRUCTED[STATES.refundPending].name },
+      corrupt: (trace) => corruptLast(trace, "outcome#", () => "ok"),
+    },
+    {
+      name: "calibration: G1 未ログインの受諾がログイン後に招待へ戻らない",
+      law: "G1",
+      history: { constructed: CONSTRUCTED[STATES.anon].name },
+      corrupt: (trace) => corruptLast(trace, "outcome#", () => "login"),
     },
   ],
 });
@@ -1070,6 +1265,8 @@ oracleProperty({
     STATES.linkedRemove,
     STATES.afterDelete,
     STATES.anon,
+    STATES.blankName,
+    STATES.refundPending,
   ]),
   check: (_plan, observations, expected) =>
     eachStep(expected, observations, "G2", (i) => {
@@ -1145,8 +1342,8 @@ oracleProperty({
   id: "guards-G4-effects",
   law: {
     statement:
-      "通った操作は、その操作の効果だけを会の世界（段階・名前・表示切り替え・メンバー・出演者招待・演目の中身と前後・ゲスト招待）に起こす。ほかの会は変わらない",
-    authority: `docs/requirements.md §3.3（出演者の削除は受けた招待も消す、発行したゲスト招待は残る L145）、L31・L136-137（受諾と無効化）、§3.4（演目）、§3.5（無効化と代理変更）、L119（会の削除で全部消える）。${AUTHORITY_DECISION}`,
+      "通った操作は、その操作の効果だけを会の世界（段階・名前・表示切り替え・メンバー・出演者招待・演目の中身と前後・ゲスト招待の状態・来場記録・同伴者・受領）に起こす。出席を欠席にすると（代理変更でも無効化でも）来場記録と同伴者が消え、受領は残る。演目や招待を消すと、その曲・出演者・同伴者・受領の行も残らない。ほかの会は変わらない",
+    authority: `docs/requirements.md L200・L221（欠席にすると同伴者と来場記録が消える）、L34・L294（出席の無効化は欠席にする）、L119（カスケード削除）、§3.3（出演者の削除は受けた招待も消す、発行したゲスト招待は残る L145）、L31・L136-137（受諾と無効化）、§3.4（演目）、§3.5（無効化と代理変更）、L119（会の削除で全部消える）。${AUTHORITY_DECISION}`,
     limits: LIMITS,
   },
   owns: [
@@ -1175,6 +1372,7 @@ oracleProperty({
     STATES.afterDelete,
     STATES.reorder,
     STATES.foreignRow,
+    STATES.declineAttended,
   ]),
   check: (_plan, observations, expected) =>
     eachStep(expected, observations, "G4", (i) => {
@@ -1217,6 +1415,31 @@ oracleProperty({
             ),
           };
         }),
+    },
+    {
+      name: "calibration: G4 欠席にしても来場記録と同伴者が残る",
+      law: "G4",
+      history: { constructed: CONSTRUCTED[STATES.declineAttended].name },
+      corrupt: (trace) =>
+        corruptLast(trace, "state#", (v) => {
+          const state = v as ObservedState;
+          return {
+            ...state,
+            guestInvitations: state.guestInvitations.map((g, i) =>
+              g && i === 3 ? { ...g, checkedIn: true, companions: 1 } : g,
+            ),
+          };
+        }),
+    },
+    {
+      name: "calibration: G4 演目を消しても曲と出演者の行が残る",
+      law: "G4",
+      history: { constructed: CONSTRUCTED[STATES.reorder].name },
+      corrupt: (trace) =>
+        corruptLast(trace, "state#", (v) => ({
+          ...(v as ObservedState),
+          orphans: 2,
+        })),
     },
     {
       name: "calibration: G4 他の会の招待が消える",
