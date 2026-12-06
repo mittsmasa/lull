@@ -14,7 +14,7 @@ pnpm build            # プロダクションビルド
 pnpm lint             # vp check（Oxfmt + Oxlint + 型検査。next typegen 込み）
 pnpm lint:fix         # vp check --fix（整形と lint の自動修正）
 pnpm format           # vp fmt（Oxfmt で整形）
-pnpm test             # vp test watch（Storybook のテストを watch。oracle は走らない）
+pnpm test             # vp test watch（Storybook のテストを watch。oracle は走らない。単体・DB の観点は tests/oracles に法則として書く）
 pnpm test:vrt         # Storybook のテストと VRT を 1 回実行
 pnpm test:oracles     # oracle テスト（@tanstack/oracles）を 1 回実行。DB を通る oracle も続けて走る。CI でも走る
 pnpm oracles:gaps     # oracle の gap check（重いので CI には入れていない）
