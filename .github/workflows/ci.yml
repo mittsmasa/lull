@@ -26,13 +26,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
 
-  test:
-    name: Test (${{ matrix.project }})
+  # 単体・DB のテストは oracle に置き換えたので、vp test の project は storybook だけ
+  storybook:
+    name: Test (storybook)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [unit, db, storybook]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,9 +40,8 @@ jobs:
           node-version-file: package.json
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - if: matrix.project == 'storybook'
-        run: npx playwright install chromium --with-deps
-      - run: pnpm exec vp test run --project ${{ matrix.project }} --passWithNoTests
+      - run: npx playwright install chromium --with-deps
+      - run: pnpm exec vp test run --project storybook
 
   # oracle テストは vite.config.ts の projects に入れていないため、
   # vp test ではなく専用 config の Vitest で走らせる。
