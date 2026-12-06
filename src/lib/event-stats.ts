@@ -7,7 +7,7 @@ import {
   type PaymentRow,
   summarizeMoney,
   toPaymentRecord,
-} from "@/lib/payment";
+} from "./payment";
 
 /** getEventStats が招待ごとに読む行（招待 + 同伴者） */
 export type GuestRow = {
