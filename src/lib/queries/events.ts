@@ -165,16 +165,17 @@ export const getEventStats = cache(async function getEventStats(
   eventId: string,
 ): Promise<EventStats> {
   const [
-    programStats,
-    performerStats,
-    invitationStats,
-    companionStats,
-    memberStats,
-    issuedStats,
-    performerInvitationStats,
+    [programStats],
+    [performerStats],
+    [invitationStats],
+    [companionStats],
+    [memberStats],
+    [issuedStats],
+    [performerInvitationStats],
     fees,
     guestRows,
   ] = await Promise.all([
+    // GROUP BY の無い COUNT は、該当が無くても 1 行（0）を返す
     db
       .select({
         total: count(),
@@ -184,7 +185,7 @@ export const getEventStats = cache(async function getEventStats(
       })
       .from(programs)
       .where(eq(programs.eventId, eventId))
-      .get(),
+      .all(),
     db
       .select({ total: count() })
       .from(eventMembers)
@@ -194,7 +195,7 @@ export const getEventStats = cache(async function getEventStats(
           eq(eventMembers.role, "performer"),
         ),
       )
-      .get(),
+      .all(),
     db
       .select({
         total: count(),
@@ -220,7 +221,7 @@ export const getEventStats = cache(async function getEventStats(
           isNull(invitations.invalidatedAt),
         ),
       )
-      .get(),
+      .all(),
     db
       .select({
         total: count(),
@@ -235,17 +236,17 @@ export const getEventStats = cache(async function getEventStats(
           isNull(invitations.invalidatedAt),
         ),
       )
-      .get(),
+      .all(),
     db
       .select({ total: count() })
       .from(eventMembers)
       .where(eq(eventMembers.eventId, eventId))
-      .get(),
+      .all(),
     db
       .select({ total: count() })
       .from(invitations)
       .where(eq(invitations.eventId, eventId))
-      .get(),
+      .all(),
     db
       .select({ total: count() })
       .from(performerInvitations)
@@ -255,7 +256,7 @@ export const getEventStats = cache(async function getEventStats(
           eq(performerInvitations.status, "pending"),
         ),
       )
-      .get(),
+      .all(),
     db.query.events.findFirst({
       where: eq(events.id, eventId),
       columns: {
@@ -288,27 +289,27 @@ export const getEventStats = cache(async function getEventStats(
       fees ?? { attendanceFee: 0, afterPartyEnabled: false, afterPartyFee: 0 },
     );
 
-  const invitationAccepted = invitationStats?.accepted ?? 0;
-  const acceptedCompanions = companionStats?.total ?? 0;
-  const checkedInGuests = invitationStats?.checkedInGuests ?? 0;
-  const checkedInCompanions = companionStats?.checkedIn ?? 0;
+  const invitationAccepted = invitationStats.accepted;
+  const acceptedCompanions = companionStats.total;
+  const checkedInGuests = invitationStats.checkedInGuests;
+  const checkedInCompanions = companionStats.checkedIn;
 
   return {
-    programCount: programStats?.total ?? 0,
-    performerCount: performerStats?.total ?? 0,
-    invitationTotal: invitationStats?.total ?? 0,
+    programCount: programStats.total,
+    performerCount: performerStats.total,
+    invitationTotal: invitationStats.total,
     invitationAccepted,
-    invitationPending: invitationStats?.pending ?? 0,
-    invitationDeclined: invitationStats?.declined ?? 0,
+    invitationPending: invitationStats.pending,
+    invitationDeclined: invitationStats.declined,
     acceptedCompanions,
     expectedAttendees: invitationAccepted + acceptedCompanions,
     checkedInGuests,
     checkedInCompanions,
     totalAttendees: checkedInGuests + checkedInCompanions,
-    memberCount: memberStats?.total ?? 0,
-    invitationIssuedCount: issuedStats?.total ?? 0,
-    performerInvitationPendingCount: performerInvitationStats?.total ?? 0,
-    untimedProgramCount: programStats?.untimed ?? 0,
+    memberCount: memberStats.total,
+    invitationIssuedCount: issuedStats.total,
+    performerInvitationPendingCount: performerInvitationStats.total,
+    untimedProgramCount: programStats.untimed,
     afterPartyAttendees,
     notArrivedGroupCount,
     money,
