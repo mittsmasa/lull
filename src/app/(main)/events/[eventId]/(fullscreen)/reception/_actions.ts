@@ -113,16 +113,8 @@ export async function lookupInvitationByToken(
   const invitation = await db.query.invitations.findFirst({
     where: eq(invitations.token, token),
     with: {
-      member: { columns: { displayName: true } },
-      companions: {
-        columns: {
-          id: true,
-          name: true,
-          checkedIn: true,
-          checkedInAt: true,
-          afterPartyAttending: true,
-        },
-      },
+      member: true,
+      companions: true,
       payments: true,
     },
   });
@@ -174,10 +166,8 @@ export async function lookupInvitationByToken(
     checkedIn: invitation.checkedIn,
     checkedInAt: invitation.checkedInAt,
     afterPartyAttendance: invitation.afterPartyAttendance,
-    afterPartyCount:
-      invitation.afterPartyAttendance === "attending"
-        ? 1 + afterPartyCompanionCount
-        : 0,
+    // 懇親会の人数は請求と同じ数（懇親会が無効なら、回答が残っていても 0）
+    afterPartyCount: billing.afterPartyCount,
     payment: {
       billing,
       paymentMethod: invitation.paymentMethod,
@@ -193,7 +183,7 @@ export async function lookupInvitationByToken(
   };
 
   // 同じ QR を読み直したら、記録はそのままで来場済みと時刻を返す
-  if (invitation.checkedIn && invitation.checkedInAt !== null) {
+  if (invitation.checkedInAt !== null) {
     return {
       ok: true,
       code: "already_checked_in",
@@ -492,24 +482,20 @@ export async function performCheckIn(
     await db
       .update(invitations)
       .set({ checkedIn: true, checkedInAt: now })
-      .where(
-        and(eq(invitations.id, invitationId), eq(invitations.eventId, eventId)),
-      );
+      .where(eq(invitations.id, invitationId));
   } else {
     if (!targetId) return fail("companion_required");
-    // companions → invitations を JOIN して eventId スコープを担保
+    // 招待はこの会のものと確かめ済み。同伴者はその招待のものに限る
     const comp = await db
       .select({
         checkedIn: companions.checkedIn,
         checkedInAt: companions.checkedInAt,
       })
       .from(companions)
-      .innerJoin(invitations, eq(companions.invitationId, invitations.id))
       .where(
         and(
           eq(companions.id, targetId),
           eq(companions.invitationId, invitationId),
-          eq(invitations.eventId, eventId),
         ),
       )
       .get();
@@ -526,12 +512,7 @@ export async function performCheckIn(
     await db
       .update(companions)
       .set({ checkedIn: true, checkedInAt: now })
-      .where(
-        and(
-          eq(companions.id, targetId),
-          eq(companions.invitationId, invitationId),
-        ),
-      );
+      .where(eq(companions.id, targetId));
   }
 
   revalidatePath(`/events/${eventId}`, "layout");
@@ -587,21 +568,17 @@ export async function undoCheckIn(
     await db
       .update(invitations)
       .set({ checkedIn: false, checkedInAt: null })
-      .where(
-        and(eq(invitations.id, invitationId), eq(invitations.eventId, eventId)),
-      );
+      .where(eq(invitations.id, invitationId));
   } else {
     if (!targetId) return fail("companion_required");
-    // companions → invitations を JOIN して eventId スコープを検証
+    // 招待はこの会のものと確かめ済み。同伴者はその招待のものに限る
     const comp = await db
       .select({ id: companions.id })
       .from(companions)
-      .innerJoin(invitations, eq(companions.invitationId, invitations.id))
       .where(
         and(
           eq(companions.id, targetId),
           eq(companions.invitationId, invitationId),
-          eq(invitations.eventId, eventId),
         ),
       )
       .get();
@@ -609,12 +586,7 @@ export async function undoCheckIn(
     await db
       .update(companions)
       .set({ checkedIn: false, checkedInAt: null })
-      .where(
-        and(
-          eq(companions.id, targetId),
-          eq(companions.invitationId, invitationId),
-        ),
-      );
+      .where(eq(companions.id, targetId));
   }
 
   revalidatePath(`/events/${eventId}`, "layout");
@@ -661,9 +633,7 @@ export async function performBulkCheckIn(
       eq(invitations.eventId, eventId),
     ),
     with: {
-      companions: {
-        columns: { id: true, checkedIn: true },
-      },
+      companions: true,
     },
   });
   if (!invitation) return fail("not_found");
@@ -679,12 +649,7 @@ export async function performBulkCheckIn(
       await tx
         .update(invitations)
         .set({ checkedIn: true, checkedInAt: now })
-        .where(
-          and(
-            eq(invitations.id, invitationId),
-            eq(invitations.eventId, eventId),
-          ),
-        );
+        .where(eq(invitations.id, invitationId));
     }
     for (const comp of invitation.companions) {
       if (comp.checkedIn) {
@@ -694,12 +659,7 @@ export async function performBulkCheckIn(
       await tx
         .update(companions)
         .set({ checkedIn: true, checkedInAt: now })
-        .where(
-          and(
-            eq(companions.id, comp.id),
-            eq(companions.invitationId, invitationId),
-          ),
-        );
+        .where(eq(companions.id, comp.id));
       companionResults.push({ id: comp.id, updated: true });
     }
   });

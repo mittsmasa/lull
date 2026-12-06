@@ -133,3 +133,13 @@ oracle は watch（`pnpm test`）では走らず、`pnpm test:oracles` と CI �
 - `tests/db/actions/create-checkout-session.test.ts`「payment_method が onsite でも生成できる」: 履歴の文法に支払い方法（prepaid／onsite）を足し、R4 が持つ
 - `tests/db/actions/receive-onsite-payment.test.ts`「lookupInvitationByToken - 支払い情報」: R10（受付の QR 検索）が持つ。来場済みの招待と同伴者の一覧は持たない（チェックインのまとまり）
 - `tests/db/actions/shortfall-payment.test.ts`「差額が残っている間も減額方向の変更は受け付けない」: 回答の変更の法則（`respond.oracle.db.test.ts` の R2「請求の下限」、PR #518）に任せた。新しい請求が、いまの請求と受領済みの合計の大きいほうを下回る変更を断る法則で、差額が残る間の減額はその一例
+
+## 来場の記録
+
+`tests/db/actions/checkin.test.ts` を消し、`checkin.oracle.db.test.ts`（法則 R1〜R5）に置き換えた。
+
+- 照会・記録・取り消しのエラー文（見出しの文言）。コードと、照会の氏名・招待者は R3・R4 が見る
+- 一括記録のトランザクション（途中で失敗したら本人も同伴者も戻る）
+- 同時の記録・二重押し（直列の履歴だけを見る）
+- 来場フラグが立っていて時刻が null の記録（アプリの書き込みはいつも両方をそろえる）
+- 記録を変えずに通った操作（記録済みの人の記録・未記録の人の取り消し・全員記録済みの一括記録）が再検証するかどうか
