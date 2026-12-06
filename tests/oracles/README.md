@@ -27,6 +27,13 @@
 
 `src/lib/deferred-delete.ts` の 4 件（`changed()` 2 件、`!pending.has(id)`、`toastId !== null`）は、このグループの oracle を外しても出る。deferred-delete の oracle の持ち物で、このグループの範囲外。
 
+## 招待一覧の管理
+
+対象: `src/lib/invitation-admin.ts`（oracle: `invitation-admin.oracle.test.ts`）。削除したテスト: `src/lib/invitation-admin.test.ts`（22 件）。
+
+- `invitationQueryString` が出す文字列の項目の並び順（filter、issuer、q の順）。L3 は、文字列に出る項目の集合と、読み直して同じクエリに戻ることだけを見る
+- `invitationQueryString` の符号化の具体的な形（日本語を `%E5%B1%B1…` にし、空白を `+` にする）。読み直して同じ値に戻れば、どの形でも受け入れる
+
 ## 読み取りの集計とホーム
 
 対象は `src/lib/queries/{events,members,programs,invitations}.ts` と `src/lib/event-home.ts` です。oracle は `queries.oracle.db.test.ts`（法則 R1〜R5）と `event-home.oracle.test.ts`（法則 H1〜H4）です。
@@ -41,8 +48,6 @@
 - getEventStats で会の行が無いときの料金の既定値（`fees ?? {...}`）は見ません。会が無ければ招待の行も 0 件なので、既定値が何であっても返り値は変わらないためです
 - getConsumedSeats に transaction を渡す経路は、tx の中で出席の招待を 1 件（同伴者 1 人）書いて数えるところまでを見ます。並行する別の transaction どうしで残席がどう決まるか（同時に回答したとき）は見ません
 
-oracle は watch（`pnpm test`）では走らず、`pnpm test:oracles` と CI だけで走る。
-
 ## 回答と請求の下限
 
 oracle: `respond.oracle.db.test.ts`（法則 R1〜R5）。置き換えたテスト: `tests/db/actions/respond-invitation.test.ts`、`tests/db/actions/respond-invitation-payment.test.ts`。
@@ -53,3 +58,5 @@ oracle: `respond.oracle.db.test.ts`（法則 R1〜R5）。置き換えたテス�
 - Stripe のセッションを失効できなかったときに `console.error` へ残すことは約束にしていない。oracle はログが 1 回までであることだけを見る
 - 入力の誤りが重なるとき、どのキーを返すかは決めていない。oracle は誤りのあるキーの空でない部分集合を許す（同伴者が 5 人以上だと、欠席のチェックが走らず `companions` だけが返る）
 - 料金の組み合わせは参加費 0/500 円、懇親会費 0/1,000 円、受領は 0〜2 行、回答は 1 履歴 3 回までに絞った
+
+oracle は watch（`pnpm test`）では走らず、`pnpm test:oracles` と CI だけで走る。
