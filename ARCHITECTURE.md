@@ -18,22 +18,21 @@
 
 ### バックエンド
 
-| 項目       | 選定                                     |
-| ---------- | ---------------------------------------- |
-| API        | Hono RPC（Next.js Route Handler に配置） |
-| DB         | Cloudflare D1（SQLite ベース）           |
-| ORM        | Drizzle ORM                              |
-| 認証       | Better Auth                              |
-| セッション | DB セッション（D1 に保存）               |
+| 項目       | 選定                                                     |
+| ---------- | -------------------------------------------------------- |
+| API        | Hono RPC（Next.js Route Handler に配置）                 |
+| DB         | Turso（libSQL。SQLite 互換）。ローカルは `file:local.db` |
+| ORM        | Drizzle ORM                                              |
+| 認証       | Better Auth                                              |
+| セッション | DB セッション（Turso に保存）                            |
 
 ### インフラ
 
-| 項目             | 選定                                 |
-| ---------------- | ------------------------------------ |
-| ホスティング     | Cloudflare Pages                     |
-| サーバーサイド   | Cloudflare Workers / Pages Functions |
-| DB               | Cloudflare D1                        |
-| デプロイアダプタ | @opennextjs/cloudflare               |
+| 項目         | 選定                                |
+| ------------ | ----------------------------------- |
+| ホスティング | Vercel                              |
+| デプロイ     | Vercel の Git 連携（`vercel.json`） |
+| DB           | Turso（`@libsql/client` で接続）    |
 
 ### 開発・運用
 

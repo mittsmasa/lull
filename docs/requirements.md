@@ -479,8 +479,8 @@ pending ──→ accepted
 - **フロントエンド**: Next.js 16 + React 19 + Tailwind CSS 4 + shadcn/ui（new-york スタイル）
 - **API**: Hono（認証ルート `/api/auth/*` と `/api/health` のみ）。データ変更操作は Server Actions で実装する
 - **認証**: Better Auth (Google OAuth)
-- **DB**: SQLite + Drizzle ORM
-- **テスト**: Vitest + Storybook
+- **DB**: SQLite（本番は Turso、`@libsql/client`）+ Drizzle ORM
+- **テスト**: @tanstack/oracles（ロジックと DB を通る振る舞いの法則。Vitest で実行）+ Storybook（play と VRT）+ Playwright（E2E）
 - **リンター / フォーマッター**: Vite+（Oxlint / Oxfmt）
 - **パッケージマネージャ**: pnpm（`npx` は使用禁止。`pnpm dlx` を使う）
 
@@ -537,11 +537,10 @@ pending ──→ accepted
 - `$defaultFn` / `$onUpdateFn` はアプリケーション層（Drizzle ORM）で動作。SQL の DEFAULT 句は生成されない
 - `$onUpdateFn` は Drizzle の `.update()` 使用時のみ自動実行される
 
-#### SQLite (better-sqlite3) + Drizzle ORM の注意事項
+#### SQLite（libSQL / Turso）+ Drizzle ORM のトランザクション
 
-- **`db.transaction()` に async 関数を渡してはいけない**: better-sqlite3 は同期ドライバのため、`db.transaction(async (tx) => { ... })` は `Transaction function cannot return a promise` エラーになる
-- **Server Actions でのトランザクション回避策**: Server Actions は async 関数のため、`db.transaction()` の同期コールバックとの相性が悪い。複数の INSERT が必要な場合は、トランザクションを使わず順次 `await` で実行する（SQLite は単一ライター・単一ファイルのため、実質的に安全）
-- **本番（Cloudflare D1）では非同期トランザクションが使えるため、D1 移行時にトランザクションの導入を検討する**
+- `@libsql/client` は非同期ドライバなので、`db.transaction(async (tx) => { ... })` が使える
+- 複数の書き込みの成否を揃えたいときは、トランザクションに入れる（例: 回答の保存、演目の並べ替え、招待の無効化）
 
 #### フォーム送信: React 19 `useActionState`
 
@@ -649,7 +648,7 @@ pending ──→ accepted
 - **OGP メタデータ**: 招待リンク（`/i/[token]`）共有時にイベント名を含むプレビューカードを表示する。出演者招待リンク（`/join/[token]`）も同様
 - **Rate Limiting**: 初期バージョンでは設けない。将来的にトークン総当たり対策として導入を検討
 - **ログ・監査**: 初期バージョンでは設けない
-- **デプロイ環境**: 本番は Cloudflare Pages + D1。開発は SQLite（better-sqlite3）
+- **デプロイ環境**: 本番は Vercel + Turso。開発はローカルの SQLite ファイル（`file:local.db`、libSQL）
 
 ## 11. 残課題
 
