@@ -78,7 +78,6 @@ import type {
   Verdict,
 } from "@tanstack/oracles";
 import fc from "fast-check";
-import { revalidatePath } from "next/cache";
 import { vi } from "vite-plus/test";
 import {
   lookupInvitationByToken,
@@ -272,13 +271,13 @@ const invitationId = (g: number | "other") => `inv-${groupPerson(g)}`;
 const companionId = (person: Person) => `comp-${person}`;
 const personOf = (id: string) => id.replace(/^(inv|comp)-/, "");
 
-/** この操作で呼ばれた revalidatePath を「path (type)」にして path の順に並べる */
-function revalidatedPaths(): string[] {
-  return vi
-    .mocked(revalidatePath)
-    .mock.calls.map(([path, type]) => (type ? `${path} (${type})` : path))
-    .sort();
-}
+/**
+ * revalidatePath の呼び出しの記録。test DB の setup が「path (type)」の形で
+ * globalThis に積む（vi.mock のインスタンスはテストファイルごとに分かれるため）
+ */
+const revalidated = globalThis as { __revalidated?: string[] };
+/** この操作で呼ばれた revalidatePath を path の順に並べる */
+const revalidatedPaths = () => [...(revalidated.__revalidated ?? [])].sort();
 
 type ObservedArrival = { checkedIn: boolean; at: Arrival };
 type ObservedState = Record<Person, ObservedArrival>;
@@ -482,7 +481,7 @@ async function driver(
     observe("state#0", await readState());
     for (const [i, s] of plan.steps.entries()) {
       vi.setSystemTime(plan.times[i]);
-      vi.mocked(revalidatePath).mockClear();
+      revalidated.__revalidated = [];
       observe(`outcome#${i + 1}`, await run(event.id, s));
       observe(`state#${i + 1}`, await readState());
       observe(`revalidated#${i + 1}`, revalidatedPaths());
@@ -1130,7 +1129,7 @@ oracleProperty({
   law: {
     statement:
       "断られた記録・取り消し・一括記録は、非メンバー → forbidden、開催前 → not_started、招待がこの会に無い → not_found、（記録・一括記録のみ）出席以外 → not_accepted、無効化 → invalidated、同伴者の指定なし → companion_required、その招待の同伴者でない → companion_not_found の順で最初に当たるコードを返し、DB の来場状態を変えない。取り消しは招待の状態を問わない",
-    authority: `requirements.md 3.6「チェックイン対象: accepted ステータスのゲストのみ」、受付の action のコメント（権限チェック・イベントステータスチェック・eventId スコープの JOIN）、ReceptionErrorCode。${AUTHORITY_DECISION}`,
+    authority: `requirements.md 3.6「チェックイン対象: accepted ステータスのゲストのみ」、受付の action のコメント（権限チェック・イベントステータスチェック・招待の存在とステータスと有効性の検証・同伴者はその招待のものに限る）、ReceptionErrorCode。${AUTHORITY_DECISION}`,
     limits: LIMITS,
   },
   owns: [

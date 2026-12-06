@@ -466,12 +466,17 @@ function lookupGuard(c: Constants, w: World, actor: Actor): string | null {
   return null;
 }
 
-/** R10: 懇親会の参加と人数。参加なら本人と同伴者全員（同伴者は本人と同じに答える） */
-function afterPartyOf(answer: Answer): AfterParty {
+/**
+ * R10: 懇親会の参加と人数。参加なら本人と同伴者全員（同伴者は本人と同じに答える）。
+ * 人数は請求と同じ数で、懇親会が無効なら回答が残っていても 0
+ */
+function afterPartyOf(fees: Fees, answer: Answer): AfterParty {
   if (answer.status !== "accepted") return { attendance: null, count: 0 };
-  return answer.afterParty
-    ? { attendance: "attending", count: 1 + answer.companions }
-    : { attendance: "declined", count: 0 };
+  if (!answer.afterParty) return { attendance: "declined", count: 0 };
+  return {
+    attendance: "attending",
+    count: fees.afterPartyEnabled ? 1 + answer.companions : 0,
+  };
 }
 
 /** R2: 当日受領。通れば残額ちょうどの行を足す */
@@ -619,7 +624,7 @@ function step(
         kind: "lookup",
         code: "found",
         payment: paymentOf(c, w),
-        afterParty: afterPartyOf(w.answer),
+        afterParty: afterPartyOf(c.fees, w.answer),
       });
     }
     case "unmark": {

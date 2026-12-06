@@ -574,8 +574,8 @@ oracleProperty({
   id: "receipts-R10-lookup-payment",
   law: {
     statement:
-      "受付の QR 検索は、会のメンバーでなければ forbidden、開催中か終了後でなければ not_started、無効化した招待は invalidated、未回答は pending、欠席は declined で断る。通れば found を返し、受領として請求額・取り消していない行の和と一覧・招待の支払い方法（prepaid／onsite）を、懇親会として参加（attending／declined）と人数（参加なら本人と懇親会に出る同伴者、不参加なら 0）を返す。検索は台帳もセッションの表も変えない",
-    authority: `reception/_actions.ts lookupInvitationByToken のコメント（メンバー権限、開催中 / 終了後、請求額は常に現在の設定・回答から算出）と src/lib/event-status.ts canCheckIn。消した tests/db/actions/receive-onsite-payment.test.ts「lookup 結果に懇親会・請求・支払い情報が含まれる」。Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-06: 残した単体テストを法則に広げて置き換える`,
+      "受付の QR 検索は、会のメンバーでなければ forbidden、開催中か終了後でなければ not_started、無効化した招待は invalidated、未回答は pending、欠席は declined で断る。通れば found を返し、受領として請求額・取り消していない行の和と一覧・招待の支払い方法（prepaid／onsite）を、懇親会として参加（attending／declined）と人数（参加なら本人と懇親会に出る同伴者、不参加なら 0。懇親会が無効なら回答が残っていても 0）を返す。検索は台帳もセッションの表も変えない",
+    authority: `reception/_actions.ts lookupInvitationByToken のコメント（メンバー権限、開催中 / 終了後、請求額は常に現在の設定・回答から算出）と src/lib/event-status.ts canCheckIn。消した tests/db/actions/receive-onsite-payment.test.ts「lookup 結果に懇親会・請求・支払い情報が含まれる」。Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-06: 残した単体テストを法則に広げて置き換える。懇親会が無効な会の人数は countAfterPartyHeads の JSDoc（請求・集計で同じ数、無効なら 0）に合わせる（masahiro mitsuhashi、2026-12-06、checkin.oracle.db.test.ts の R4 とそろえる決定）`,
     limits: `${LIMITS}。来場済みの招待（already_checked_in）と同伴者の一覧はチェックインの oracle が持つ`,
   },
   owns: [
