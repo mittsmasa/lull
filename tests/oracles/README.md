@@ -27,6 +27,13 @@
 
 `src/lib/deferred-delete.ts` の 4 件（`changed()` 2 件、`!pending.has(id)`、`toastId !== null`）は、このグループの oracle を外しても出る。deferred-delete の oracle の持ち物で、このグループの範囲外。
 
+## 招待一覧の管理
+
+対象: `src/lib/invitation-admin.ts`（oracle: `invitation-admin.oracle.test.ts`）。削除したテスト: `src/lib/invitation-admin.test.ts`（22 件）。
+
+- `invitationQueryString` が出す文字列の項目の並び順（filter、issuer、q の順）。L3 は、文字列に出る項目の集合と、読み直して同じクエリに戻ることだけを見る
+- `invitationQueryString` の符号化の具体的な形（日本語を `%E5%B1%B1…` にし、空白を `+` にする）。読み直して同じ値に戻れば、どの形でも受け入れる
+
 ## 読み取りの集計とホーム
 
 対象は `src/lib/queries/{events,members,programs,invitations}.ts` と `src/lib/event-home.ts` です。oracle は `queries.oracle.db.test.ts`（法則 R1〜R5）と `event-home.oracle.test.ts`（法則 H1〜H4）です。
@@ -40,8 +47,6 @@
 - 読む列を絞る指定（drizzle の `columns`）は見ません。外すと読む列が増えるだけで、返り値は変わらないためです。読む列の量は性能の要件で、返り値を比べる oracle では観測できません。gap check ではこの種類の gap として出続けます。法則にするかどうかはメンテナの判断を待っています
 - getEventStats で会の行が無いときの料金の既定値（`fees ?? {...}`）は見ません。会が無ければ招待の行も 0 件なので、既定値が何であっても返り値は変わらないためです
 - getConsumedSeats に transaction を渡す経路は、tx の中で出席の招待を 1 件（同伴者 1 人）書いて数えるところまでを見ます。並行する別の transaction どうしで残席がどう決まるか（同時に回答したとき）は見ません
-
-oracle は watch（`pnpm test`）では走らず、`pnpm test:oracles` と CI だけで走る。
 
 ## 回答と請求の下限
 
@@ -92,3 +97,5 @@ Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05。
 - 会の名前の U+2028・VT・FF が件名に残る（CR/LF/Tab だけを空白にしている）
 - 件名の前置きが、回答のメールは `[Lull] 「`、お支払い完了のメールは `[Lull]「` で揃っていない
 - -0 円が「-0 円」になる
+
+oracle は watch（`pnpm test`）では走らず、`pnpm test:oracles` と CI だけで走る。
