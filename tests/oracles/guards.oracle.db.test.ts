@@ -796,10 +796,15 @@ const built =
 
 const CONSTRUCTED: Record<StateName, ConstructedHistory<GuardHistory>> = {
   [STATES.advance]: {
-    name: "下書きから公開し、開催を始める",
+    name: "下書きで出演者招待を発行・無効化（2 回目は断る）・削除し、公開してゲスト招待を発行し、開催を始める",
     enters: [STATES.advance],
     build: built("draft", [
+      step("organizer", { kind: "createPerformerInvitation" }),
+      step("organizer", { kind: "invalidatePerformerInvitation", pick: 0 }),
+      step("organizer", { kind: "invalidatePerformerInvitation", pick: 0 }),
+      step("organizer", { kind: "deletePerformerInvitation", pick: 0 }),
       step("organizer", { kind: "setStatus", to: "published" }),
+      step("organizer", { kind: "createGuestInvitation" }),
       step("organizer", { kind: "setStatus", to: "ongoing" }),
     ]),
   },
@@ -811,16 +816,22 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<GuardHistory>> = {
     ]),
   },
   [STATES.roleRefused]: {
-    name: "出演者が公開中の会の出演者を消そうとする",
+    name: "メンバーでない人がゲスト招待を、出演者が出演者招待を発行し、出演者を消そうとする",
     enters: [STATES.roleRefused],
     build: built("published", [
+      step("newcomer", { kind: "createGuestInvitation" }),
+      step("performer", { kind: "createPerformerInvitation" }),
       step("performer", { kind: "removeMember", target: "issuer" }),
     ]),
   },
   [STATES.stageRefused]: {
-    name: "終了した会で出演者が演目を足そうとする",
+    name: "終了した会で出演者招待の無効化とゲスト招待の発行をし、演目を足そうとする",
     enters: [STATES.stageRefused],
-    build: built("finished", [step("performer", { kind: "createProgram" })]),
+    build: built("finished", [
+      step("organizer", { kind: "invalidatePerformerInvitation", pick: 0 }),
+      step("organizer", { kind: "createGuestInvitation" }),
+      step("performer", { kind: "createProgram" }),
+    ]),
   },
   [STATES.issuerInvalidates]: {
     name: "発行した出演者が自分の招待を無効化する",
