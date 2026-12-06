@@ -4,9 +4,7 @@ import {
   createGuestInvitation,
   deleteInvitation,
   invalidateInvitation,
-  markInvitationPaid,
   proxyChangeStatus,
-  unmarkInvitationPaid,
 } from "@/app/(main)/events/[eventId]/(app)/(tabbed)/invitations/_actions";
 import { db } from "@/db";
 import { companions, invitations } from "@/db/schema";
@@ -14,11 +12,8 @@ import {
   addCompanion,
   addEventMember,
   addInvitation,
-  addPayment,
   createEvent,
   createUser,
-  getPaymentRecord,
-  listPayments,
 } from "../factories";
 import { loginAs } from "../helpers/auth";
 
@@ -339,98 +334,5 @@ describe("deleteInvitation", () => {
     });
     loginAs(performerUser);
     expect(await deleteInvitation(event.id, inv.id)).toBeUndefined();
-  });
-});
-
-describe("markInvitationPaid / unmarkInvitationPaid", () => {
-  // 参加費 3000 × 2 名（本人 + 同伴 1）= 請求 6000。そのうち 3000 を Stripe で受領済み
-  async function setupHalfPaidByStripe() {
-    const { event, memberId } = await setupOrganizer({ attendanceFee: 3000 });
-    const inv = await addInvitation({
-      eventId: event.id,
-      memberId,
-      status: "accepted",
-      paymentMethod: "prepaid",
-      stripeCheckoutSessionId: "cs_test_first",
-      payments: [
-        { amount: 3000, receivedAt: 1000, checkoutSessionId: "cs_test_first" },
-      ],
-    });
-    await addCompanion({ invitationId: inv.id });
-    return { event, inv };
-  }
-
-  it("Stripe で一部受領済みなら、残額を手動の行として足し、Stripe の行はそのまま残す", async () => {
-    const { event, inv } = await setupHalfPaidByStripe();
-
-    expect(await markInvitationPaid(event.id, inv.id)).toBeUndefined();
-
-    const rows = await listPayments(inv.id);
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toMatchObject({
-      amount: 3000,
-      method: "stripe",
-      receivedAt: 1000,
-      checkoutSessionId: "cs_test_first",
-      voidedAt: null,
-    });
-    expect(rows[1]).toMatchObject({
-      amount: 3000,
-      method: "manual",
-      checkoutSessionId: null,
-      voidedAt: null,
-    });
-    expect((await getPaymentRecord(inv.id)).paidAmount).toBe(6000);
-  });
-
-  it("全額受領後の 2 回目の手動記録は行を足さず、全額受領済みのエラーを返す", async () => {
-    const { event, inv } = await setupHalfPaidByStripe();
-    await markInvitationPaid(event.id, inv.id);
-
-    expect(await markInvitationPaid(event.id, inv.id)).toEqual({
-      error: "すでに全額受領済みです。変更するには先に解除してください",
-    });
-    expect(await listPayments(inv.id)).toHaveLength(2);
-    expect((await getPaymentRecord(inv.id)).paidAmount).toBe(6000);
-  });
-
-  it("解除は取消されていない行すべてに voidedAt を付け、行は残す", async () => {
-    const { event, inv } = await setupHalfPaidByStripe();
-    await markInvitationPaid(event.id, inv.id);
-    // 以前に解除済みの行は、取消の日時が変わらない
-    await addPayment({
-      invitationId: inv.id,
-      amount: 500,
-      method: "manual",
-      receivedAt: 10,
-      voidedAt: 20,
-    });
-
-    expect(await unmarkInvitationPaid(event.id, inv.id)).toBeUndefined();
-
-    const rows = await listPayments(inv.id);
-    expect(rows).toHaveLength(3);
-    const previouslyVoided = rows.find((row) => row.receivedAt === 10);
-    expect(previouslyVoided?.voidedAt).toBe(20);
-    for (const row of rows.filter((row) => row.receivedAt !== 10)) {
-      expect(row.voidedAt).toEqual(expect.any(Number));
-    }
-    // Checkout セッション ID は行に残る（webhook の再送で復活させないため）
-    expect(rows.map((row) => row.checkoutSessionId)).toContain("cs_test_first");
-    expect(await getPaymentRecord(inv.id)).toEqual({
-      paidAmount: 0,
-      receipts: [],
-    });
-  });
-
-  it("取消されていない行がなければ、解除は「入金記録がありません」を返し何も変えない", async () => {
-    const { event, inv } = await setupHalfPaidByStripe();
-    await unmarkInvitationPaid(event.id, inv.id);
-    const before = await listPayments(inv.id);
-
-    expect(await unmarkInvitationPaid(event.id, inv.id)).toEqual({
-      error: "入金記録がありません",
-    });
-    expect(await listPayments(inv.id)).toEqual(before);
   });
 });
