@@ -848,7 +848,7 @@ const invitation = (
   ...overrides,
 });
 
-/** 集計の端：出席のまま無効化、返金待ち、座席超過 */
+/** 集計の端：出席のまま無効化、返金待ち、座席超過、同伴者まで来場した組 */
 const COUNTING: World = {
   events: [
     {
@@ -874,6 +874,10 @@ const COUNTING: World = {
             { amount: 1000, voided: false },
             { amount: 500, voided: true },
           ],
+        }),
+        invitation({
+          checkedIn: true,
+          companions: [{ checkedIn: true, afterParty: false }],
         }),
       ],
     },
@@ -979,7 +983,7 @@ const built =
 
 const CONSTRUCTED = {
   counting: {
-    name: "1 席の会に、無効化した出席・懇親会の出席・受領の残る欠席を置く",
+    name: "1 席の会に、無効化した出席・懇親会の出席・受領の残る欠席・同伴者まで来場した組を置く",
     enters: [
       STATES.invalidatedAttending,
       STATES.refundPending,
