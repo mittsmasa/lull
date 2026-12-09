@@ -332,8 +332,8 @@ importers:
         specifier: 10.6.10
         version: 10.6.10(@types/react@19.3.3)(react@19.3.1)(vite-plus@1.8.0(@types/node@26.6.11)(@vitest/browser-playwright@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(esbuild@0.28.2)(jiti@2.7.0)(playwright@1.65.2)(tsx@4.23.15)(typescript@7.0.2))
       storybook-addon-vrt:
-        specifier: 0.4.2
-        version: 0.4.2(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2))(vitest@5.1.1)
+        specifier: 0.5.0
+        version: 0.5.0(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2))(vitest@5.1.1)
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -3632,8 +3632,8 @@ packages:
     resolution: {integrity: sha512-DdH81/zPLVS11EUgWq3tEu/xn+EzljlMYooDNdzWEnFha3R3NBMpMV1UqYIpjYHV/SgpFKMIX1Oh7o06SjM/oA==}
     engines: {node: '>=18'}
 
-  cac@7.1.0:
-    resolution: {integrity: sha512-LMDU/U2yA4IPIY8KT0NsNPWEYZvAMkbgyspxJ6btJaYV+WMDOHAZCmB0lsTObiHaRS1V/ztKAl7+TSkTqXyeoA==}
+  cac@7.1.1:
+    resolution: {integrity: sha512-8zc+h51HxpodKsA7L4PpBNd+9qlrfuUcyUDE5a793BJfN4NZgwk7v9NmrY3ptZ+Sk0+ToigxSzkb47AsEgyizw==}
     engines: {node: '>=20.19.0'}
 
   camelcase@5.3.1:
@@ -4795,8 +4795,8 @@ packages:
   std-env@4.3.0:
     resolution: {integrity: sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==}
 
-  storybook-addon-vrt@0.4.2:
-    resolution: {integrity: sha512-MABCiUb//M36bvz9HVppWnSOaJ3T7VUYrEELKjNQm1gMP9Y2uxUe78O+/nt1shBAw9vtKXW+ylpzlvtZ/wNqHw==}
+  storybook-addon-vrt@0.5.0:
+    resolution: {integrity: sha512-z2oQCu4/F+TR6wKhbI1EhMZrsnUUQrEz6S2shfqAgzXUhzcI9rnu7gh9Dv6GGnEMn2wgt6mb07bd4+l1V/UZBw==}
     engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
@@ -7858,7 +7858,7 @@ snapshots:
     dependencies:
       run-applescript: 7.1.0
 
-  cac@7.1.0: {}
+  cac@7.1.1: {}
 
   camelcase@5.3.1: {}
 
@@ -8934,9 +8934,9 @@ snapshots:
 
   std-env@4.3.0: {}
 
-  storybook-addon-vrt@0.4.2(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2))(vitest@5.1.1):
+  storybook-addon-vrt@0.5.0(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2))(vitest@5.1.1):
     dependencies:
-      cac: 7.1.0
+      cac: 7.1.1
       pixelmatch: 8.0.0
       pngjs: 7.0.0
     optionalDependencies:
