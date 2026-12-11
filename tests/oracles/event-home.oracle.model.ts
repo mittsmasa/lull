@@ -37,16 +37,19 @@ export function dateLabels(datetime: string) {
 
 export type NextStats = {
   programCount: number;
-  untimedProgramCount: number;
   invitationPending: number;
   expectedAttendees: number;
   totalAttendees: number;
   money: { refundPendingCount: number; unpaidCount: number };
 };
 
+/** 見ている人の役割。主催者だけが段階を進められる */
+export type Role = "organizer" | "performer";
+
 export type NextInput = {
   eventId: string;
   status: EventStatus;
+  role: Role;
   stats: NextStats;
 };
 
@@ -58,34 +61,43 @@ export type NextActionExpectation = {
 };
 
 /**
- * 下書き → プログラム、公開中 → 招待（未回答があれば補足）、開催中 → 受付。
+ * 下書きは、演目が無ければプログラムへ。演目が 1 件でもあれば公開へ進める
+ * （主催者は公開する、出演者は主催者の公開を待つ。どちらも行き先なし）。予定時刻は任意。
+ * 公開中 → 招待（未回答があれば補足）、開催中 → 受付。
  * 終了は、来場漏れ（予定 − 来場、負なら 0）・返金待ち・未払いのうち残っているものを
  * この順に「・」で並べる。行き先は返金待ち → 未払い → 来場漏れの順で決まる
  */
 export function expectedNextAction({
   eventId,
   status,
+  role,
   stats,
 }: NextInput): NextActionExpectation {
   const ahead = "次にやること" as const;
   if (status === "draft") {
     const p = stats.programCount;
-    const u = stats.untimedProgramCount;
-    return {
-      heading: ahead,
-      title: "プログラムを仕上げる",
-      detail:
-        p === 0
-          ? "演目はまだありません。プログラムから追加してください。"
-          : u > 0
-            ? `演目は ${p} 件。予定時刻が未定のものが ${u} 件あります。`
-            : `演目は ${p} 件。公開の前に並びを確かめてください。`,
-      link: {
-        href: pagePath(eventId, "program"),
-        label: "プログラムへ",
-        tone: "primary",
-      },
-    };
+    if (p === 0)
+      return {
+        heading: ahead,
+        title: "プログラムを仕上げる",
+        detail: "演目はまだありません。プログラムから追加してください。",
+        link: {
+          href: pagePath(eventId, "program"),
+          label: "プログラムへ",
+          tone: "primary",
+        },
+      };
+    return role === "organizer"
+      ? {
+          heading: ahead,
+          title: "招待状を公開する",
+          detail: `演目は ${p} 件。公開すると、メンバーがゲストの招待を作れるようになります。`,
+        }
+      : {
+          heading: ahead,
+          title: "主催者の公開を待つ",
+          detail: `演目は ${p} 件。公開されると、ゲストの招待を作れるようになります。`,
+        };
   }
   if (status === "published")
     return {
@@ -169,13 +181,12 @@ export type ChecklistInput = {
     performerCount: number;
     performerInvitationPendingCount: number;
     programCount: number;
-    untimedProgramCount: number;
   };
 };
 
 /**
  * 日時と会場（常に済み）・料金（参加費か懇親会があれば済み）・出演者（1 人以上で済み）・
- * プログラム（演目があり時刻未定が 0 で済み）の順
+ * プログラム（演目が 1 件以上で済み。予定時刻は任意）の順
  */
 export function expectedChecklist({ eventId, event, stats }: ChecklistInput) {
   const settings = { href: pagePath(eventId, "settings"), label: "設定" };
@@ -229,15 +240,12 @@ export function expectedChecklist({ eventId, event, stats }: ChecklistInput) {
     {
       key: "program",
       label: "プログラム",
-      done: stats.programCount > 0 && stats.untimedProgramCount === 0,
+      done: stats.programCount > 0,
       summary:
         stats.programCount === 0
           ? programs
           : `${programs} ・ 招待状に表示: ${event.showProgram ? "オン" : "オフ"}`,
       shortSummary: programs,
-      ...(stats.untimedProgramCount > 0
-        ? { flag: `時刻未定 ${stats.untimedProgramCount}` }
-        : {}),
       link: { href: pagePath(eventId, "program"), label: "プログラム" },
     },
   ];
