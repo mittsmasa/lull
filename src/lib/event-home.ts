@@ -27,9 +27,10 @@ export type NextAction = {
 export type NextActionInput = {
   eventId: string;
   status: EventStatus;
+  /** 見ている人の役割。下書きを公開できるのは主催者だけ */
+  role: MemberRole;
   stats: {
     programCount: number;
-    untimedProgramCount: number;
     invitationPending: number;
     expectedAttendees: number;
     totalAttendees: number;
@@ -39,31 +40,42 @@ export type NextActionInput = {
 
 /**
  * 段階ごとの「次にやること」。
- * - 下書き → プログラム、公開中 → 招待、開催中 → 受付
+ * - 下書き → 演目が無ければプログラム。演目が 1 件でもあれば公開へ（予定時刻は任意）。
+ *   公開ボタンは画面にあるので行き先は持たず、出演者には主催者の公開を待つと伝える
+ * - 公開中 → 招待、開催中 → 受付
  * - 終了 → 返金待ち・未払いがあれば招待（絞り込み済み）、来場漏れだけなら受付の後追い
  */
 export function selectNextAction({
   eventId,
   status,
+  role,
   stats,
 }: NextActionInput): NextAction {
   switch (status) {
     case "draft":
-      return {
-        heading: "次にやること",
-        title: "プログラムを仕上げる",
-        detail:
-          stats.programCount === 0
-            ? "演目はまだありません。プログラムから追加してください。"
-            : stats.untimedProgramCount > 0
-              ? `演目は ${stats.programCount} 件。予定時刻が未定のものが ${stats.untimedProgramCount} 件あります。`
-              : `演目は ${stats.programCount} 件。公開の前に並びを確かめてください。`,
-        link: {
-          href: eventPath(eventId, "program"),
-          label: "プログラムへ",
-          tone: "primary",
-        },
-      };
+      if (stats.programCount === 0) {
+        return {
+          heading: "次にやること",
+          title: "プログラムを仕上げる",
+          detail: "演目はまだありません。プログラムから追加してください。",
+          link: {
+            href: eventPath(eventId, "program"),
+            label: "プログラムへ",
+            tone: "primary",
+          },
+        };
+      }
+      return role === "organizer"
+        ? {
+            heading: "次にやること",
+            title: "招待状を公開する",
+            detail: `演目は ${stats.programCount} 件。公開すると、メンバーがゲストの招待を作れるようになります。`,
+          }
+        : {
+            heading: "次にやること",
+            title: "主催者の公開を待つ",
+            detail: `演目は ${stats.programCount} 件。公開されると、ゲストの招待を作れるようになります。`,
+          };
     case "published":
       return {
         heading: "次にやること",
@@ -144,8 +156,6 @@ export type ChecklistItem = {
   summary: string;
   /** モバイルの行に出す短い説明 */
   shortSummary: string;
-  /** 気をつける点（「時刻未定 2」）。あれば印で出す */
-  flag?: string;
   link: HomeLink;
 };
 
@@ -164,7 +174,6 @@ export type DraftChecklistInput = {
     performerCount: number;
     performerInvitationPendingCount: number;
     programCount: number;
-    untimedProgramCount: number;
   };
 };
 
@@ -173,7 +182,7 @@ export type DraftChecklistInput = {
  * - 日時と会場: 作成時に必須なので常に済み
  * - 料金: 参加費か懇親会があれば済み。無ければ「無料で公開されます」と知らせる
  * - 出演者: 主催者のほかに 1 人以上参加していれば済み
- * - プログラム: 演目があり、予定時刻の未定が無ければ済み
+ * - プログラム: 演目が 1 件以上あれば済み（予定時刻は任意）
  */
 export function selectDraftChecklist({
   eventId,
@@ -248,16 +257,12 @@ export function selectDraftChecklist({
     {
       key: "program",
       label: "プログラム",
-      done: stats.programCount > 0 && stats.untimedProgramCount === 0,
+      done: stats.programCount > 0,
       summary:
         stats.programCount === 0
           ? programSummary
           : `${programSummary} ・ ${showProgram}`,
       shortSummary: programSummary,
-      flag:
-        stats.untimedProgramCount > 0
-          ? `時刻未定 ${stats.untimedProgramCount}`
-          : undefined,
       link: { href: eventPath(eventId, "program"), label: "プログラム" },
     },
   ];

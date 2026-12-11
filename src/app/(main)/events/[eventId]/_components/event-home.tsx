@@ -74,6 +74,7 @@ export function EventHome({
   const next = selectNextAction({
     eventId: event.id,
     status: event.status,
+    role,
     stats,
   });
 
@@ -265,13 +266,9 @@ function DraftBody({
                 <CheckMark done={item.done} />
                 {item.label}
               </span>
-              {item.flag ? (
-                <Badge variant="wait">{item.flag}</Badge>
-              ) : (
-                <span className="truncate text-ink2 text-xs">
-                  {item.shortSummary}
-                </span>
-              )}
+              <span className="truncate text-ink2 text-xs">
+                {item.shortSummary}
+              </span>
             </Link>
           </li>
         ))}
@@ -287,14 +284,7 @@ function DraftBody({
                 <CheckMark done={item.done} />
               </td>
               <td className="whitespace-nowrap px-2 py-[11px]">{item.label}</td>
-              <td className="px-2 py-[11px] text-ink2">
-                {item.summary}
-                {item.flag && (
-                  <Badge variant="wait" className="ml-2 align-middle">
-                    {item.flag}
-                  </Badge>
-                )}
-              </td>
+              <td className="px-2 py-[11px] text-ink2">{item.summary}</td>
               <td className="px-2 py-[11px] text-right">
                 <Link
                   href={item.link.href}

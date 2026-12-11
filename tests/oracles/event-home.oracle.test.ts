@@ -5,34 +5,38 @@
  * 段階と数から作ったモデルと比べる。
  *
  * ```ts
+ * selectNextAction({ status: "draft", role, stats })   // → 演目が 1 件でもあれば公開へ（時刻未定でも）
  * selectNextAction({ status: "finished", stats })      // → 来場漏れ・返金待ち・未払いを「・」で並べる
  * selectDraftChecklist({ eventId, event, stats })      // → 日時と会場・料金・出演者・プログラムの 4 項目
  * selectEventCardFigure({ status: "ongoing", ... })    // → 来場 / 出席。メーターは出席が 1 人以上のときだけ
  * selectRecentReplies(invitations, viewer, { limit })  // → 回答済みで見られる招待を、新しい順に limit 件
  * ```
  *
- * 間違えやすいのは終了した会の行き先。返金待ちと未払いが両方あれば返金待ちの絞り込み
+ * 間違えやすいのは下書きの次の一手と、終了した会の行き先。下書きは演目が 1 件でもあれば
+ * 公開へ進め、予定時刻が未定の演目が残っていても止めない（予定時刻は任意の項目）。
+ * 終了した会は返金待ちと未払いが両方あれば返金待ちの絞り込み
  * へ、来場漏れだけなら受付の後追いへ行く。来場が予定より多くても、来場漏れは負に
  * ならず 0 名として消える。
  *
- * 動く部品は 2 つ。会の段階（下書き・公開中・開催中・終了）と、残りの仕事の数（演目・
- * 時刻未定・未回答・来場漏れ・返金待ち・未払い、出演者・招待中）。
+ * 動く部品は 3 つ。会の段階（下書き・公開中・開催中・終了）、見ている人の役割（主催者・
+ * 出演者）、残りの仕事の数（演目・未回答・来場漏れ・返金待ち・未払い、出演者・招待中）。
  *
  * 法則は 4 つ。
- * H1 次の一手：下書きはプログラム（演目の数と時刻未定で補足が変わる）、公開中は招待
+ * H1 次の一手：下書きは、演目が無ければプログラムへ、あれば主催者には「招待状を公開
+ *    する」、出演者には「主催者の公開を待つ」（どちらも行き先なし）。公開中は招待
  *    （未回答があれば補足）、開催中は受付。終了は、来場漏れ（予定 − 来場、負なら 0）・
  *    返金待ち・未払いのうち 0 より大きいものをこの順に「・」で並べ、行き先は返金待ち
  *    があれば refund、なければ未払いで unpaid、来場漏れだけなら受付の後追い、何も
  *    残っていなければ行き先なし。
  * H2 下書きのチェックリスト：日時と会場（常に済み）・料金（参加費か懇親会があれば
- *    済み、無ければ無料と知らせる）・出演者（1 人以上で済み）・プログラム（演目があり
- *    時刻未定が 0 で済み、時刻未定があれば印）の順に 4 項目。
+ *    済み、無ければ無料と知らせる）・出演者（1 人以上で済み）・プログラム（演目が 1 件
+ *    以上で済み）の順に 4 項目。
  * H3 カードの数字：下書きは演目数、公開中は出席と座席（無制限ならメーターなし）、
  *    開催中と終了は来場と出席。メーターは開催中で出席が 1 人以上のときだけ。
  * H4 最近の回答：回答済み（出席か欠席）で無効化されていない、見られる招待（主催者は
  *    全部、出演者は自分の発行）を、回答の新しい順に limit 件。懇親会の人数は、懇親会が
  *    有効で出席の本人が参加するときの本人 + 参加する同伴者、ほかは 0。
- * 法則が破れると、主催者がホームで次にすることを取り違える、返金待ちを見落とす、
+ * 法則が破れると、演目がそろったのにプログラムへ戻され続ける、返金待ちを見落とす、
  * 出演者がほかの人の招待の回答を見る、といったことが起きる。
  *
  * 履歴は、法則ごとの入力（段階と数、会の設定、招待の並び）を生成したもの。モデル
@@ -138,6 +142,8 @@ const replaceResult =
 
 const AUTHORITY_DECISION =
   "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05: 法則 H1〜H4 を採用";
+const AUTHORITY_DRAFT =
+  "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-11: 演目の予定時刻は任意。下書きは演目が 1 件でもあれば、主催者には公開を、出演者には主催者の公開を待つことを示す";
 
 function generated<T>(
   arbitrary: fc.Arbitrary<T>,
@@ -166,9 +172,9 @@ const count = (max: number) => fc.integer({ min: 0, max });
 const nextArb: fc.Arbitrary<NextInput> = fc.record({
   eventId: eventIdArb,
   status: statusArb,
+  role: fc.constantFrom<NextInput["role"]>("organizer", "performer"),
   stats: fc.record({
     programCount: count(6),
-    untimedProgramCount: count(6),
     invitationPending: count(4),
     expectedAttendees: count(30),
     totalAttendees: count(32),
@@ -178,8 +184,8 @@ const nextArb: fc.Arbitrary<NextInput> = fc.record({
 
 const NEXT = {
   draftEmpty: "下書き：演目がまだ無い",
-  draftUntimed: "下書き：時刻未定の演目がある",
-  draftTimed: "下書き：演目の時刻がすべて決まっている",
+  draftOrganizer: "下書き：演目があり、主催者が見る",
+  draftPerformer: "下書き：演目があり、出演者が見る",
   publishedPending: "公開中：未回答がある",
   publishedAnswered: "公開中：未回答が無い",
   ongoing: "開催中",
@@ -198,9 +204,9 @@ function reachedNext(input: NextInput): Iterable<string> {
     states.push(
       s.programCount === 0
         ? NEXT.draftEmpty
-        : s.untimedProgramCount > 0
-          ? NEXT.draftUntimed
-          : NEXT.draftTimed,
+        : input.role === "organizer"
+          ? NEXT.draftOrganizer
+          : NEXT.draftPerformer,
     );
   if (input.status === "published")
     states.push(
@@ -220,7 +226,6 @@ function reachedNext(input: NextInput): Iterable<string> {
 
 const nextStats = (overrides: Partial<NextInput["stats"]>) => ({
   programCount: 6,
-  untimedProgramCount: 2,
   invitationPending: 4,
   expectedAttendees: 28,
   totalAttendees: 26,
@@ -230,23 +235,24 @@ const nextStats = (overrides: Partial<NextInput["stats"]>) => ({
 const nextAt = (
   status: NextInput["status"],
   stats: Partial<NextInput["stats"]>,
-): NextInput => ({ eventId: "e1", status, stats: nextStats(stats) });
+  role: NextInput["role"] = "organizer",
+): NextInput => ({ eventId: "e1", status, role, stats: nextStats(stats) });
 
 const NEXT_CONSTRUCTED: ConstructedHistory<NextInput>[] = [
   {
     name: "下書きで演目 0 件",
     enters: [NEXT.draftEmpty],
-    build: at(nextAt("draft", { programCount: 0, untimedProgramCount: 0 })),
+    build: at(nextAt("draft", { programCount: 0 }, "performer")),
   },
   {
-    name: "下書きで演目 6 件・時刻未定 2 件",
-    enters: [NEXT.draftUntimed],
-    build: at(nextAt("draft", {})),
+    name: "下書きで演目 1 件を主催者が見る",
+    enters: [NEXT.draftOrganizer],
+    build: at(nextAt("draft", { programCount: 1 })),
   },
   {
-    name: "下書きで演目 6 件・時刻未定 0 件",
-    enters: [NEXT.draftTimed],
-    build: at(nextAt("draft", { untimedProgramCount: 0 })),
+    name: "下書きで演目 6 件を出演者が見る",
+    enters: [NEXT.draftPerformer],
+    build: at(nextAt("draft", {}, "performer")),
   },
   {
     name: "公開中で未回答 4 組",
@@ -301,8 +307,8 @@ oracleProperty({
   id: "event-home-H1-next-action",
   law: {
     statement:
-      "どの段階と数でも、selectNextAction は段階で行き先を決める。下書きはプログラム（演目の数と時刻未定で補足が変わる）、公開中は招待の発行（未回答があれば補足）、開催中は受付。終了は、来場漏れ（予定 − 来場、負なら 0）・返金待ち・未払いのうち 0 より大きいものをこの順に「・」で並べ、行き先は返金待ちがあれば refund の絞り込み、なければ未払いで unpaid、来場漏れだけなら受付の後追い、何も残っていなければ行き先なし",
-    authority: `src/lib/event-home.ts selectNextAction の JSDoc「下書き → プログラム、公開中 → 招待、開催中 → 受付 / 終了 → 返金待ち・未払いがあれば招待（絞り込み済み）、来場漏れだけなら受付の後追い」、event-home.test.ts の例（返金待ちは refund、未払いは unpaid、何も無ければ行き先なし）。${AUTHORITY_DECISION}`,
+      "どの段階と役割と数でも、selectNextAction は段階で行き先を決める。下書きは、演目が 0 件ならプログラムへ、1 件以上なら主催者には「招待状を公開する」、出演者には「主催者の公開を待つ」（どちらも行き先なし、補足に演目の数）。公開中は招待の発行（未回答があれば補足）、開催中は受付。終了は、来場漏れ（予定 − 来場、負なら 0）・返金待ち・未払いのうち 0 より大きいものをこの順に「・」で並べ、行き先は返金待ちがあれば refund の絞り込み、なければ未払いで unpaid、来場漏れだけなら受付の後追い、何も残っていなければ行き先なし",
+    authority: `src/lib/event-home.ts selectNextAction の JSDoc「公開中 → 招待、開催中 → 受付 / 終了 → 返金待ち・未払いがあれば招待（絞り込み済み）、来場漏れだけなら受付の後追い」、event-home.test.ts の例（返金待ちは refund、未払いは unpaid、何も無ければ行き先なし）。${AUTHORITY_DECISION}。下書き: ${AUTHORITY_DRAFT}`,
     limits: "金額と人数は 0 以上の整数",
   },
   owns: ["src/lib/event-home.ts#selectNextAction"],
@@ -313,6 +319,30 @@ oracleProperty({
     capture(() => selectNextAction(input))(input, observe),
   check: compareResult("H1"),
   calibrations: [
+    {
+      name: "演目があるのに、主催者をプログラムへ戻す",
+      law: "H1",
+      history: { constructed: "下書きで演目 1 件を主催者が見る" },
+      corrupt: replaceResult(() => ({
+        heading: "次にやること",
+        title: "プログラムを仕上げる",
+        detail: "演目は 1 件。公開の前に並びを確かめてください。",
+        link: {
+          href: "/events/e1/program",
+          label: "プログラムへ",
+          tone: "primary",
+        },
+      })),
+    },
+    {
+      name: "出演者にも公開を促す",
+      law: "H1",
+      history: { constructed: "下書きで演目 6 件を出演者が見る" },
+      corrupt: replaceResult((v) => ({
+        ...(v as Record<string, unknown>),
+        title: "招待状を公開する",
+      })),
+    },
     {
       name: "返金待ちと未払いが両方あるのに、未払いの絞り込みへ送る",
       law: "H1",
@@ -387,7 +417,6 @@ const checklistArb: fc.Arbitrary<ChecklistHistory> = fc.record({
     performerCount: count(5),
     performerInvitationPendingCount: count(3),
     programCount: count(6),
-    untimedProgramCount: count(6),
   }),
 });
 
@@ -399,8 +428,7 @@ const CHECK = {
   nobody: "出演者も招待中もいない",
   invitedOnly: "出演者はいないが招待中がいる",
   noPrograms: "演目が無い",
-  untimed: "時刻未定の演目がある",
-  allTimed: "演目の時刻がすべて決まっている",
+  hasPrograms: "演目がある",
 } as const;
 
 function reachedChecklist(input: ChecklistInput): Iterable<string> {
@@ -418,9 +446,7 @@ function reachedChecklist(input: ChecklistInput): Iterable<string> {
         ? CHECK.nobody
         : CHECK.invitedOnly,
     );
-  if (s.programCount === 0) states.push(CHECK.noPrograms);
-  else if (s.untimedProgramCount > 0) states.push(CHECK.untimed);
-  else states.push(CHECK.allTimed);
+  states.push(s.programCount === 0 ? CHECK.noPrograms : CHECK.hasPrograms);
   return states;
 }
 
@@ -437,14 +463,13 @@ const designExample: ChecklistHistory = {
     performerCount: 4,
     performerInvitationPendingCount: 1,
     programCount: 6,
-    untimedProgramCount: 2,
   },
 };
 
 const CHECK_CONSTRUCTED: ConstructedHistory<ChecklistHistory>[] = [
   {
-    name: "デザインの例（2027/2/13 19:30、1,000 円と懇親会 3,000 円、時刻未定 2）",
-    enters: [CHECK.feeAndParty, CHECK.untimed],
+    name: "デザインの例（2027/2/13 19:30、1,000 円と懇親会 3,000 円、演目 6 件）",
+    enters: [CHECK.feeAndParty, CHECK.hasPrograms],
     build: at(designExample),
   },
   {
@@ -459,13 +484,12 @@ const CHECK_CONSTRUCTED: ConstructedHistory<ChecklistHistory>[] = [
         performerCount: 0,
         performerInvitationPendingCount: 0,
         programCount: 0,
-        untimedProgramCount: 0,
       },
     }),
   },
   {
-    name: "参加費 0 円で懇親会あり、招待中だけ、時刻がすべて決まっている",
-    enters: [CHECK.partyOnly, CHECK.invitedOnly, CHECK.allTimed],
+    name: "参加費 0 円で懇親会あり、招待中だけ、演目 3 件",
+    enters: [CHECK.partyOnly, CHECK.invitedOnly, CHECK.hasPrograms],
     build: at({
       ...designExample,
       attendanceFee: 0,
@@ -474,7 +498,6 @@ const CHECK_CONSTRUCTED: ConstructedHistory<ChecklistHistory>[] = [
         performerCount: 0,
         performerInvitationPendingCount: 2,
         programCount: 3,
-        untimedProgramCount: 0,
       },
     }),
   },
@@ -484,8 +507,8 @@ oracleProperty({
   id: "event-home-H2-draft-checklist",
   law: {
     statement:
-      "どの会の設定と数でも、selectDraftChecklist は日時と会場（常に済み）・料金（参加費か懇親会があれば済み、無ければ「無料で公開されます」）・出演者（1 人以上参加で済み）・プログラム（演目があり時刻未定が 0 で済み、時刻未定があれば印）の順に 4 項目を返す。各項目の説明は日時（曜日つき）・会場・座席数、円の金額、参加と招待中の人数、演目の数と招待状に表示するか",
-    authority: `src/lib/event-home.ts selectDraftChecklist の JSDoc（4 項目の済みの条件）、event-home.test.ts の「デザインの例（3 / 4）を組み立てる」の文面。${AUTHORITY_DECISION}`,
+      "どの会の設定と数でも、selectDraftChecklist は日時と会場（常に済み）・料金（参加費か懇親会があれば済み、無ければ「無料で公開されます」）・出演者（1 人以上参加で済み）・プログラム（演目が 1 件以上で済み）の順に 4 項目を返す。各項目の説明は日時（曜日つき）・会場・座席数、円の金額、参加と招待中の人数、演目の数と招待状に表示するか",
+    authority: `src/lib/event-home.ts selectDraftChecklist の JSDoc（4 項目の済みの条件）、event-home.test.ts の「デザインの例（3 / 4）を組み立てる」の文面。${AUTHORITY_DECISION}。プログラムの済み: ${AUTHORITY_DRAFT}`,
     limits:
       "開始日時は YYYY-MM-DDTHH:mm の形だけ（崩れた日時は書式の関数の受け持ち）。金額と人数は 0 以上の整数",
   },
@@ -499,12 +522,12 @@ oracleProperty({
   check: compareResult("H2"),
   calibrations: [
     {
-      name: "時刻未定の演目があるのに、プログラムを済みにする",
+      name: "演目があるのに、プログラムを済みにしない",
       law: "H2",
       history: { constructed: CHECK_CONSTRUCTED[0].name },
       corrupt: replaceResult((v) =>
         (v as Array<Record<string, unknown>>).map((item) =>
-          item.key === "program" ? { ...item, done: true } : item,
+          item.key === "program" ? { ...item, done: false } : item,
         ),
       ),
     },
