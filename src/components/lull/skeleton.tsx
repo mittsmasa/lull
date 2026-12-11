@@ -44,3 +44,24 @@ export function LoadingRegion({
     </div>
   );
 }
+
+/**
+ * 1 行の文字の骨格。実物の文字と同じ大きさと行の高さの class を `text` に渡すと、
+ * 行の箱は実物と同じ高さ（1lh）になり、棒は字の高さ（0.8em）で縦の中央に置かれる。
+ * 幅は `className` で決める（例: `<TextBone text="text-[15px]" className="w-24" />`）。
+ */
+export function TextBone({
+  text,
+  className,
+}: {
+  /** 実物の文字の大きさと行の高さ（例: `text-xs`、`font-bold text-lg leading-snug`） */
+  text?: string;
+  /** 棒の幅など */
+  className?: string;
+}) {
+  return (
+    <span aria-hidden className={cn("flex h-lh items-center", text)}>
+      <Bone className={cn("h-[0.8em]", className)} />
+    </span>
+  );
+}
