@@ -78,11 +78,6 @@ async function EventHomeContent({
   );
 }
 
-/**
- * ホームの骨格。いちばん多い「公開中・主催者」の EventHome と同じ並びにする:
- * 段階の帯（PC は右に段階のボタン 2 つ）、次にやること、モバイルの段階のボタン、
- * Guests / Seats / Money の 3 枚、PC の最近の回答
- */
 /** 段階の帯の丸の幅（済みの段階は ✓ の分だけ広い） */
 const STAGE_WIDTHS = [
   { stage: "draft", w: "w-[71px]" },
@@ -91,6 +86,11 @@ const STAGE_WIDTHS = [
   { stage: "finished", w: "w-11" },
 ];
 
+/**
+ * ホームの骨格。いちばん多い「公開中・主催者」の EventHome と同じ並びにする:
+ * 段階の帯（PC は右に段階のボタン 2 つ）、次にやること、モバイルの段階のボタン、
+ * Guests / Seats / Money の 3 枚、PC の最近の回答
+ */
 function HomeSkeleton() {
   return (
     <LoadingRegion

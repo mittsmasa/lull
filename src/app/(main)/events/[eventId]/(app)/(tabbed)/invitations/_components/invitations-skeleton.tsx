@@ -6,15 +6,15 @@ import {
 import { Bone, LoadingRegion, TextBone } from "@/components/lull/skeleton";
 import { cn } from "@/lib/utils";
 
-/** 絞り込みのチップの幅（出席・欠席は PC だけ） */
+/** 絞り込みのチップと発行者のメニューの幅（出席・欠席は PC だけ） */
 const CHIPS = [
-  "w-[74px]",
-  "w-[75px]",
-  "hidden w-[61px] md:block",
-  "hidden w-[60px] md:block",
-  "w-[75px]",
-  "w-[88px]",
-  "w-[99px]",
+  { key: "all", w: "w-[74px]" },
+  { key: "pending", w: "w-[75px]" },
+  { key: "accepted", w: "hidden w-[61px] md:block" },
+  { key: "declined", w: "hidden w-[60px] md:block" },
+  { key: "unpaid", w: "w-[75px]" },
+  { key: "refund", w: "w-[88px]" },
+  { key: "issuer", w: "w-[99px]" },
 ];
 
 /** 行ごとの宛名の幅と、未回答（PC はリンクのコピーのボタン）か */
@@ -48,8 +48,8 @@ function InvitationsBody() {
       </div>
       <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-wrap items-center gap-1.5">
-          {CHIPS.map((w) => (
-            <Bone key={w} className={cn("h-8 rounded-full", w)} />
+          {CHIPS.map(({ key, w }) => (
+            <Bone key={key} className={cn("h-8 rounded-full", w)} />
           ))}
         </div>
         <Bone className="h-11 w-full rounded-md md:w-[220px]" />
