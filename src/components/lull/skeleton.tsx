@@ -19,7 +19,7 @@ export function Bone({ className }: { className?: string }) {
 
 /**
  * 読み込み中の領域。読み上げでは「{subject}を読み込んでいます」と伝え、
- * 見た目は 200ms 待ってから opacity で出す（短い待ちではちらつかせない）。
+ * 見た目は 400ms 待ってから 300ms かけて opacity で出す（短い待ちではちらつかせない）。
  * 中には `Bone` と、実物と同じ枠（券の地、区切り線など）を置く。
  */
 export function LoadingRegion({
