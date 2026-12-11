@@ -34,6 +34,8 @@ const BY_TYPE = {
 
 /**
  * Suspense の代わりに使う。骨格は 120ms で消え、中身は 180ms で現れる（opacity だけ）。
+ * React は骨格を出してから 300ms は中身に差し替えない。骨格の見た目は 400ms 待ってから出るので
+ * （LoadingRegion）、それより早く届いた中身では骨格は見えない。
  * 型の付いた移動や保存のあとの再描画では動かない
  */
 export function PageReveal({

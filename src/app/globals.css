@@ -127,7 +127,9 @@ body:has([data-event-tabbar]) [data-sonner-toaster] {
 }
 
 /*
- * 読み込みの骨格。待ちが 200ms を超えたときだけ opacity で出す（短い待ちでちらつかせない）。
+ * 読み込みの骨格。待ちが 400ms を超えたときだけ opacity で出す（短い待ちでちらつかせない）。
+ * React は骨格を出してから 300ms は中身に差し替えないので、それより長く待つ。
+ * 出だしは ease-in でゆっくり濃くし、すぐ中身が届いたときは薄いまま消える。
  * 位置は動かさないので reduced-motion でも残す
  */
 @keyframes lull-fade-in {
@@ -152,7 +154,7 @@ body:has([data-event-tabbar]) [data-sonner-toaster] {
 }
 
 .lull-skeleton-in {
-  animation: lull-fade-in 150ms ease-out 200ms both;
+  animation: lull-fade-in 300ms ease-in 400ms both;
 }
 
 /*
