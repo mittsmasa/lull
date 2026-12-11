@@ -1134,7 +1134,7 @@ oracleProperty({
   law: {
     statement:
       "どの DB の状態でも、集計の数はその会の行を数えた値と一致する。出席は出席で無効化されていない招待の本人と同伴者。getEventStats の各項目、一覧カードの演目数・出席・来場、getCheckInSummary、getSeatSummary（残りは座席数 − 消費、無制限なら null）、countInvitationsIssuedBy（無効化を含む）。getConsumedSeats に transaction を渡すと、その中で書いてまだ commit していない出席も数える。ほかの会の行は数えない",
-    authority: `src/lib/queries/events.ts の EventWithRole・EventStats の JSDoc と cardFigures のコメント（「無効化済みは除く」「getEventStats と同じ定義」）、src/lib/event-stats.ts の isActiveAttendance と toBillingRows のコメント、getSeatSummary・countInvitationsIssuedBy の JSDoc、getConsumedSeats の executor 引数（respondToInvitation と proxyChangeStatus が tx を渡して残席を判定する）。${AUTHORITY_DECISION}`,
+    authority: `src/lib/queries/events.ts の EventWithRole・EventStats の JSDoc と cardFigures のコメント（「無効化済みは除く」「getEventStats と同じ定義」）、src/lib/event-stats.ts の isActiveAttendance と toBillingRows のコメント、getSeatSummary・countInvitationsIssuedBy の JSDoc、getConsumedSeats の executor 引数（respondToInvitation と proxyChangeStatus が tx を渡して残席を判定する）。${AUTHORITY_DECISION}。Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-11: 演目の予定時刻は任意なので、getEventStats は予定時刻が未定の演目の数を返さない`,
     limits: LIMITS,
   },
   owns: [

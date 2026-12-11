@@ -455,7 +455,6 @@ export type EventStatsExpectation = {
   memberCount: number;
   invitationIssuedCount: number;
   performerInvitationPendingCount: number;
-  untimedProgramCount: number;
   afterPartyAttendees: number;
   notArrivedGroupCount: number;
   money: SummaryExpectation;
@@ -513,8 +512,6 @@ export function eventStats(
     performerInvitationPendingCount: plan.performerInvitations.filter(
       (p) => p.eventId === eventId && p.status === "pending",
     ).length,
-    untimedProgramCount: programs.filter((p) => p.scheduledTime === null)
-      .length,
     afterPartyAttendees: sum(
       afterPartyGroups,
       (i) => 1 + i.companions.filter((c) => c.afterPartyAttending).length,
