@@ -18,7 +18,8 @@ pnpm test             # vp test watch（Storybook のテストを watch。oracle
 pnpm test:vrt         # Storybook のテストと VRT を 1 回実行
 pnpm test:oracles     # oracle テスト（@tanstack/oracles）を 1 回実行。DB を通る oracle も続けて走る。CI でも走る
 pnpm oracles:gaps     # oracle の gap check（重いので CI には入れていない）
-pnpm oracles:gaps:db  # DB を通る oracle の gap check（DB ファイルが一つなので直列）
+pnpm oracles:gaps:db  # DB を通る oracle の gap check（全体。DB は worker ごとに分かれる）
+pnpm oracles:gaps:db:diff  # 上のうち、main との分岐点から変えた本番の行の変異だけ。本番コードだけを変えた PR で使う
 pnpm storybook        # Storybook 起動（port 6006）
 pnpm db:generate      # Drizzle マイグレーション生成
 pnpm db:migrate       # マイグレーション実行
@@ -186,7 +187,18 @@ optimization project.
   checking them).
 - Oracle files: `tests/oracles/**/*.oracle.test.ts`. Gap check: `pnpm oracles:gaps`.
 - Oracles that go through the test DB: `tests/oracles/**/*.oracle.db.test.ts`
-  (config `vitest.oracle.db.config.ts`). Gap check: `pnpm oracles:gaps:db`. It
-  runs serially (`--contexts 1`): the test DB is one file.
+  (config `vitest.oracle.db.config.ts`). Gap check: when
+  only production code changed, `pnpm oracles:gaps:db:diff` (only mutants on
+  production lines changed since the branch left `main`); when an oracle
+  changed, or for the whole set, `pnpm oracles:gaps:db`. Each
+  worker process gets its own test DB, so the check runs in parallel.
 
 <!-- END @tanstack/oracles -->
+
+### DB を通る oracle を速く保つ
+
+gap check は変異 1 件ごとに oracle を流すので、driver の無駄は件数分だけ効く。`tests/oracles/**/*.oracle.db.test.ts` を足す・変えるときは次を守る。
+
+- 法則ごとに、その法則が比べる値の読み取りだけを流す。複数の法則で driver を共有するときは、流す読み取りと比べる値を同じ表から作る（例: `queries.oracle.db.test.ts` の `driveAndCheck`）。種類のリストを別に手書きしない
+- 速くするために、比べる値・履歴・`runs` を減らさない。それは oracle を弱めることになる
+- 本番コードだけを変えたら `pnpm oracles:gaps:db:diff` を流す。oracle（driver・check・モデル・履歴）を変えたら `pnpm oracles:gaps:db` を流す。`:diff` は本番の変更行しか見ないので、oracle だけの変更では判定が 0 件になる。gap と時間は PR に書く

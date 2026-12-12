@@ -47,9 +47,9 @@
  * もの。モデル（queries.oracle.model.ts）は行に id と時刻を振り、法則の文から各クエリ
  * の返り値を出す。お金は支払いの oracle のモデルで出す。Driver は履歴ごとに DB を
  * 空にして行を置き、外すメンバーを最後に消してから、すべての会・ユーザー・招待・
- * メンバーについてクエリを呼び、返り値をそのまま記録する。最後に会ごとに、transaction
- * の中で出席の招待（同伴者 1 人）を書いて getConsumedSeats に tx を渡して数え、
- * rollback で戻す。Check は法則ごとに、記録と
+ * メンバーについて、その法則が比べる種類のクエリだけを呼び、返り値をそのまま記録する。
+ * R1 では最後に会ごとに、transaction の中で出席の招待（同伴者 1 人）を書いて
+ * getConsumedSeats に tx を渡して数え、rollback で戻す。Check は法則ごとに、記録と
  * 期待値に同じ射影（数・行・名前・id）を当てて比べる。順を問わない一覧（メンバー・
  * 招待・出演者・同じ sortOrder の曲・同じ開始日時の会）は id で並べ直して比べ、並びを
  * 約束する一覧はその並びの規則も確かめる。
@@ -344,75 +344,91 @@ async function consumedInTransaction(eventId: string): Promise<number> {
   return consumed;
 }
 
-async function driver(
-  plan: QueryPlan,
-  observe: (checkpoint: string, value: unknown) => void,
-): Promise<void> {
-  try {
-    await resetDb();
-    await seed(plan);
-    const record = (checkpoint: string, value: unknown) =>
-      observe(checkpoint, none(value));
+/** 法則が比べる種類（射影の表にある checkpoint）のクエリだけを流す */
+const driverOf =
+  (projections: Projections) =>
+  async (
+    plan: QueryPlan,
+    observe: (checkpoint: string, value: unknown) => void,
+  ): Promise<void> => {
+    try {
+      await resetDb();
+      await seed(plan);
+      const record = async (
+        checkpoint: Checkpoint,
+        read: () => Promise<unknown>,
+      ) => {
+        if (projections[kindOf(checkpoint)])
+          observe(checkpoint, none(await read()));
+      };
 
-    for (const u of USER_IDS) record(`events:${u}`, await getEventsByUserId(u));
-    for (const e of eventIds(plan)) {
-      const totalSeats = plan.events.find((x) => x.id === e)?.totalSeats ?? 5;
-      record(`detail:${e}`, await getEventDetail(e));
-      record(`forMembers:${e}`, await getEventForMemberManagement(e));
-      record(`forPrograms:${e}`, await getEventForProgramManagement(e));
-      record(`forInvitations:${e}`, await getEventForInvitationManagement(e));
-      record(`stats:${e}`, await getEventStats(e));
-      record(`checkin:${e}`, await getCheckInSummary(e));
-      record(`seat:${e}`, await getSeatSummary(e, totalSeats));
-      record(`members:${e}`, await getEventMembers(e));
-      record(`options:${e}`, await getEventMembersForSelect(e));
-      record(`perfInvs:${e}`, await getPerformerInvitations(e));
-      record(`programs:${e}`, await getProgramsByEventId(e));
-      record(`invitations:${e}`, await getInvitationsByEventId(e));
-      record(`rosterAll:${e}`, await getReceptionRoster(e, { scope: "all" }));
       for (const u of USER_IDS)
-        record(`membership:${e}:${u}`, await getEventMembership(e, u));
-      for (const m of plan.members) {
-        record(`issued:${e}:${m.id}`, await countInvitationsIssuedBy(e, m.id));
-        if (m.eventId === e)
-          record(
-            `rosterOwn:${e}:${m.id}`,
-            await getReceptionRoster(e, { scope: "own", memberId: m.id }),
-          );
-      }
-    }
-    for (const inv of [...plan.invitations, { token: MISSING, id: MISSING }]) {
-      record(`byToken:${inv.token}`, await getInvitationByToken(inv.token));
-      record(
-        `summary:${inv.token}`,
-        await getInvitationSummaryByToken(inv.token),
-      );
-    }
-    for (const inv of plan.invitations)
-      for (const e of [inv.eventId, otherEventOf(plan, inv.eventId)])
+        await record(`events:${u}`, () => getEventsByUserId(u));
+      for (const e of eventIds(plan)) {
+        const totalSeats = plan.events.find((x) => x.id === e)?.totalSeats ?? 5;
+        await record(`detail:${e}`, () => getEventDetail(e));
+        await record(`forMembers:${e}`, () => getEventForMemberManagement(e));
+        await record(`forPrograms:${e}`, () => getEventForProgramManagement(e));
+        await record(`forInvitations:${e}`, () =>
+          getEventForInvitationManagement(e),
+        );
+        await record(`stats:${e}`, () => getEventStats(e));
+        await record(`checkin:${e}`, () => getCheckInSummary(e));
+        await record(`seat:${e}`, () => getSeatSummary(e, totalSeats));
+        await record(`members:${e}`, () => getEventMembers(e));
+        await record(`options:${e}`, () => getEventMembersForSelect(e));
+        await record(`perfInvs:${e}`, () => getPerformerInvitations(e));
+        await record(`programs:${e}`, () => getProgramsByEventId(e));
+        await record(`invitations:${e}`, () => getInvitationsByEventId(e));
+        await record(`rosterAll:${e}`, () =>
+          getReceptionRoster(e, { scope: "all" }),
+        );
         for (const u of USER_IDS)
-          record(
-            `admin:${e}:${inv.id}:${u}`,
-            await getInvitationForAdmin({
-              eventId: e,
-              invitationId: inv.id,
-              userId: u,
-            }),
+          await record(`membership:${e}:${u}`, () => getEventMembership(e, u));
+        for (const m of plan.members) {
+          await record(`issued:${e}:${m.id}`, () =>
+            countInvitationsIssuedBy(e, m.id),
           );
-    for (const pi of [...plan.performerInvitations, { token: MISSING }])
-      record(
-        `perfByToken:${pi.token}`,
-        await getPerformerInvitationByToken(pi.token),
+          if (m.eventId === e)
+            await record(`rosterOwn:${e}:${m.id}`, () =>
+              getReceptionRoster(e, { scope: "own", memberId: m.id }),
+            );
+        }
+      }
+      for (const inv of [
+        ...plan.invitations,
+        { token: MISSING, id: MISSING },
+      ]) {
+        await record(`byToken:${inv.token}`, () =>
+          getInvitationByToken(inv.token),
+        );
+        await record(`summary:${inv.token}`, () =>
+          getInvitationSummaryByToken(inv.token),
+        );
+      }
+      for (const inv of plan.invitations)
+        for (const e of [inv.eventId, otherEventOf(plan, inv.eventId)])
+          for (const u of USER_IDS)
+            await record(`admin:${e}:${inv.id}:${u}`, () =>
+              getInvitationForAdmin({
+                eventId: e,
+                invitationId: inv.id,
+                userId: u,
+              }),
+            );
+      for (const pi of [...plan.performerInvitations, { token: MISSING }])
+        await record(`perfByToken:${pi.token}`, () =>
+          getPerformerInvitationByToken(pi.token),
+        );
+      for (const e of plan.events)
+        await record(`seatInTx:${e.id}`, () => consumedInTransaction(e.id));
+    } catch (error) {
+      observe(
+        "error",
+        error instanceof Error ? error.message : JSON.stringify(error),
       );
-    for (const e of plan.events)
-      record(`seatInTx:${e.id}`, await consumedInTransaction(e.id));
-  } catch (error) {
-    observe(
-      "error",
-      error instanceof Error ? error.message : JSON.stringify(error),
-    );
-  }
-}
+    }
+  };
 
 // ============================================================
 // モデル：チェックポイントごとに、クエリが返すべき値
@@ -422,7 +438,7 @@ type Expected = Readonly<Record<string, unknown>>;
 
 function expectedQueries(plan: QueryPlan): Expected {
   const owed: Record<string, unknown> = {};
-  const put = (checkpoint: string, value: unknown) => {
+  const put = (checkpoint: Checkpoint, value: unknown) => {
     owed[checkpoint] = none(value);
   };
   for (const u of USER_IDS)
@@ -495,7 +511,31 @@ function expectedQueries(plan: QueryPlan): Expected {
 // ============================================================
 
 type Row = Record<string, unknown>;
-const kindOf = (checkpoint: string) => checkpoint.split(":")[0];
+/** checkpoint の種類。1 つのクエリに 1 つ */
+type Kind =
+  | "events"
+  | "detail"
+  | "forMembers"
+  | "forPrograms"
+  | "forInvitations"
+  | "stats"
+  | "checkin"
+  | "seat"
+  | "seatInTx"
+  | "members"
+  | "options"
+  | "perfInvs"
+  | "programs"
+  | "invitations"
+  | "rosterAll"
+  | "rosterOwn"
+  | "membership"
+  | "issued"
+  | "byToken"
+  | "summary"
+  | "admin"
+  | "perfByToken";
+const kindOf = (checkpoint: string) => checkpoint.split(":")[0] as Kind;
 const asRows = (value: unknown): Row[] =>
   Array.isArray(value) ? (value as Row[]) : [];
 const byId = (rows: Row[]) =>
@@ -507,35 +547,37 @@ const omit = (row: unknown, keys: string[]): unknown =>
       )
     : row;
 
-/** 法則ごとの射影。記録と期待値の両方に同じものを当てる */
-type Projection = (kind: string, value: unknown) => unknown;
+type Projection = (value: unknown) => unknown;
+/**
+ * 法則ごとの射影の表。記録と期待値の両方に同じものを当てる。
+ * driver（流すクエリ）と check（比べる値）はどちらもこの表から作る。表に無い種類は、
+ * 流しも比べもしない
+ */
+type Projections = Readonly<Partial<Record<Kind, Projection>>>;
+
+const asIs: Projection = (value) => value;
+const rowsById: Projection = (value) => byId(asRows(value));
 
 const FIGURES = ["programCount", "attendeeCount", "checkedInCount"];
 
-const projectR1: Projection = (kind, value) => {
-  switch (kind) {
-    case "stats":
-    case "checkin":
-    case "seat":
-    case "seatInTx":
-    case "issued":
-      return value;
-    case "events":
-      return byId(asRows(value)).map((r) => ({
-        id: r.id,
-        programCount: r.programCount,
-        attendeeCount: r.attendeeCount,
-        checkedInCount: r.checkedInCount,
-      }));
-    default:
-      return undefined;
-  }
-};
+const projectR1 = {
+  stats: asIs,
+  checkin: asIs,
+  seat: asIs,
+  seatInTx: asIs,
+  issued: asIs,
+  events: (value) =>
+    byId(asRows(value)).map((r) => ({
+      id: r.id,
+      programCount: r.programCount,
+      attendeeCount: r.attendeeCount,
+      checkedInCount: r.checkedInCount,
+    })),
+} satisfies Projections;
 
-const projectR2: Projection = (kind, value) =>
-  kind === "events"
-    ? byId(asRows(value)).map((r) => omit(r, FIGURES))
-    : undefined;
+const projectR2 = {
+  events: (value) => byId(asRows(value)).map((r) => omit(r, FIGURES)),
+} satisfies Projections;
 
 const NAME = ["inviterDisplayName"];
 /** 曲は sortOrder と id、出演者は id で並べ直す（同じ値どうしの順は約束しない） */
@@ -549,75 +591,71 @@ const canonicalProgram = (p: Row) => ({
   ),
 });
 
-const projectR3: Projection = (kind, value) => {
-  switch (kind) {
-    case "detail":
-    case "forMembers":
-    case "forPrograms":
-    case "forInvitations":
-    case "membership":
-    case "summary":
-      return value;
-    case "members":
-    case "options":
-    case "perfInvs":
-      return byId(asRows(value));
-    case "programs":
-      return asRows(value).map(canonicalProgram);
-    case "invitations":
-    case "rosterAll":
-    case "rosterOwn":
-      return byId(asRows(value)).map((r) => ({
-        ...(omit(r, NAME) as Row),
-        companions: byId(asRows(r.companions)),
-      }));
-    case "byToken":
-    case "admin":
-      return value === null || value === NONE
-        ? value
-        : {
-            ...(omit(value, NAME) as Row),
-            companions: byId(asRows((value as Row).companions)),
-          };
-    case "perfByToken":
-      return omit(value, NAME);
-    default:
-      return undefined;
-  }
-};
+/** 発行者名（R4 が見る）を除いた招待 */
+const invitationRow = (row: Row) => ({
+  ...(omit(row, NAME) as Row),
+  companions: byId(asRows(row.companions)),
+});
+const invitationRows: Projection = (value) =>
+  byId(asRows(value)).map(invitationRow);
+const oneInvitation: Projection = (value) =>
+  value === null || value === NONE ? value : invitationRow(value as Row);
 
-const projectR4: Projection = (kind, value) => {
-  switch (kind) {
-    case "invitations":
-    case "rosterAll":
-    case "rosterOwn":
-      return byId(asRows(value)).map((r) => [r.id, r.inviterDisplayName]);
-    case "byToken":
-    case "admin":
-    case "perfByToken":
-      return value !== null && typeof value === "object"
-        ? (value as Row).inviterDisplayName
-        : value;
-    default:
-      return undefined;
-  }
-};
+const projectR3 = {
+  detail: asIs,
+  forMembers: asIs,
+  forPrograms: asIs,
+  forInvitations: asIs,
+  membership: asIs,
+  summary: asIs,
+  members: rowsById,
+  options: rowsById,
+  perfInvs: rowsById,
+  programs: (value) => asRows(value).map(canonicalProgram),
+  invitations: invitationRows,
+  rosterAll: invitationRows,
+  rosterOwn: invitationRows,
+  byToken: oneInvitation,
+  admin: oneInvitation,
+  perfByToken: (value) => omit(value, NAME),
+} satisfies Projections;
 
-const projectR5: Projection = (kind, value) => {
-  switch (kind) {
-    case "admin":
-      return value !== null && typeof value === "object"
-        ? (value as Row).id
-        : value;
-    case "rosterAll":
-    case "rosterOwn":
-      return asRows(value)
-        .map((r) => String(r.id))
-        .sort();
-    default:
-      return undefined;
-  }
-};
+/** 行があればその列、無ければ（null・NONE）値のまま */
+const fieldOf =
+  (key: string): Projection =>
+  (value) =>
+    value !== null && typeof value === "object" ? (value as Row)[key] : value;
+const inviterNames: Projection = (value) =>
+  byId(asRows(value)).map((r) => [r.id, r.inviterDisplayName]);
+
+const projectR4 = {
+  invitations: inviterNames,
+  rosterAll: inviterNames,
+  rosterOwn: inviterNames,
+  byToken: fieldOf("inviterDisplayName"),
+  admin: fieldOf("inviterDisplayName"),
+  perfByToken: fieldOf("inviterDisplayName"),
+} satisfies Projections;
+
+const sortedIds: Projection = (value) =>
+  asRows(value)
+    .map((r) => String(r.id))
+    .sort();
+
+const projectR5 = {
+  admin: fieldOf("id"),
+  rosterAll: sortedIds,
+  rosterOwn: sortedIds,
+} satisfies Projections;
+
+/** どれかの法則が比べる種類だけを checkpoint に使える。表に入れ忘れた種類は型検査で落ちる */
+type ComparedKind =
+  | keyof typeof projectR1
+  | keyof typeof projectR2
+  | keyof typeof projectR3
+  | keyof typeof projectR4
+  | keyof typeof projectR5;
+type Checkpoint = `${ComparedKind}:${string}`;
 
 function valueAt(
   observations: ReadonlyArray<Observation>,
@@ -663,11 +701,11 @@ function orderViolation(
   return undefined;
 }
 
-/** 本番が例外を投げた履歴はどの法則でも違反。そのあと射影が定義された checkpoint を全部比べる */
+/** 法則が流すクエリのどれかが例外を投げた履歴は違反。そのあと射影の表にある checkpoint を全部比べる */
 function checkLaw(
   law: string,
-  project: Projection,
-  ordered: ReadonlyArray<string>,
+  projections: Projections,
+  ordered: ReadonlyArray<Kind>,
 ): (
   plan: QueryPlan,
   observations: ReadonlyArray<Observation>,
@@ -683,11 +721,11 @@ function checkLaw(
       );
     for (const [checkpoint, owed] of Object.entries(expected)) {
       const kind = kindOf(checkpoint);
-      const projectedOwed = project(kind, owed);
-      if (projectedOwed === undefined) continue;
+      const project = projections[kind];
+      if (!project) continue;
       const seen = valueAt(observations, checkpoint);
       const verdict =
-        differs(checkpoint, law, project(kind, seen), projectedOwed) ??
+        differs(checkpoint, law, project(seen), project(owed)) ??
         (ordered.includes(kind)
           ? orderViolation(law, checkpoint, seen)
           : undefined);
@@ -696,6 +734,16 @@ function checkLaw(
     return pass;
   };
 }
+
+/** driver と check を同じ射影の表から作り、流すクエリと比べる値がずれないようにする */
+const driveAndCheck = (
+  law: string,
+  projections: Projections,
+  ordered: ReadonlyArray<Kind>,
+) => ({
+  driver: driverOf(projections),
+  check: checkLaw(law, projections, ordered),
+});
 
 // ============================================================
 // Reach
@@ -1121,7 +1169,6 @@ const shared = {
   resolve: resolveWorld,
   model: (plan: QueryPlan) => expectedQueries(plan),
   reached,
-  driver,
 };
 
 // ============================================================
@@ -1150,7 +1197,7 @@ oracleProperty({
     [STATES.invalidatedAttending, STATES.refundPending, STATES.overbooked],
     [CONSTRUCTED.counting],
   ),
-  check: checkLaw("R1", projectR1, []),
+  ...driveAndCheck("R1", projectR1, []),
   calibrations: [
     {
       name: "無効化した出席の同伴者を、出席予定の人数に数える",
@@ -1185,7 +1232,7 @@ oracleProperty({
     [STATES.startTie, STATES.finishedMixed],
     [CONSTRUCTED.listing, LISTING_FINISHED],
   ),
-  check: checkLaw("R2", projectR2, ["events"]),
+  ...driveAndCheck("R2", projectR2, ["events"]),
   calibrations: [
     {
       name: "終了した会を、終了していない会より前に並べる",
@@ -1227,7 +1274,7 @@ oracleProperty({
     [STATES.programTie, STATES.crossEventPerformer],
     [CONSTRUCTED.rows],
   ),
-  check: checkLaw("R3", projectR3, ["programs"]),
+  ...driveAndCheck("R3", projectR3, ["programs"]),
   calibrations: [
     {
       name: "招待一覧のゲストの名前を、ほかの招待のものと取り違える",
@@ -1267,7 +1314,7 @@ oracleProperty({
     ],
     [CONSTRUCTED.rows],
   ),
-  check: checkLaw("R4", projectR4, []),
+  ...driveAndCheck("R4", projectR4, []),
   calibrations: [
     {
       name: "外された発行者の招待に、発行時の名前だけを出す",
@@ -1304,7 +1351,7 @@ oracleProperty({
     ],
     [CONSTRUCTED.viewing],
   ),
-  check: checkLaw("R5", projectR5, []),
+  ...driveAndCheck("R5", projectR5, []),
   calibrations: [
     {
       name: "ほかの出演者が発行した招待を開けてしまう",
