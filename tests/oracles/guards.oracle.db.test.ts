@@ -891,12 +891,18 @@ function reached(
       return;
     }
     const me = before.members[actor];
-    if (!me && action.kind !== "acceptPerformerInvitation") {
+    // 段階では断られない操作だけを数える
+    if (
+      actor === "newcomer" &&
+      !me &&
+      action.kind !== "acceptPerformerInvitation" &&
+      (action.kind === "setStatus" ||
+        GUARDS[action.kind].stages.includes(before.status))
+    ) {
       if (GUEST_KINDS.includes(action.kind)) states.add(STATES.outsiderGuests);
-      else if (action.kind !== "deleteEvent")
-        states.add(STATES.outsiderManages);
-      else if (GUARDS.deleteEvent.stages.includes(before.status))
+      else if (action.kind === "deleteEvent")
         states.add(STATES.outsiderDeletes);
+      else states.add(STATES.outsiderManages);
     }
     if (action.kind === "setStatus") {
       if (me?.role === "organizer")

@@ -96,15 +96,18 @@ export type ObservedMail = {
   total: number | null;
   breakdown: boolean;
 };
+export type ObservedInvitation = {
+  receipts: { session: string | null; voided: boolean }[];
+  stored: string | null;
+};
 export type ObservedState = {
   rows: ObservedRow[];
   stored: string | null;
   sessions: ObservedSession[];
   /** この会のもう 1 つの招待 */
-  other: {
-    receipts: { session: string | null; voided: boolean }[];
-    stored: string | null;
-  };
+  other: ObservedInvitation;
+  /** 別の会の招待 */
+  foreign: ObservedInvitation;
   mails: ObservedMail[];
 };
 
@@ -478,6 +481,15 @@ async function run(
           columns: { stripeCheckoutSessionId: true },
         })
       )?.stripeCheckoutSessionId ?? null;
+    const invitationState = async (
+      id: string,
+    ): Promise<ObservedInvitation> => ({
+      receipts: (await readRows(id)).map((r) => ({
+        session: r.session,
+        voided: r.voidedAt !== null,
+      })),
+      stored: await storedOf(id),
+    });
     const state: ObservedState = {
       rows: await readRows(inv.id),
       stored: await storedOf(inv.id),
@@ -488,13 +500,8 @@ async function run(
         amount: s.amount,
         lines: s.lines,
       })),
-      other: {
-        receipts: (await readRows(other.id)).map((r) => ({
-          session: r.session,
-          voided: r.voidedAt !== null,
-        })),
-        stored: await storedOf(other.id),
-      },
+      other: await invitationState(other.id),
+      foreign: await invitationState(foreign.id),
       mails,
     };
     observe(`state#${i}`, state);
@@ -779,7 +786,7 @@ export function mailsDiffer(
     : `メール ${JSON.stringify(o)}（期待 ${JSON.stringify(e)}）`;
 }
 
-/** 断った操作のあと、台帳・保存中の ID・セッションの表が操作の前と同じか */
+/** 断った操作のあと、台帳・保存中の ID・セッションの表・ほかの招待が操作の前と同じか */
 export function unchanged(
   observations: ReadonlyArray<Observation>,
   i: number,
@@ -787,7 +794,7 @@ export function unchanged(
   const before = stateAt(observations, i - 1);
   const after = stateAt(observations, i);
   const view = (s: ObservedState | undefined) =>
-    JSON.stringify([s?.rows, s?.stored, s?.sessions, s?.other]);
+    JSON.stringify([s?.rows, s?.stored, s?.sessions, s?.other, s?.foreign]);
   if (after?.mails.length)
     return `断った操作でメールを送った: ${JSON.stringify(after.mails)}`;
   return view(before) === view(after)

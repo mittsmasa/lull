@@ -536,12 +536,17 @@ export const STATES = {
   foreignInvitation: {
     name: "別の会の招待の手動記録・解除・当日受領・確認・決済 QR を断る",
     enters: (c: Ctx) =>
-      (c.after.outcome.kind === "admin" &&
+      new Set(
+        c.plan.steps.flatMap((x) =>
+          "foreign" in x && x.foreign ? x.type : [],
+        ),
+      ).size === 5 &&
+      ((c.after.outcome.kind === "admin" &&
         c.after.outcome.error === MSG.notFound) ||
-      (c.after.outcome.kind === "reception" &&
-        c.after.outcome.code === "not_found") ||
-      (c.after.outcome.kind === "onsiteCreate" &&
-        c.after.outcome.result.code === "not_found"),
+        (c.after.outcome.kind === "reception" &&
+          c.after.outcome.code === "not_found") ||
+        (c.after.outcome.kind === "onsiteCreate" &&
+          c.after.outcome.result.code === "not_found")),
   },
   notReceivable: {
     name: "開催中でない会の当日受領・確認・決済 QR を断る",

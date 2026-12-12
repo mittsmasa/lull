@@ -587,6 +587,22 @@ oracleProperty({
         })),
     },
     {
+      name: "断りながら、別の会の招待の受領を取り消す",
+      law: "R9",
+      history: { constructed: CONSTRUCTED.foreignInvitation.name },
+      corrupt: (trace) =>
+        corruptLast(trace, "state#", (v) => {
+          const s = v as ObservedState;
+          return {
+            ...s,
+            foreign: {
+              ...s.foreign,
+              receipts: s.foreign.receipts.map((x) => ({ ...x, voided: true })),
+            },
+          };
+        }),
+    },
+    {
       name: "部外者の当日受領で行が増える",
       law: "R9",
       history: { constructed: CONSTRUCTED.outsider.name },
