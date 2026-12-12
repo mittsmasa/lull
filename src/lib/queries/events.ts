@@ -147,8 +147,6 @@ export type EventStats = {
   invitationIssuedCount: number;
   /** 未参加（pending）の出演者招待の数 */
   performerInvitationPendingCount: number;
-  /** 予定時刻が未定の演目の数 */
-  untimedProgramCount: number;
   /** 懇親会に参加する人数（出席の本人 + 参加する同伴者） */
   afterPartyAttendees: number;
   /** 本人か同伴者のだれかがまだ来場していない出席の組数 */
@@ -177,12 +175,7 @@ export const getEventStats = cache(async function getEventStats(
   ] = await Promise.all([
     // GROUP BY の無い COUNT は、該当が無くても 1 行（0）を返す
     db
-      .select({
-        total: count(),
-        untimed: count(
-          sql`CASE WHEN ${programs.scheduledTime} IS NULL THEN 1 END`,
-        ),
-      })
+      .select({ total: count() })
       .from(programs)
       .where(eq(programs.eventId, eventId))
       .all(),
@@ -309,7 +302,6 @@ export const getEventStats = cache(async function getEventStats(
     memberCount: memberStats.total,
     invitationIssuedCount: issuedStats.total,
     performerInvitationPendingCount: performerInvitationStats.total,
-    untimedProgramCount: programStats.untimed,
     afterPartyAttendees,
     notArrivedGroupCount,
     money,
