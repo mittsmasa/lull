@@ -47,10 +47,13 @@
  *
  * 履歴は、開始の段階（4 つ）と、5 人のうち誰かの操作を 8 件まで並べたもの。段階の
  * 変更と会の削除も操作に混ぜる。招待や演目を指す操作は、5 回に 1 回ほかの会の行を
- * 指す（この会には無いので、断るか何も変えない）。表示名の欄は 4 回に 1 回、空か
- * 空白だけ（全角を含む）の名前を送る。ゲスト招待には、来場済みで同伴者と受領のある
- * 出席と、返金待ちの欠席を置く。会は座席無制限・会費 0 円にして、座席と請求で断られ
- * ないようにする（座席は seats oracle が見る）。子の行は会で絞らず DB 全体で数える。モデル（guards.oracle.model.ts）は
+ * 指す（この会には無いので、断るか何も変えない）。ほかの会はこの会より先に、終了して
+ * いるかどうかを逆にして作る。この会のメンバーでない人がその主催者で、この会の 3 人は
+ * その出演者。会・人・役割のどれかで絞らない検索は、ほかの会の行を先に拾い、結果が
+ * 変わる。表示名の欄は 4 回に 1 回、空か空白だけ（全角を含む）の名前を送る。
+ * ゲスト招待には、来場済みで同伴者と受領のある出席と、返金待ちの欠席を置く。会は
+ * 座席無制限・会費 0 円にして、座席と請求で断られないようにする（座席は seats oracle が
+ * 見る）。子の行は会で絞らず DB 全体で数える。モデル（guards.oracle.model.ts）は
  * 法則の文から各操作の結果と、そのあとの会の世界を出す。Driver は履歴ごとに test DB
  * を空にし、factories で会を作り、操作する人でログインして action を呼ぶ。新しく
  * できた行は、作られた順に追う。
@@ -251,6 +254,8 @@ type Ids = {
   eventId: string;
   otherId: string;
   users: Record<Person, string>;
+  /** ほかの会での、各人のメンバーの id */
+  otherMembers: Record<Person, string>;
   /** 作った順の id。消した行も残す（モデルの添字と対応する） */
   performerInvitations: string[];
   tokens: Map<string, string>;
@@ -420,13 +425,13 @@ function checkedInOf(row: {
   return `checkedIn=${row.checkedIn},checkedInAt=${row.checkedInAt}` as never;
 }
 
-/** ほかの会とその演目・招待・出演者招待・メンバーの行 */
+/** ほかの会とその演目・招待（同伴者と受領を含む）・出演者招待・メンバーの行 */
 async function otherRows(ids: Ids): Promise<string> {
   const other = await db.query.events.findFirst({
     where: eq(events.id, ids.otherId),
     with: {
       programs: true,
-      invitations: true,
+      invitations: { with: { companions: true, payments: true } },
       eventMembers: true,
       performerInvitations: true,
     },
@@ -434,10 +439,63 @@ async function otherRows(ids: Ids): Promise<string> {
   return JSON.stringify(other ?? null);
 }
 
+/**
+ * ほかの会。この会より先に入れて、会で絞らない検索がこちらを先に拾うようにする。
+ * 段階は、この会が終了していれば公開中、していなければ終了。主催者は 1 つの会に
+ * 1 人だけなので（requirements.md L23）、この会のメンバーでない人が主催者になる
+ */
+async function setupOther(stage: Stage, people: Record<Person, string>) {
+  const other = await createEvent({
+    status: stage === "finished" ? "published" : "finished",
+    totalSeats: null,
+  });
+  const otherMembers = {} as Record<Person, string>;
+  for (const p of PEOPLE) {
+    const role = p === "newcomer" ? "organizer" : "performer";
+    otherMembers[p] = await addEventMember({
+      eventId: other.id,
+      userId: people[p],
+      role,
+    });
+    // この会から外しても、ほかの会で受けた招待は残ること
+    if (role === "performer")
+      await addPerformerInvitation({
+        eventId: other.id,
+        status: "accepted",
+        acceptedByUserId: people[p],
+      });
+  }
+  const foreign: Ids["foreign"] = {
+    performerInvitations: [],
+    programs: [(await addProgram({ eventId: other.id, sortOrder: 1 })).id],
+    guestInvitations: [],
+  };
+  // 段階と役割では断られない行を置く。他の会の id を渡すと、この会に無いので断られる
+  for (const status of ["pending", "invalidated"] as const)
+    foreign.performerInvitations.push(
+      (await addPerformerInvitation({ eventId: other.id, status })).id,
+    );
+  for (const [status, invalidatedAt] of [
+    ["pending", 1],
+    ["declined", null],
+    ["accepted", null],
+  ] as const) {
+    const { id } = await addInvitation({
+      eventId: other.id,
+      status,
+      invalidatedAt,
+    });
+    if (status === "accepted") await addCompanion({ invitationId: id });
+    foreign.guestInvitations.push(id);
+  }
+  return { otherId: other.id, otherMembers, foreign };
+}
+
 async function setup(stage: Stage): Promise<Ids> {
   await resetDb();
   const people = {} as Record<Person, string>;
   for (const p of PEOPLE) people[p] = (await createUser({ name: p })).id;
+  const other = await setupOther(stage, people);
   const event = await createEvent({
     name: "発表会",
     status: stage,
@@ -510,40 +568,14 @@ async function setup(stage: Stage): Promise<Ids> {
     invalidatedAt: 1,
     payments: [{ amount: 3000, method: "cash", receivedAt: 1 }],
   });
-  // ほかの会（主催者は同じ人）。どの操作でも変わらないこと
-  const other = await createEvent({ status: stage, totalSeats: null });
-  await addEventMember({
-    eventId: other.id,
-    userId: people.organizer,
-    role: "organizer",
-  });
-  const foreign: Ids["foreign"] = {
-    performerInvitations: [],
-    programs: [(await addProgram({ eventId: other.id, sortOrder: 1 })).id],
-    guestInvitations: [],
-  };
-  // 段階と役割では断られない行を置く。他の会の id を渡すと、この会に無いので断られる
-  for (const status of ["pending", "invalidated"] as const)
-    foreign.performerInvitations.push(
-      (await addPerformerInvitation({ eventId: other.id, status })).id,
-    );
-  for (const [status, invalidatedAt] of [
-    ["pending", 1],
-    ["declined", null],
-    ["accepted", null],
-  ] as const)
-    foreign.guestInvitations.push(
-      (await addInvitation({ eventId: other.id, status, invalidatedAt })).id,
-    );
   const ids: Ids = {
+    ...other,
     eventId: event.id,
-    otherId: other.id,
     users: people,
     performerInvitations: [],
     tokens: new Map(),
     programs: [],
     guestInvitations: [],
-    foreign,
   };
   await track(ids);
   return ids;
@@ -577,14 +609,17 @@ const form = (fields: Record<string, string>) => {
   return fd;
 };
 
-async function memberIdOf(ids: Ids, person: Person): Promise<string> {
+async function memberIdOf(
+  ids: Ids,
+  person: Person,
+): Promise<string | undefined> {
   const row = await db.query.eventMembers.findFirst({
     where: and(
       eq(eventMembers.eventId, ids.eventId),
       eq(eventMembers.userId, ids.users[person]),
     ),
   });
-  return row?.id ?? "missing-member";
+  return row?.id;
 }
 
 const at = (
@@ -611,7 +646,7 @@ async function act(ids: Ids, action: Action, index: number): Promise<unknown> {
     scheduledTime: "",
     estimatedDuration: "",
     note: "",
-    performerIds: [await memberIdOf(ids, "organizer")],
+    performerIds: [(await memberIdOf(ids, "organizer")) ?? "missing-member"],
   });
   switch (action.kind) {
     case "updateEvent":
@@ -633,7 +668,12 @@ async function act(ids: Ids, action: Action, index: number): Promise<unknown> {
         form({ displayName: action.blank ?? `名${index}` }),
       );
     case "removeMember":
-      return removeMember(e, await memberIdOf(ids, action.target));
+      // この会にいない人を指すときは、ほかの会でのメンバーの id を渡す
+      return removeMember(
+        e,
+        (await memberIdOf(ids, action.target)) ??
+          ids.otherMembers[action.target],
+      );
     case "invalidatePerformerInvitation":
       return invalidatePerformerInvitation(
         e,
@@ -814,9 +854,23 @@ const STATES = {
   blankName: "空か空白だけの表示名を断る",
   declineAttended: "来場済みの出席を欠席にし、来場記録と同伴者を消す",
   refundPending: "返金待ちの受領が残る招待の削除を断られる",
+  outsiderManages: "ほかの会の主催者が、会・出演者・演目の操作を断られる",
+  outsiderGuests: "ほかの会の主催者が、ゲスト招待の操作を断られる",
+  outsiderDeletes: "ほかの会の主催者が、消せる段階の会の削除を断られる",
+  othersDelete: "出演者が他人の発行した招待を削除しようとして断られる",
+  removeGone: "この会から外れた出演者を、もう一度外そうとして断られる",
+  proxyAccept: "主催者が欠席の招待を代理で出席にする",
 } as const;
 type StateName = (typeof STATES)[keyof typeof STATES];
 const ALL_STATES = Object.values(STATES) as StateName[];
+
+/** ゲスト招待への操作 */
+const GUEST_KINDS: ReadonlyArray<Action["kind"]> = [
+  "createGuestInvitation",
+  "invalidateInvitation",
+  "proxyChangeStatus",
+  "deleteInvitation",
+];
 
 function reached(
   plan: GuardHistory,
@@ -837,6 +891,19 @@ function reached(
       return;
     }
     const me = before.members[actor];
+    // 段階では断られない操作だけを数える
+    if (
+      actor === "newcomer" &&
+      !me &&
+      action.kind !== "acceptPerformerInvitation" &&
+      (action.kind === "setStatus" ||
+        GUARDS[action.kind].stages.includes(before.status))
+    ) {
+      if (GUEST_KINDS.includes(action.kind)) states.add(STATES.outsiderGuests);
+      else if (action.kind === "deleteEvent")
+        states.add(STATES.outsiderDeletes);
+      else states.add(STATES.outsiderManages);
+    }
     if (action.kind === "setStatus") {
       if (me?.role === "organizer")
         states.add(ok ? STATES.advance : STATES.badTransition);
@@ -878,6 +945,14 @@ function reached(
       )
         states.add(STATES.declineAttended);
     }
+    if (action.kind === "proxyChangeStatus" && action.accept && ok)
+      states.add(STATES.proxyAccept);
+    if (action.kind === "deleteInvitation" && me?.role === "performer") {
+      const i = pickIndex(before.guestInvitations.length, action.pick);
+      const inv = i === undefined ? null : before.guestInvitations[i];
+      if (inv?.invalidated && inv.paid === 0 && inv.issuer !== actor)
+        states.add(STATES.othersDelete);
+    }
     if (
       action.kind === "deleteInvitation" &&
       roleOk &&
@@ -894,6 +969,11 @@ function reached(
       );
       if (linked && guard.stages.includes(before.status))
         states.add(STATES.linkedRemove);
+      if (
+        !before.members[action.target] &&
+        guard.stages.includes(before.status)
+      )
+        states.add(STATES.removeGone);
       if (
         ok &&
         before.performerInvitations.some((p) => p?.acceptedBy === action.target)
@@ -1103,6 +1183,66 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<GuardHistory>> = {
       step("organizer", { kind: "deleteProgram", pick: -1 }),
     ]),
   },
+  [STATES.outsiderManages]: {
+    name: "ほかの会の主催者が、公開中の会の編集・段階・出演者・演目を変えようとする",
+    enters: [STATES.outsiderManages],
+    build: built("published", [
+      step("newcomer", { kind: "updateEvent" }),
+      step("newcomer", { kind: "setStatus", to: "ongoing" }),
+      step("newcomer", { kind: "createPerformerInvitation", blank: null }),
+      step("newcomer", { kind: "removeMember", target: "issuer" }),
+      step("newcomer", { kind: "invalidatePerformerInvitation", pick: 0 }),
+      step("newcomer", { kind: "deletePerformerInvitation", pick: 1 }),
+      step("newcomer", { kind: "createProgram" }),
+      step("newcomer", { kind: "toggleShowProgram", show: false }),
+    ]),
+  },
+  [STATES.outsiderGuests]: {
+    name: "ほかの会の主催者が、ゲスト招待を発行・無効化・代理変更・削除しようとする",
+    enters: [STATES.outsiderGuests],
+    build: built("published", [
+      step("newcomer", { kind: "createGuestInvitation" }),
+      step("newcomer", { kind: "invalidateInvitation", pick: 1 }),
+      step("newcomer", { kind: "proxyChangeStatus", pick: 0, accept: true }),
+      step("newcomer", { kind: "deleteInvitation", pick: 2 }),
+    ]),
+  },
+  [STATES.outsiderDeletes]: {
+    name: "ほかの会の主催者が、下書きの会を消そうとする",
+    enters: [STATES.outsiderDeletes],
+    build: built("draft", [step("newcomer", { kind: "deleteEvent" })]),
+  },
+  [STATES.othersDelete]: {
+    name: "出演者が、会の編集・段階・表示切り替え・代理変更と、発行者の招待の削除をしようとする",
+    enters: [STATES.othersDelete],
+    build: built("published", [
+      step("performer", { kind: "updateEvent" }),
+      step("performer", { kind: "setStatus", to: "ongoing" }),
+      step("performer", { kind: "toggleShowProgram", show: false }),
+      step("performer", { kind: "proxyChangeStatus", pick: 0, accept: true }),
+      step("performer", { kind: "deleteInvitation", pick: 2 }),
+    ]),
+  },
+  [STATES.removeGone]: {
+    name: "主催者が、公開中の会と自分自身を消そうとし、発行者を 2 回続けて外そうとする",
+    enters: [STATES.removeGone],
+    build: built("published", [
+      step("organizer", { kind: "deleteEvent" }),
+      step("organizer", { kind: "removeMember", target: "organizer" }),
+      step("organizer", { kind: "removeMember", target: "issuer" }),
+      step("organizer", { kind: "removeMember", target: "issuer" }),
+    ]),
+  },
+  [STATES.proxyAccept]: {
+    name: "会の名前と出演者の表示名を変え、欠席を代理で出席にし、無効化済みの招待を消す",
+    enters: [STATES.proxyAccept],
+    build: built("published", [
+      step("organizer", { kind: "updateEvent" }),
+      step("performer", { kind: "updateDisplayName", blank: null }),
+      step("organizer", { kind: "proxyChangeStatus", pick: 0, accept: true }),
+      step("organizer", { kind: "deleteInvitation", pick: 2 }),
+    ]),
+  },
 };
 
 function histories(states: ReadonlyArray<StateName>) {
@@ -1186,6 +1326,11 @@ oracleProperty({
     STATES.anon,
     STATES.blankName,
     STATES.refundPending,
+    STATES.outsiderManages,
+    STATES.outsiderGuests,
+    STATES.outsiderDeletes,
+    STATES.othersDelete,
+    STATES.removeGone,
   ]),
   check: (_plan, observations, expected) =>
     eachStep(expected, observations, "G1", (i) =>
@@ -1221,6 +1366,12 @@ oracleProperty({
       name: "calibration: G1 返金待ちの招待を消せる",
       law: "G1",
       history: { constructed: CONSTRUCTED[STATES.refundPending].name },
+      corrupt: (trace) => corruptLast(trace, "outcome#", () => "ok"),
+    },
+    {
+      name: "calibration: G1 ほかの会の主催者がこの会を消せる",
+      law: "G1",
+      history: { constructed: CONSTRUCTED[STATES.outsiderDeletes].name },
       corrupt: (trace) => corruptLast(trace, "outcome#", () => "ok"),
     },
     {
@@ -1373,6 +1524,8 @@ oracleProperty({
     STATES.reorder,
     STATES.foreignRow,
     STATES.declineAttended,
+    STATES.refundPending,
+    STATES.proxyAccept,
   ]),
   check: (_plan, observations, expected) =>
     eachStep(expected, observations, "G4", (i) => {

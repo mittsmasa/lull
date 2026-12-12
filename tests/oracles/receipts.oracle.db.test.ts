@@ -28,14 +28,16 @@
  *     超えても額面どおり記録する。
  * R2：手動記録と当日受領は、請求 > 0 かつ差額 > 0 のとき差額ちょうどの行を 1 つ足し、そうでなければ
  *     断る。同時に押しても足すのは 1 行。
- * R3：解除は有効な行すべてに取消時刻を付け、行は残す。前に取り消した行の時刻は変えない。有効な行が
- *     無ければ「入金記録がありません」。受付が返す受領の合計と一覧に、取り消した行は入らない。
+ * R3：解除はその招待の有効な行すべてに取消時刻を付け、行は残す。前に取り消した行の時刻も、ほかの
+ *     招待の受領も変えない。有効な行が無ければ「入金記録がありません」。受付が返す受領の合計と
+ *     一覧に、取り消した行は入らない。
  * R7：メールアドレスがあれば、新しく足した stripe の行ごとに決済完了メールを 1 通送る。受領額は
  *     その行、受領済みの合計は今回を含む有効な行の和（今回だけなら出さない）、内訳は合計が請求と
  *     一致し参加費と懇親会費の両方に小計があるときだけ。
  * R8：webhook は、未設定なら 503、署名なし・不正は 400、それ以外は 200。
  * R9：手動記録と解除は主催者だけ、受付の action はメンバーだけで開催中だけ、受付の決済 QR は出席
- *     だけ。断った操作は台帳も保存中の ID もセッションの表も変えず、メールも送らない。
+ *     だけ。どれも、この会の招待でなければ見つからないものとして断る。断った操作は台帳も保存中の
+ *     ID もセッションの表も変えず、メールも送らない。
  * R10：受付の QR 検索は、メンバーでなければ forbidden、開催中か終了後でなければ not_started、
  *     無効化なら invalidated、未回答なら pending、欠席なら declined で断る。通れば found で、
  *     受領（請求額・取り消していない行の和と一覧・招待の支払い方法）と懇親会（参加・人数）を返す。
@@ -44,8 +46,10 @@
  *
  * 履歴（receipts.oracle.histories.ts）は、料金設定・最初の回答・会の段階・無効化・メールアドレス・
  * Stripe の有無に、回答の変更、生成、Stripe での支払い、受領の配達、手動記録、当日受領、解除、
- * Stripe の失敗の指示、同時押しを 8 件まで並べたもの。回答の変更は driver が DB を直に書く
- * （請求が受領を下回る状態も作る）。モデル（receipts.oracle.model.ts）は台帳・保存中の ID・
+ * Stripe の失敗の指示、同時押しを 8 件まで並べたもの。記録・解除と受付の操作は、8 回に 1 回、
+ * 別の会の招待を指す。別の会はこの会より先に、開催中かどうかを逆にして作り、部外者をその主催者に
+ * する。この会にはもう 1 つ、受領のある招待を置く。会や招待で絞らない検索は結果が変わる。
+ * 回答の変更は driver が DB を直に書く（請求が受領を下回る状態も作る）。モデル（receipts.oracle.model.ts）は台帳・保存中の ID・
  * セッションの表から各操作の結果と状態を出し、請求は payment.oracle.model.ts の billing で出す。
  * Driver（receipts.oracle.driver.ts）は本物の action と webhook を呼び、Stripe はセッションの表を
  * 持つモックに置き換え、各操作のあとに payments を足した順に読む。
@@ -78,12 +82,14 @@ import {
 } from "./receipts.oracle.driver";
 import {
   AUTHORITY_DECISION,
+  AUTHORITY_SCOPE,
   CONSTRUCTED,
   histories,
   reached,
 } from "./receipts.oracle.histories";
 import {
   expectedReceipts,
+  MSG,
   type Outcome,
   type ReceiptExpectation,
   type ReceiptPlan,
@@ -108,13 +114,17 @@ const notStripe = <T extends { method: string }>(rows: ReadonlyArray<T>) =>
 /** 断った操作（R9 のガード）か */
 function refusedByGuard(e: ReceiptExpectation): boolean {
   const o = e.outcome;
-  if (o.kind === "admin") return o.error === "権限がありません";
+  if (o.kind === "admin")
+    return o.error === MSG.forbidden || o.error === MSG.notFound;
   if (o.kind === "reception")
-    return ["forbidden", "not_receivable", "invalidated"].includes(o.code);
+    return ["forbidden", "not_receivable", "not_found", "invalidated"].includes(
+      o.code,
+    );
   if (o.kind === "onsiteCreate")
     return [
       "forbidden",
       "not_receivable",
+      "not_found",
       "invalidated",
       "not_accepted",
     ].includes(o.result.code);
@@ -307,8 +317,8 @@ oracleProperty({
   id: "receipts-R3-unmark-voids-live-rows",
   law: {
     statement:
-      "解除は有効な行すべてに取消時刻を付け、行は残す。前に取り消した行の時刻は変えない。有効な行が無ければ「入金記録がありません」で何も変えない。受付が返す受領（合計と一覧）に、取り消した行は入らない",
-    authority: `invitations/_actions.ts unmarkInvitationPaid（voidedAt が null の行だけを更新）、src/lib/payment.ts toPaymentRecord のコメント（取消済みはここで除く）、reception/_actions.ts readLookupPayment。${AUTHORITY_DECISION}`,
+      "解除はその招待の有効な行すべてに取消時刻を付け、行は残す。前に取り消した行の時刻も、ほかの招待の受領も変えない。有効な行が無ければ「入金記録がありません」で何も変えない。受付が返す受領（合計と一覧）に、取り消した行は入らない",
+    authority: `invitations/_actions.ts unmarkInvitationPaid（voidedAt が null の行だけを更新）、src/lib/payment.ts toPaymentRecord のコメント（取消済みはここで除く）、reception/_actions.ts readLookupPayment。${AUTHORITY_DECISION}。${AUTHORITY_SCOPE}`,
     limits: LIMITS,
   },
   owns: [
@@ -322,6 +332,13 @@ oracleProperty({
       const state = stateAt(observations, i);
       const rows = rowsDiffer(state?.rows, owed.rows, { voided: true });
       if (rows) return violation(`state#${i}`, rows, "R3");
+      const other = differs(
+        `state#${i}`,
+        "R3",
+        state?.other.receipts,
+        owed.other.receipts,
+      );
+      if (other) return other;
       if (i === 0) return undefined;
       // 一度付いた取消時刻は変わらない
       const before = stateAt(observations, i - 1);
@@ -369,6 +386,22 @@ oracleProperty({
                 ? { ...r, voidedAt: r.voidedAt + 1 }
                 : r,
             ),
+          };
+        }),
+    },
+    {
+      name: "解除が、ほかの招待の受領も取り消す",
+      law: "R3",
+      history: { constructed: CONSTRUCTED.unmarkMixed.name },
+      corrupt: (trace) =>
+        corruptLast(trace, "state#", (v) => {
+          const s = v as ObservedState;
+          return {
+            ...s,
+            other: {
+              ...s.other,
+              receipts: s.other.receipts.map((x) => ({ ...x, voided: true })),
+            },
           };
         }),
     },
@@ -500,8 +533,8 @@ oracleProperty({
   id: "receipts-R9-guards-change-nothing",
   law: {
     statement:
-      "手動記録と解除は主催者だけ（ほかは「権限がありません」）。受付の当日受領・確認・決済 QR は会のメンバーだけ（forbidden）、開催中だけ（not_receivable）、無効化していない招待だけ（invalidated）。決済 QR は出席の招待だけ（not_accepted）。断った操作は台帳・保存中のセッション ID・セッションの表を変えず、メールも送らない",
-    authority: `invitations/_actions.ts requireOrganizerMember、reception/_actions.ts loadPayableInvitation と createOnsiteCheckoutSession、src/lib/event-status.ts canReceivePayment。${AUTHORITY_DECISION}`,
+      "手動記録と解除は主催者だけ（ほかは「権限がありません」）。受付の当日受領・確認・決済 QR は会のメンバーだけ（forbidden）、開催中だけ（not_receivable）、無効化していない招待だけ（invalidated）。どちらも、招待がこの会のものでなければ断る（記録と解除は「招待が見つかりません」、受付は not_found）。決済 QR は出席の招待だけ（not_accepted）。断った操作は台帳・保存中のセッション ID・セッションの表を変えず、メールも送らない",
+    authority: `invitations/_actions.ts requireOrganizerMember、reception/_actions.ts loadPayableInvitation と createOnsiteCheckoutSession、src/lib/event-status.ts canReceivePayment。${AUTHORITY_DECISION}。${AUTHORITY_SCOPE}`,
     limits: LIMITS,
   },
   owns: [
@@ -513,6 +546,7 @@ oracleProperty({
   histories: histories([
     "outsider",
     "performer",
+    "foreignInvitation",
     "notReceivable",
     "invalidatedReception",
     "onsiteNotAccepted",
@@ -542,6 +576,32 @@ oracleProperty({
       return d ? violation(`state#${i}`, d, "R9") : undefined;
     }),
   calibrations: [
+    {
+      name: "別の会の招待の決済 QR を作れる",
+      law: "R9",
+      history: { constructed: CONSTRUCTED.foreignInvitation.name },
+      corrupt: (trace) =>
+        corruptLast(trace, "outcome#", () => ({
+          kind: "onsiteCreate",
+          result: { code: "open", url: "https://checkout.stripe.test/cs_1" },
+        })),
+    },
+    {
+      name: "断りながら、別の会の招待の受領を取り消す",
+      law: "R9",
+      history: { constructed: CONSTRUCTED.foreignInvitation.name },
+      corrupt: (trace) =>
+        corruptLast(trace, "state#", (v) => {
+          const s = v as ObservedState;
+          return {
+            ...s,
+            foreign: {
+              ...s.foreign,
+              receipts: s.foreign.receipts.map((x) => ({ ...x, voided: true })),
+            },
+          };
+        }),
+    },
     {
       name: "部外者の当日受領で行が増える",
       law: "R9",

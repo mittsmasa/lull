@@ -26,7 +26,7 @@
  *     なら、決まったエラーで断り、何も作らない。
  * R5：支払えるセッションは 1 つ。保存中で未記録のセッションが open なら失効させてから作る。失効済み・
  *     Stripe に無いなら、そのまま作る。払い済みなら記録して paid を返し、新しく作らない。確定待ちなら
- *     処理中で断る。記録済みのセッションには触れない。
+ *     処理中で断る。記録済みのセッションには触れない。ほかの招待の保存中のセッション ID は変えない。
  * R6：問い合わせ・失効・生成のどれかが失敗したら、決済ページを開けないエラーを返し、保存中の ID と
  *     台帳を変えない（失効まで進んだセッションは失効したまま）。
  * 法則が破れると、請求と違う額の決済、同じ招待への二重の決済、決済ページの無いまま上書きされた
@@ -60,6 +60,7 @@ import {
 } from "./receipts.oracle.driver";
 import {
   AUTHORITY_DECISION,
+  AUTHORITY_SCOPE,
   CONSTRUCTED,
   histories,
   reached,
@@ -240,8 +241,8 @@ oracleProperty({
   id: "checkout-R5-one-payable-session",
   law: {
     statement:
-      "支払えるセッションは招待 1 件に 1 つ。保存中で未記録のセッションが open なら失効させてから作る。失効済み（失効させようとして失効済みと返った場合も）・Stripe に無いなら、そのまま作る。払い済みなら受領を記録して paid を返し、新しく作らない。確定待ち（complete・unpaid）なら処理中のエラーで断る。記録済みのセッションは問い合わせも失効もしない",
-    authority: `src/lib/stripe-checkout.ts createInvitationCheckoutSession のコメント（前のセッションを失効させてから作る、確定待ちは二重決済を避けて断る、resource_missing と失効済みは無視する）。${AUTHORITY_DECISION}`,
+      "支払えるセッションは招待 1 件に 1 つ。保存中で未記録のセッションが open なら失効させてから作る。失効済み（失効させようとして失効済みと返った場合も）・Stripe に無いなら、そのまま作る。払い済みなら受領を記録して paid を返し、新しく作らない。確定待ち（complete・unpaid）なら処理中のエラーで断る。記録済みのセッションは問い合わせも失効もしない。ほかの招待の保存中のセッション ID は変えない",
+    authority: `src/lib/stripe-checkout.ts createInvitationCheckoutSession のコメント（前のセッションを失効させてから作る、確定待ちは二重決済を避けて断る、resource_missing と失効済みは無視する、有効なセッションは常に 1 本のみ）。${AUTHORITY_DECISION}。${AUTHORITY_SCOPE}`,
     limits: LIMITS,
   },
   owns: [
@@ -266,6 +267,13 @@ oracleProperty({
       if (rows) return violation(`state#${i}`, rows, "R5");
       const stored = differs(`state#${i}`, "R5", state?.stored, owed.stored);
       if (stored) return stored;
+      const other = differs(
+        `state#${i}`,
+        "R5",
+        state?.other.stored,
+        owed.other.stored,
+      );
+      if (other) return other;
       return isCreateStep(plan, i)
         ? createDiffer(i, "R5", outcomeAt(observations, i), owed.outcome)
         : undefined;
@@ -284,6 +292,16 @@ oracleProperty({
               x.status === "expired" ? { ...x, status: "open" } : x,
             ),
           };
+        }),
+    },
+    {
+      name: "生成が、ほかの招待の保存中のセッション ID も書き換える",
+      law: "R5",
+      history: { constructed: CONSTRUCTED.expireOpen.name },
+      corrupt: (trace) =>
+        corruptLast(trace, "state#", (v) => {
+          const s = v as ObservedState;
+          return { ...s, other: { ...s.other, stored: s.stored } };
         }),
     },
     {

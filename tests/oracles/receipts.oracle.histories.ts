@@ -25,6 +25,11 @@ const actorArb: fc.Arbitrary<Actor> = fc.oneof(
   { arbitrary: fc.constant<Actor>("outsider"), weight: 1 },
 );
 const pickArb = fc.nat({ max: 4 });
+/** 8 回に 1 回、別の会の招待を指す */
+const foreignArb = fc.oneof(
+  { arbitrary: fc.constant(false), weight: 7 },
+  { arbitrary: fc.constant(true), weight: 1 },
+);
 
 const actionArb: fc.Arbitrary<ReceiptAction> = fc.oneof(
   {
@@ -44,6 +49,7 @@ const actionArb: fc.Arbitrary<ReceiptAction> = fc.oneof(
       type: fc.constant<"create">("create"),
       via: fc.constantFrom<"guest" | "onsite">("guest", "onsite"),
       actor: actorArb,
+      foreign: foreignArb,
     }),
     weight: 4,
   },
@@ -75,6 +81,7 @@ const actionArb: fc.Arbitrary<ReceiptAction> = fc.oneof(
     arbitrary: fc.record({
       type: fc.constant<"check">("check"),
       actor: actorArb,
+      foreign: foreignArb,
     }),
     weight: 2,
   },
@@ -102,6 +109,7 @@ const actionArb: fc.Arbitrary<ReceiptAction> = fc.oneof(
     arbitrary: fc.record({
       type: fc.constant<"mark">("mark"),
       actor: actorArb,
+      foreign: foreignArb,
     }),
     weight: 2,
   },
@@ -109,6 +117,7 @@ const actionArb: fc.Arbitrary<ReceiptAction> = fc.oneof(
     arbitrary: fc.record({
       type: fc.constant<"onsite">("onsite"),
       actor: actorArb,
+      foreign: foreignArb,
     }),
     weight: 2,
   },
@@ -116,6 +125,7 @@ const actionArb: fc.Arbitrary<ReceiptAction> = fc.oneof(
     arbitrary: fc.record({
       type: fc.constant<"unmark">("unmark"),
       actor: actorArb,
+      foreign: foreignArb,
     }),
     weight: 2,
   },
@@ -523,6 +533,21 @@ export const STATES = {
       "actor" in c.s &&
       c.s.actor === "performer",
   },
+  foreignInvitation: {
+    name: "別の会の招待の手動記録・解除・当日受領・確認・決済 QR を断る",
+    enters: (c: Ctx) =>
+      new Set(
+        c.plan.steps.flatMap((x) =>
+          "foreign" in x && x.foreign ? x.type : [],
+        ),
+      ).size === 5 &&
+      ((c.after.outcome.kind === "admin" &&
+        c.after.outcome.error === MSG.notFound) ||
+        (c.after.outcome.kind === "reception" &&
+          c.after.outcome.code === "not_found") ||
+        (c.after.outcome.kind === "onsiteCreate" &&
+          c.after.outcome.result.code === "not_found")),
+  },
   notReceivable: {
     name: "開催中でない会の当日受領・確認・決済 QR を断る",
     enters: (c: Ctx) =>
@@ -610,10 +635,12 @@ const A = {
   create: (
     via: "guest" | "onsite" = "guest",
     actor: Actor = "organizer",
+    foreign = false,
   ): ReceiptAction => ({
     type: "create",
     via,
     actor,
+    foreign,
   }),
   pay: (settle = true, pick = 0): ReceiptAction => ({
     type: "pay",
@@ -633,21 +660,25 @@ const A = {
     via: "confirm",
     pick,
   }),
-  check: (actor: Actor = "organizer"): ReceiptAction => ({
+  check: (actor: Actor = "organizer", foreign = false): ReceiptAction => ({
     type: "check",
     actor,
+    foreign,
   }),
-  mark: (actor: Actor = "organizer"): ReceiptAction => ({
+  mark: (actor: Actor = "organizer", foreign = false): ReceiptAction => ({
     type: "mark",
     actor,
+    foreign,
   }),
-  onsite: (actor: Actor = "organizer"): ReceiptAction => ({
+  onsite: (actor: Actor = "organizer", foreign = false): ReceiptAction => ({
     type: "onsite",
     actor,
+    foreign,
   }),
-  unmark: (actor: Actor = "organizer"): ReceiptAction => ({
+  unmark: (actor: Actor = "organizer", foreign = false): ReceiptAction => ({
     type: "unmark",
     actor,
+    foreign,
   }),
   lookup: (actor: Actor = "organizer"): ReceiptAction => ({
     type: "lookup",
@@ -1027,6 +1058,17 @@ export const CONSTRUCTED: Record<
       A.unmark("performer"),
     ]),
   },
+  foreignInvitation: {
+    name: "別の会の招待を、主催者が手動記録・解除・当日受領・確認・決済 QR で指す",
+    enters: [STATES.foreignInvitation.name],
+    build: built([
+      A.mark("organizer", true),
+      A.unmark("organizer", true),
+      A.onsite("organizer", true),
+      A.check("organizer", true),
+      A.create("onsite", "organizer", true),
+    ]),
+  },
   notReceivable: {
     name: "公開中の会で、当日受領・確認・決済 QR と同時押しを断る",
     enters: [STATES.notReceivable.name],
@@ -1107,3 +1149,7 @@ export function histories(keys: ReadonlyArray<StateKey>) {
 
 export const AUTHORITY_DECISION =
   "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05: 各 action・webhook・stripe-payment / stripe-checkout / receive-due の JSDoc とコメントを根拠に法則 R1〜R9 を採用";
+
+/** 会と招待の絞り込みまで法則の文を広げた決定（R3・R5・R9） */
+export const AUTHORITY_SCOPE =
+  "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-12: 記録・解除・受付の操作はこの会の招待だけを対象にし、ほかの招待の受領と保存中のセッション ID を変えない";

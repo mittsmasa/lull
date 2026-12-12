@@ -96,11 +96,18 @@ export type ObservedMail = {
   total: number | null;
   breakdown: boolean;
 };
+export type ObservedInvitation = {
+  receipts: { session: string | null; voided: boolean }[];
+  stored: string | null;
+};
 export type ObservedState = {
   rows: ObservedRow[];
   stored: string | null;
   sessions: ObservedSession[];
-  other: (string | null)[];
+  /** この会のもう 1 つの招待 */
+  other: ObservedInvitation;
+  /** 別の会の招待 */
+  foreign: ObservedInvitation;
   mails: ObservedMail[];
 };
 
@@ -357,6 +364,23 @@ async function run(
     performer: await createUser(),
     outsider: await createUser(),
   };
+  // 別の会。この会より先に、開催中かどうかを逆にして作り、部外者をその主催者にする。
+  // 会で絞らない検索は、こちらの会・メンバーを先に拾う
+  const otherEvent = await createEvent({
+    status: plan.status === "ongoing" ? "finished" : "ongoing",
+    totalSeats: null,
+    attendanceFee: 800,
+  });
+  await addEventMember({
+    eventId: otherEvent.id,
+    userId: users.outsider.id,
+    role: "organizer",
+  });
+  const foreign = await addInvitation({
+    eventId: otherEvent.id,
+    status: "accepted",
+    payments: [{ amount: 300, method: "cash" }],
+  });
   const event = await createEvent({
     status: plan.status,
     totalSeats: null,
@@ -374,13 +398,15 @@ async function run(
     userId: users.performer.id,
     role: "performer",
   });
-  // 別の招待（メールアドレスなし）。cs_other はこの招待のセッション。
+  // この会のもう 1 つの招待（メールアドレスなし、現金の受領 1 行）。cs_other はこの招待の
+  // セッション。
   // 先に入れて、条件の抜けた検索がこちらを拾うようにする
   const other = await addInvitation({
     eventId: event.id,
     memberId,
     status: "accepted",
     guestEmail: null,
+    payments: [{ amount: 200, method: "cash" }],
   });
   const inv = await addInvitation({
     eventId: event.id,
@@ -448,13 +474,25 @@ async function run(
     const all = sentMails();
     const mails = all.slice(mailsSeen).map(readMail);
     mailsSeen = all.length;
-    const row = await db.query.invitations.findFirst({
-      where: eq(invitations.id, inv.id),
-      columns: { stripeCheckoutSessionId: true },
+    const storedOf = async (id: string) =>
+      (
+        await db.query.invitations.findFirst({
+          where: eq(invitations.id, id),
+          columns: { stripeCheckoutSessionId: true },
+        })
+      )?.stripeCheckoutSessionId ?? null;
+    const invitationState = async (
+      id: string,
+    ): Promise<ObservedInvitation> => ({
+      receipts: (await readRows(id)).map((r) => ({
+        session: r.session,
+        voided: r.voidedAt !== null,
+      })),
+      stored: await storedOf(id),
     });
     const state: ObservedState = {
       rows: await readRows(inv.id),
-      stored: row?.stripeCheckoutSessionId ?? null,
+      stored: await storedOf(inv.id),
       sessions: [...stripe.sessions.values()].map((s) => ({
         id: s.id,
         status: s.status,
@@ -462,12 +500,15 @@ async function run(
         amount: s.amount,
         lines: s.lines,
       })),
-      other: (await readRows(other.id)).map((r) => r.session),
+      other: await invitationState(other.id),
+      foreign: await invitationState(foreign.id),
       mails,
     };
     observe(`state#${i}`, state);
   };
   await record(0);
+  /** 受付と管理の操作に渡す招待の id */
+  const targetOf = (s: { foreign: boolean }) => (s.foreign ? foreign : inv).id;
 
   for (const [index, s] of plan.steps.entries()) {
     let outcome: ObservedOutcome = { kind: "none" };
@@ -499,7 +540,7 @@ async function run(
           break;
         }
         loginAs(users[s.actor]);
-        const res = await createOnsiteCheckoutSession(event.id, inv.id);
+        const res = await createOnsiteCheckoutSession(event.id, targetOf(s));
         outcome = {
           kind: "onsiteCreate",
           result: !res.ok
@@ -532,7 +573,7 @@ async function run(
       }
       case "check": {
         loginAs(users[s.actor]);
-        const res = await checkInvitationPayment(event.id, inv.id);
+        const res = await checkInvitationPayment(event.id, targetOf(s));
         outcome = res.ok
           ? { kind: "reception", code: "ok", payment: readPayment(res.payment) }
           : { kind: "reception", code: res.code, payment: null };
@@ -549,7 +590,7 @@ async function run(
         if (s.type === "unmark") nextMillisecond();
         const act =
           s.type === "mark" ? markInvitationPaid : unmarkInvitationPaid;
-        const res = await act(event.id, inv.id);
+        const res = await act(event.id, targetOf(s));
         outcome = { kind: "admin", error: res?.error ?? null };
         break;
       }
@@ -571,7 +612,7 @@ async function run(
       }
       case "onsite": {
         loginAs(users[s.actor]);
-        const res = await receiveOnsitePayment(event.id, inv.id);
+        const res = await receiveOnsitePayment(event.id, targetOf(s));
         outcome = res.ok
           ? { kind: "reception", code: "ok", payment: readPayment(res.payment) }
           : { kind: "reception", code: res.code, payment: null };
@@ -745,7 +786,7 @@ export function mailsDiffer(
     : `メール ${JSON.stringify(o)}（期待 ${JSON.stringify(e)}）`;
 }
 
-/** 断った操作のあと、台帳・保存中の ID・セッションの表が操作の前と同じか */
+/** 断った操作のあと、台帳・保存中の ID・セッションの表・ほかの招待が操作の前と同じか */
 export function unchanged(
   observations: ReadonlyArray<Observation>,
   i: number,
@@ -753,7 +794,7 @@ export function unchanged(
   const before = stateAt(observations, i - 1);
   const after = stateAt(observations, i);
   const view = (s: ObservedState | undefined) =>
-    JSON.stringify([s?.rows, s?.stored, s?.sessions, s?.other]);
+    JSON.stringify([s?.rows, s?.stored, s?.sessions, s?.other, s?.foreign]);
   if (after?.mails.length)
     return `断った操作でメールを送った: ${JSON.stringify(after.mails)}`;
   return view(before) === view(after)
