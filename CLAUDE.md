@@ -193,3 +193,11 @@ optimization project.
   worker process gets its own test DB, so the check runs in parallel.
 
 <!-- END @tanstack/oracles -->
+
+### DB を通る oracle を速く保つ
+
+gap check は変異 1 件ごとに oracle を流すので、driver の無駄は件数分だけ効く。`tests/oracles/**/*.oracle.db.test.ts` を足す・変えるときは次を守る。
+
+- 法則ごとに、その法則が比べる値の読み取りだけを流す。複数の法則で driver を共有するときは、流す読み取りと比べる値を同じ表から作る（例: `queries.oracle.db.test.ts` の `driveAndCheck`）。種類のリストを別に手書きしない
+- 速くするために、比べる値・履歴・`runs` を減らさない。それは oracle を弱めることになる
+- driver か本番コードを変えたら `pnpm oracles:gaps:db:diff` を流し、gap と時間を PR に書く
