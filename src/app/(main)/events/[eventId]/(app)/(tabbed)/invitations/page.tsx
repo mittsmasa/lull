@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { PageSkeletonBody } from "@/app/(main)/events/[eventId]/_components/page-parts";
 import { PageReveal, PageTransition } from "@/components/lull/transitions";
+import { InvitationsSkeleton } from "./_components/invitations-skeleton";
 import { InvitationsView } from "./_components/invitations-view";
 import { loadInvitationsScreen } from "./_data";
 
@@ -15,7 +15,7 @@ export default function InvitationsPage(
 ) {
   return (
     <PageTransition>
-      <PageReveal fallback={<PageSkeletonBody subject="招待" rows={6} />}>
+      <PageReveal fallback={<InvitationsSkeleton />}>
         <InvitationsContent params={props.params} />
       </PageReveal>
     </PageTransition>

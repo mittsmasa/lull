@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { LoadingRegion } from "@/components/lull/skeleton";
+import { Bone, LoadingRegion, TextBone } from "@/components/lull/skeleton";
 import { canCheckIn } from "@/lib/event-status";
 import { getEventMembership } from "@/lib/queries/events";
 import {
@@ -76,13 +76,56 @@ async function ReceptionContent({
   );
 }
 
-/** 読み込み中。カメラの面と下端の操作の形を先に出す */
+/**
+ * 読み込み中。ReceptionScreen の読み取りの画面と同じく、上のバー（PC は見出しの行）、
+ * カメラの面と照準の枠、PC は下の名前検索と右の「この端末の記録」、モバイルは下端の 2 つの操作
+ */
 function ReceptionSkeleton() {
   return (
     <LoadingRegion subject="受付" className="flex min-h-dvh flex-col bg-paper">
-      <div className="min-h-14" />
-      <div className="flex-1 bg-ink md:mx-6 md:mb-6 md:h-[440px] md:flex-none md:rounded-xl" />
-      <div className="h-[88px] md:hidden" />
+      <div className="hidden items-center gap-4 px-6 py-3.5 md:flex">
+        <TextBone text="text-[13px]" className="w-20" />
+        <TextBone text="font-cond text-[20px]" className="w-24" />
+        <TextBone className="w-40" />
+        <span className="flex-1" />
+        <TextBone text="text-[13px]" className="w-7" />
+        <TextBone text="text-[22px]" className="w-16" />
+        <TextBone text="text-[12px]" className="w-28" />
+      </div>
+      <div className="flex flex-1 flex-col md:grid md:min-h-0 md:grid-cols-[minmax(0,1fr)_440px]">
+        <div className="flex flex-1 flex-col md:gap-3.5 md:px-6 md:pt-2 md:pb-6">
+          <div className="flex min-h-14 items-center gap-2.5 px-[18px] py-3.5 md:hidden">
+            <TextBone text="w-[72px] text-[13px]" className="w-8" />
+            <TextBone
+              text="flex-1 justify-center text-[15px]"
+              className="w-8"
+            />
+            <TextBone
+              text="w-[72px] justify-end text-[15px]"
+              className="w-10"
+            />
+          </div>
+          <div className="flex min-h-[320px] flex-1 flex-col items-center justify-center gap-4 bg-ink md:h-[440px] md:flex-none md:rounded-xl">
+            <span className="size-[220px] rounded-[20px] shadow-[inset_0_0_0_3px_var(--l-card)]" />
+            <TextBone text="text-[13px]" className="w-48 bg-paper/25" />
+          </div>
+          <div className="hidden items-center gap-2.5 md:flex">
+            <Bone className="h-11 flex-1 rounded-md" />
+            <Bone className="h-11 w-16 rounded-md" />
+          </div>
+          <div className="flex gap-2.5 px-4 pt-2.5 pb-[calc(16px+env(safe-area-inset-bottom))] md:hidden">
+            <Bone className="h-14 flex-1 rounded-md" />
+            <Bone className="h-14 flex-[1.4] rounded-md" />
+          </div>
+        </div>
+        <div className="hidden flex-col gap-3 bg-ticket px-8 py-6 md:flex md:rounded-tl-xl">
+          <TextBone text="font-cond text-[15px]" className="w-24" />
+          <div className="flex flex-col text-[13px]">
+            <TextBone className="w-full" />
+            <TextBone className="w-1/3" />
+          </div>
+        </div>
+      </div>
     </LoadingRegion>
   );
 }

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageSkeletonBody } from "@/app/(main)/events/[eventId]/_components/page-parts";
 import { PageReveal, PageTransition } from "@/components/lull/transitions";
 import { getInvitationForAdmin } from "@/lib/queries/invitations";
 import { InvitationDetailSheet } from "../_components/invitation-detail";
+import { InvitationDetailSkeleton } from "../_components/invitations-skeleton";
 import { InvitationsView } from "../_components/invitations-view";
 import { loadInvitationsScreen } from "../_data";
 
@@ -18,7 +18,7 @@ export default function InvitationDetailPage(
 ) {
   return (
     <PageTransition>
-      <PageReveal fallback={<PageSkeletonBody subject="招待" rows={6} />}>
+      <PageReveal fallback={<InvitationDetailSkeleton />}>
         <DetailContent params={props.params} />
       </PageReveal>
     </PageTransition>

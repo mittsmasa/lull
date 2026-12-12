@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageSkeletonBody } from "@/app/(main)/events/[eventId]/_components/page-parts";
 import { PageReveal, PageTransition } from "@/components/lull/transitions";
 import { getEventMembership } from "@/lib/queries/events";
 import {
@@ -9,6 +8,7 @@ import {
   getProgramsByEventId,
 } from "@/lib/queries/programs";
 import { requireSessionForRender } from "@/lib/session";
+import { ProgramSkeleton } from "./_components/program-skeleton";
 import { ProgramView } from "./_components/program-view";
 
 export const metadata: Metadata = { title: "プログラム" };
@@ -22,7 +22,7 @@ export default function ProgramPage(
 ) {
   return (
     <PageTransition>
-      <PageReveal fallback={<PageSkeletonBody subject="演目" rows={6} />}>
+      <PageReveal fallback={<ProgramSkeleton />}>
         <ProgramContent params={props.params} />
       </PageReveal>
     </PageTransition>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AccountMenu } from "@/app/(main)/_components/account-menu";
-import { Bone, LoadingRegion } from "@/components/lull/skeleton";
+import { Bone, LoadingRegion, TextBone } from "@/components/lull/skeleton";
 import { PageReveal, PageTransition } from "@/components/lull/transitions";
 import { Button } from "@/components/ui/button";
 import { getEventsByUserId } from "@/lib/queries/events";
@@ -43,22 +43,33 @@ async function EventListContent() {
   return <EventList events={events} />;
 }
 
+/**
+ * 一覧の骨格。EventList と同じく小見出し（Upcoming）の下にカードを 2 枚並べる。
+ * 1 枚目は座席のメーター付き（公開中）、2 枚目はメーター無し（下書き）の形
+ */
 function EventListSkeleton() {
   return (
-    <LoadingRegion
-      subject="発表会"
-      className="grid gap-2.5 md:grid-cols-2 md:gap-4"
-    >
-      {["a", "b"].map((key) => (
-        <div
-          key={key}
-          className="flex h-[120px] flex-col gap-3 rounded-[10px] bg-ticket p-4 md:bg-paper"
-        >
-          <Bone className="h-[22px] w-16 rounded-full" />
-          <Bone className="w-2/3" />
-          <Bone className="h-3 w-1/2" />
-        </div>
-      ))}
+    <LoadingRegion subject="発表会" className="flex flex-col gap-3">
+      <TextBone text="font-cond text-[15px]" className="w-20" />
+      <div className="grid gap-2.5 md:grid-cols-2 md:gap-4">
+        {["w-2/3", "w-1/2"].map((w, i) => (
+          <div
+            key={w}
+            className="flex flex-col gap-2.5 rounded-[10px] bg-ticket p-4 md:bg-paper"
+          >
+            <div className="flex items-center justify-between gap-2.5">
+              <Bone className="h-[22px] w-14 rounded-full" />
+              <Bone className="h-[22px] w-11 rounded-full" />
+            </div>
+            <TextBone text="text-base leading-snug" className={w} />
+            <div className="mt-auto flex items-center justify-between gap-3 text-xs">
+              <TextBone className="w-36" />
+              <TextBone className="w-20" />
+            </div>
+            {i === 0 && <Bone className="h-2 w-full" />}
+          </div>
+        ))}
+      </div>
     </LoadingRegion>
   );
 }

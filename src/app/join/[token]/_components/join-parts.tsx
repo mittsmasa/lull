@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Fragment } from "react";
 import { HandArt } from "@/components/lull/hand-art";
-import { Bone, LoadingRegion } from "@/components/lull/skeleton";
+import { Bone, LoadingRegion, TextBone } from "@/components/lull/skeleton";
+import { Ticket, TicketCut } from "@/components/lull/ticket";
 import { Button } from "@/components/ui/button";
 import { formatDateJa } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -248,18 +249,71 @@ export function JoinExpired({
   );
 }
 
-/** 読み込み中。帯の形と、重なるパネルの骨格だけ先に出す */
+/** 帯の上の棒（ワインの地に券の色を薄く） */
+const onBand = "bg-ticket/25";
+
+/**
+ * 読み込み中。いちばん多い未ログインの参加フォーム（JoinBand tall と半券）の形にする:
+ * 帯の小見出し・On stage・会の名前、帯に重なる半券（日付・開演・会場、切り取り線、表示名）、
+ * 参加のボタンと注記
+ */
 export function JoinSkeleton() {
   return (
     <LoadingRegion subject="出演者の招待">
-      <div className="h-[200px] bg-wine lg:h-[170px]" />
-      <JoinOver width="ticket">
-        <div className="flex flex-col gap-3 rounded-md bg-ticket px-4 py-3.5 shadow-[0_2px_0_rgba(43,34,32,0.12)]">
-          <Bone className="w-1/3" />
-          <Bone className="w-2/3" />
-          <Bone className="mt-2 h-[46px] w-full rounded-md" />
+      <div className="flex flex-col gap-1.5 bg-wine px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-[62px] lg:gap-1 lg:px-16 lg:py-7">
+        <div className="flex flex-col text-[11px] lg:text-xs">
+          <TextBone className={`w-32 lg:w-72 ${onBand}`} />
+          <TextBone text="lg:hidden" className={`w-28 ${onBand}`} />
         </div>
-        <Bone className="h-[46px] w-full rounded-md" />
+        <TextBone
+          text="font-cond text-[76px] lg:text-[96px]"
+          className={`w-64 lg:w-[340px] ${onBand}`}
+        />
+        <TextBone
+          text="font-bold text-[15px] lg:text-lg"
+          className={`w-40 lg:w-48 ${onBand}`}
+        />
+      </div>
+      <JoinOver width="ticket">
+        <div className="flex flex-col gap-4">
+          <Ticket raised>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 px-4 py-3.5 lg:grid-cols-3">
+              {["w-16", "w-24"].map((w) => (
+                <div key={w} className="flex flex-col gap-1">
+                  <Bone className="h-5 w-14 rounded-none" />
+                  <TextBone text="text-sm" className={w} />
+                </div>
+              ))}
+              <div className="col-span-2 flex flex-col gap-1 lg:col-span-1">
+                <Bone className="h-5 w-14 rounded-none" />
+                {/* PC は列が狭く、会場と住所はふつう 2 行に折り返す */}
+                <div className="flex flex-col text-[13px]">
+                  <TextBone className="w-40 lg:w-full" />
+                  <TextBone text="hidden lg:flex" className="w-6" />
+                </div>
+                <div className="flex flex-col text-xs">
+                  <TextBone className="w-36 lg:w-full" />
+                  <TextBone text="hidden lg:flex" className="w-3" />
+                </div>
+                <TextBone text="text-xs" className="w-28" />
+              </div>
+            </div>
+            <TicketCut />
+            <div className="flex flex-col gap-1 px-4 py-3.5 lg:px-[18px] lg:py-4">
+              <TextBone text="text-[13px]" className="w-24" />
+              <Bone className="h-[46px] w-full rounded-md" />
+              <div className="flex flex-col text-xs">
+                <TextBone className="w-full lg:w-96" />
+                <TextBone text="lg:hidden" className="w-24" />
+              </div>
+            </div>
+          </Ticket>
+          <Bone className="h-[46px] w-full rounded-md" />
+          <div className="flex flex-col text-xs">
+            <TextBone className="w-full lg:w-96" />
+            <TextBone text="lg:hidden" className="w-16" />
+          </div>
+        </div>
       </JoinOver>
     </LoadingRegion>
   );

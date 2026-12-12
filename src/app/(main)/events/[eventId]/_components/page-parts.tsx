@@ -1,4 +1,4 @@
-import { Bone, LoadingRegion } from "@/components/lull/skeleton";
+import { TextBone } from "@/components/lull/skeleton";
 import { cn } from "@/lib/utils";
 
 /**
@@ -55,33 +55,35 @@ export function PageHead({
   );
 }
 
-/** 読み込み中の骨格（見出し・1 行・一覧） */
-export function PageSkeletonBody({
-  subject,
-  rows = 5,
+/**
+ * 読み込み中の PageHead。小見出し（PC だけ）と画面名の棒を同じ行の高さで置き、
+ * 右に主操作の骨格（`action`）を置く。画面ごとの本文の骨格はこの下に各ページで並べる
+ */
+export function PageHeadSkeleton({
+  eyebrowWidth,
+  titleWidth,
+  action,
 }: {
-  /** 読み込んでいるもの（「演目」「招待」など） */
-  subject: string;
-  rows?: number;
+  /** 欧文の小見出しの棒の幅（例: `w-20`） */
+  eyebrowWidth: string;
+  /** 画面名の棒の幅（例: `w-24`） */
+  titleWidth: string;
+  /** 主操作の骨格 */
+  action?: React.ReactNode;
 }) {
   return (
-    <LoadingRegion subject={subject}>
-      <PageBody>
-        <div className="flex min-h-12 items-center justify-between">
-          <Bone className="h-6 w-28" />
-          <Bone className="h-9 w-28 rounded-md" />
-        </div>
-        <div className={cn(surfaceClass, "flex flex-col gap-0 px-3.5 py-1")}>
-          {Array.from({ length: rows }, (_, i) => (
-            <span
-              key={i}
-              className="flex min-h-[52px] items-center border-rule border-b border-dotted last:border-b-0"
-            >
-              <Bone className="w-1/2" />
-            </span>
-          ))}
-        </div>
-      </PageBody>
-    </LoadingRegion>
+    <div className="flex min-h-12 items-center justify-between gap-3 md:items-end">
+      <div className="flex flex-col gap-1">
+        <TextBone
+          text={cn(eyebrowClass, "hidden md:flex")}
+          className={eyebrowWidth}
+        />
+        <TextBone
+          text="font-bold text-[17px] leading-snug md:text-[22px]"
+          className={titleWidth}
+        />
+      </div>
+      {action && <div className="flex items-center gap-3">{action}</div>}
+    </div>
   );
 }

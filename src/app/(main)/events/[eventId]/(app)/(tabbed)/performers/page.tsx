@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageSkeletonBody } from "@/app/(main)/events/[eventId]/_components/page-parts";
 import { PageReveal, PageTransition } from "@/components/lull/transitions";
 import { getEventMembership } from "@/lib/queries/events";
 import {
@@ -9,6 +8,7 @@ import {
   getPerformerInvitations,
 } from "@/lib/queries/members";
 import { requireSessionForRender } from "@/lib/session";
+import { PerformersSkeleton } from "./_components/performers-skeleton";
 import { PerformersView } from "./_components/performers-view";
 
 export const metadata: Metadata = { title: "出演者" };
@@ -19,7 +19,7 @@ export default function PerformersPage(
 ) {
   return (
     <PageTransition>
-      <PageReveal fallback={<PageSkeletonBody subject="出演者" rows={5} />}>
+      <PageReveal fallback={<PerformersSkeleton />}>
         <PerformersContent params={props.params} />
       </PageReveal>
     </PageTransition>
