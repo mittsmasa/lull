@@ -4,7 +4,7 @@ import { beforeEach, vi } from "vite-plus/test";
 
 // DB の oracle（vitest.oracle.db.config.ts）は別の置き場所を渡し、db テストと
 // 同じファイルを取り合わないようにする。未設定なら db テストの既定のまま
-// gap check は複数の worker スレッドを同時に走らせるので、置き場所をスレッドごとに分ける
+// gap check は複数の worker（プロセスかスレッド）を同時に走らせるので、置き場所を worker ごとに分ける
 const TEST_DB_ROOT = process.env.TEST_DB_DIR ?? ".test-db";
 const TEST_DB_DIR = `${TEST_DB_ROOT}/${process.pid}-${threadId}`;
 const TEST_DB_PATH = `${TEST_DB_DIR}/test.db`;

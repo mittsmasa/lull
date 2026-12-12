@@ -190,6 +190,6 @@ optimization project.
   (config `vitest.oracle.db.config.ts`). Gap check: on a
   pull request, `pnpm oracles:gaps:db:diff` (only mutants on lines changed since
   the branch left `main`); for the whole set, `pnpm oracles:gaps:db`. Each
-  worker thread gets its own test DB, so the check runs in parallel.
+  worker process gets its own test DB, so the check runs in parallel.
 
 <!-- END @tanstack/oracles -->

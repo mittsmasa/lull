@@ -344,75 +344,91 @@ async function consumedInTransaction(eventId: string): Promise<number> {
   return consumed;
 }
 
-async function driver(
-  plan: QueryPlan,
-  observe: (checkpoint: string, value: unknown) => void,
-): Promise<void> {
-  try {
-    await resetDb();
-    await seed(plan);
-    const record = (checkpoint: string, value: unknown) =>
-      observe(checkpoint, none(value));
+/** 法則が比べる種類（射影が値を返す checkpoint）のクエリだけを流す */
+const driverOf =
+  (kinds: ReadonlyArray<string>) =>
+  async (
+    plan: QueryPlan,
+    observe: (checkpoint: string, value: unknown) => void,
+  ): Promise<void> => {
+    try {
+      await resetDb();
+      await seed(plan);
+      const record = async (
+        checkpoint: string,
+        read: () => Promise<unknown>,
+      ) => {
+        if (kinds.includes(kindOf(checkpoint)))
+          observe(checkpoint, none(await read()));
+      };
 
-    for (const u of USER_IDS) record(`events:${u}`, await getEventsByUserId(u));
-    for (const e of eventIds(plan)) {
-      const totalSeats = plan.events.find((x) => x.id === e)?.totalSeats ?? 5;
-      record(`detail:${e}`, await getEventDetail(e));
-      record(`forMembers:${e}`, await getEventForMemberManagement(e));
-      record(`forPrograms:${e}`, await getEventForProgramManagement(e));
-      record(`forInvitations:${e}`, await getEventForInvitationManagement(e));
-      record(`stats:${e}`, await getEventStats(e));
-      record(`checkin:${e}`, await getCheckInSummary(e));
-      record(`seat:${e}`, await getSeatSummary(e, totalSeats));
-      record(`members:${e}`, await getEventMembers(e));
-      record(`options:${e}`, await getEventMembersForSelect(e));
-      record(`perfInvs:${e}`, await getPerformerInvitations(e));
-      record(`programs:${e}`, await getProgramsByEventId(e));
-      record(`invitations:${e}`, await getInvitationsByEventId(e));
-      record(`rosterAll:${e}`, await getReceptionRoster(e, { scope: "all" }));
       for (const u of USER_IDS)
-        record(`membership:${e}:${u}`, await getEventMembership(e, u));
-      for (const m of plan.members) {
-        record(`issued:${e}:${m.id}`, await countInvitationsIssuedBy(e, m.id));
-        if (m.eventId === e)
-          record(
-            `rosterOwn:${e}:${m.id}`,
-            await getReceptionRoster(e, { scope: "own", memberId: m.id }),
-          );
-      }
-    }
-    for (const inv of [...plan.invitations, { token: MISSING, id: MISSING }]) {
-      record(`byToken:${inv.token}`, await getInvitationByToken(inv.token));
-      record(
-        `summary:${inv.token}`,
-        await getInvitationSummaryByToken(inv.token),
-      );
-    }
-    for (const inv of plan.invitations)
-      for (const e of [inv.eventId, otherEventOf(plan, inv.eventId)])
+        await record(`events:${u}`, () => getEventsByUserId(u));
+      for (const e of eventIds(plan)) {
+        const totalSeats = plan.events.find((x) => x.id === e)?.totalSeats ?? 5;
+        await record(`detail:${e}`, () => getEventDetail(e));
+        await record(`forMembers:${e}`, () => getEventForMemberManagement(e));
+        await record(`forPrograms:${e}`, () => getEventForProgramManagement(e));
+        await record(`forInvitations:${e}`, () =>
+          getEventForInvitationManagement(e),
+        );
+        await record(`stats:${e}`, () => getEventStats(e));
+        await record(`checkin:${e}`, () => getCheckInSummary(e));
+        await record(`seat:${e}`, () => getSeatSummary(e, totalSeats));
+        await record(`members:${e}`, () => getEventMembers(e));
+        await record(`options:${e}`, () => getEventMembersForSelect(e));
+        await record(`perfInvs:${e}`, () => getPerformerInvitations(e));
+        await record(`programs:${e}`, () => getProgramsByEventId(e));
+        await record(`invitations:${e}`, () => getInvitationsByEventId(e));
+        await record(`rosterAll:${e}`, () =>
+          getReceptionRoster(e, { scope: "all" }),
+        );
         for (const u of USER_IDS)
-          record(
-            `admin:${e}:${inv.id}:${u}`,
-            await getInvitationForAdmin({
-              eventId: e,
-              invitationId: inv.id,
-              userId: u,
-            }),
+          await record(`membership:${e}:${u}`, () => getEventMembership(e, u));
+        for (const m of plan.members) {
+          await record(`issued:${e}:${m.id}`, () =>
+            countInvitationsIssuedBy(e, m.id),
           );
-    for (const pi of [...plan.performerInvitations, { token: MISSING }])
-      record(
-        `perfByToken:${pi.token}`,
-        await getPerformerInvitationByToken(pi.token),
+          if (m.eventId === e)
+            await record(`rosterOwn:${e}:${m.id}`, () =>
+              getReceptionRoster(e, { scope: "own", memberId: m.id }),
+            );
+        }
+      }
+      for (const inv of [
+        ...plan.invitations,
+        { token: MISSING, id: MISSING },
+      ]) {
+        await record(`byToken:${inv.token}`, () =>
+          getInvitationByToken(inv.token),
+        );
+        await record(`summary:${inv.token}`, () =>
+          getInvitationSummaryByToken(inv.token),
+        );
+      }
+      for (const inv of plan.invitations)
+        for (const e of [inv.eventId, otherEventOf(plan, inv.eventId)])
+          for (const u of USER_IDS)
+            await record(`admin:${e}:${inv.id}:${u}`, () =>
+              getInvitationForAdmin({
+                eventId: e,
+                invitationId: inv.id,
+                userId: u,
+              }),
+            );
+      for (const pi of [...plan.performerInvitations, { token: MISSING }])
+        await record(`perfByToken:${pi.token}`, () =>
+          getPerformerInvitationByToken(pi.token),
+        );
+      for (const e of plan.events)
+        await record(`seatInTx:${e.id}`, () => consumedInTransaction(e.id));
+    } catch (error) {
+      observe(
+        "error",
+        error instanceof Error ? error.message : JSON.stringify(error),
       );
-    for (const e of plan.events)
-      record(`seatInTx:${e.id}`, await consumedInTransaction(e.id));
-  } catch (error) {
-    observe(
-      "error",
-      error instanceof Error ? error.message : JSON.stringify(error),
-    );
-  }
-}
+    }
+  };
 
 // ============================================================
 // モデル：チェックポイントごとに、クエリが返すべき値
@@ -1121,7 +1137,6 @@ const shared = {
   resolve: resolveWorld,
   model: (plan: QueryPlan) => expectedQueries(plan),
   reached,
-  driver,
 };
 
 // ============================================================
@@ -1131,6 +1146,14 @@ const shared = {
 oracleProperty({
   ...shared,
   id: "queries-R1-counts",
+  driver: driverOf([
+    "stats",
+    "checkin",
+    "seat",
+    "seatInTx",
+    "issued",
+    "events",
+  ]),
   law: {
     statement:
       "どの DB の状態でも、集計の数はその会の行を数えた値と一致する。出席は出席で無効化されていない招待の本人と同伴者。getEventStats の各項目、一覧カードの演目数・出席・来場、getCheckInSummary、getSeatSummary（残りは座席数 − 消費、無制限なら null）、countInvitationsIssuedBy（無効化を含む）。getConsumedSeats に transaction を渡すと、その中で書いてまだ commit していない出席も数える。ほかの会の行は数えない",
@@ -1174,6 +1197,7 @@ oracleProperty({
 oracleProperty({
   ...shared,
   id: "queries-R2-event-list",
+  driver: driverOf(["events"]),
   law: {
     statement:
       "getEventsByUserId は、ユーザーがメンバーの会だけを役割つきで返す。終了以外を開始日時の昇順、そのあと終了を降順に並べる。開始日時が同じ会どうしの順は問わない",
@@ -1200,6 +1224,24 @@ oracleProperty({
 oracleProperty({
   ...shared,
   id: "queries-R3-rows",
+  driver: driverOf([
+    "detail",
+    "forMembers",
+    "forPrograms",
+    "forInvitations",
+    "membership",
+    "summary",
+    "members",
+    "options",
+    "perfInvs",
+    "programs",
+    "invitations",
+    "rosterAll",
+    "rosterOwn",
+    "byToken",
+    "admin",
+    "perfByToken",
+  ]),
   law: {
     statement:
       "id・token・会で引くクエリは、条件に合う行だけを保存した値のまま返し、無ければ undefined。演目は sortOrder、次に作成順。曲は sortOrder 順（同じ値どうしは問わない）。メンバーの担当演目数はその会の演目への割り当ての数。メンバー・招待・出演者招待・出演者の一覧の順は問わない",
@@ -1244,6 +1286,14 @@ oracleProperty({
 oracleProperty({
   ...shared,
   id: "queries-R4-inviter-name",
+  driver: driverOf([
+    "invitations",
+    "rosterAll",
+    "rosterOwn",
+    "byToken",
+    "admin",
+    "perfByToken",
+  ]),
   law: {
     statement:
       "招待と出演者招待の発行者名は、発行したメンバーがいれば今の表示名、外されていれば発行時の名前に「（削除済み）」を付けたもの。発行時の名前が無い出演者招待は null",
@@ -1285,6 +1335,7 @@ oracleProperty({
 oracleProperty({
   ...shared,
   id: "queries-R5-visibility",
+  driver: driverOf(["admin", "rosterAll", "rosterOwn"]),
   law: {
     statement:
       "getInvitationForAdmin は、URL の会のメンバーで、招待がその会のもので、主催者か発行者本人のときだけ招待を返し、ほかは null。getReceptionRoster の own は、出席で無効化されていない招待を全員分と、自分が発行した招待だけを返す。all はその会の全件",
