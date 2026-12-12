@@ -38,22 +38,26 @@ export type DeliverVia = "webhook" | "async" | "confirm" | "confirmBogus";
 /** 招待に保存された支払い方法。onsite は当日支払いの廃止前に回答した招待 */
 export type PaymentMethod = "prepaid" | "onsite";
 
-/** 生成する操作。pick はその時点の候補から選ぶ番号（候補が無ければ操作を落とす） */
+/**
+ * 生成する操作。pick はその時点の候補から選ぶ番号（候補が無ければ操作を落とす）。
+ * foreign なら、この会の操作で別の会の招待の id を渡す（招待状からの生成は token で
+ * 引くので、いつもこの招待）
+ */
 export type ReceiptAction =
   /** ゲストの回答が変わる（請求が動く） */
   | { type: "answer"; accept: boolean; companions: number; afterParty: boolean }
   /** Checkout セッションの生成。guest は招待状、onsite は受付の決済 QR */
-  | { type: "create"; via: "guest" | "onsite"; actor: Actor }
+  | { type: "create"; via: "guest" | "onsite"; actor: Actor; foreign: boolean }
   /** ゲストが Stripe で払う。settle なら確定、そうでなければ確定待ち（complete・unpaid） */
   | { type: "pay"; pick: number; settle: boolean }
   /** セッションの受領を届ける。webhook / async は webhook、confirm は招待状の確認 */
   | { type: "deliver"; via: DeliverVia; pick: number }
   /** 受付の確認（保存中のセッションを問い合わせる） */
-  | { type: "check"; actor: Actor }
+  | { type: "check"; actor: Actor; foreign: boolean }
   | { type: "webhookRefused"; kind: RefusedWebhook; pick: number }
-  | { type: "mark"; actor: Actor }
-  | { type: "onsite"; actor: Actor }
-  | { type: "unmark"; actor: Actor }
+  | { type: "mark"; actor: Actor; foreign: boolean }
+  | { type: "onsite"; actor: Actor; foreign: boolean }
+  | { type: "unmark"; actor: Actor; foreign: boolean }
   /** 受付が QR で招待を検索する */
   | { type: "lookup"; actor: Actor }
   | { type: "fail"; op: FailOp }
@@ -75,14 +79,14 @@ export type ReceiptHistory = {
 /** resolve が出す、対象を決めた操作 */
 export type ReceiptStep =
   | { type: "answer"; answer: Answer }
-  | { type: "create"; via: "guest" | "onsite"; actor: Actor }
+  | { type: "create"; via: "guest" | "onsite"; actor: Actor; foreign: boolean }
   | { type: "pay"; session: string; settle: boolean }
   | { type: "deliver"; via: DeliverVia; session: string }
-  | { type: "check"; actor: Actor }
+  | { type: "check"; actor: Actor; foreign: boolean }
   | { type: "webhookRefused"; kind: RefusedWebhook; session: string }
-  | { type: "mark"; actor: Actor }
-  | { type: "onsite"; actor: Actor }
-  | { type: "unmark"; actor: Actor }
+  | { type: "mark"; actor: Actor; foreign: boolean }
+  | { type: "onsite"; actor: Actor; foreign: boolean }
+  | { type: "unmark"; actor: Actor; foreign: boolean }
   | { type: "lookup"; actor: Actor }
   | { type: "fail"; op: FailOp }
   | { type: "race"; kind: "receive" }
@@ -161,13 +165,18 @@ export type AfterParty = {
   count: number;
 };
 
+/** この会のもう 1 つの招待の受領（足した順）と、保存中のセッション ID */
+export type OtherInvitation = {
+  receipts: ReadonlyArray<{ session: string | null; voided: boolean }>;
+  stored: string | null;
+};
+
 export type ReceiptExpectation = {
   outcome: Outcome;
   rows: ReadonlyArray<Row>;
   stored: string | null;
   sessions: ReadonlyArray<Session>;
-  /** 別の招待に記録したセッション */
-  other: ReadonlyArray<string>;
+  other: OtherInvitation;
   /** この操作で送られた決済完了メール */
   mails: ReadonlyArray<Mail>;
   /** 操作のあとの請求額 */
@@ -192,6 +201,7 @@ export const MSG = {
   noBilling: "請求額がないため入金を記録できません",
   fullyPaid: "すでに全額受領済みです。変更するには先に解除してください",
   noRecord: "入金記録がありません",
+  notFound: "招待が見つかりません",
 } as const;
 
 /** Stripe の最低請求額（JPY） */
@@ -237,7 +247,7 @@ type World = {
   rows: ReadonlyArray<Row>;
   stored: string | null;
   sessions: ReadonlyArray<Session>;
-  other: ReadonlyArray<string>;
+  other: OtherInvitation;
   created: number;
   fail: Fail;
 };
@@ -249,7 +259,8 @@ function initialWorld(answer: Answer): World {
     rows: [],
     stored: null,
     sessions: FOREIGN_SESSIONS,
-    other: [],
+    // 現金の受領が 1 行ある（driver が置く行と同じ）
+    other: { receipts: [{ session: null, voided: false }], stored: null },
     created: 0,
     fail: { retrieve: null, expire: null, create: false },
   };
@@ -313,7 +324,13 @@ function record(
   if (expectSelf && s.owner !== "self") return none;
   if (s.owner === "missing") return none;
   if (s.owner === "other") {
-    const other = w.other.includes(s.id) ? w.other : [...w.other, s.id];
+    const { receipts } = w.other;
+    const other = receipts.some((x) => x.session === s.id)
+      ? w.other
+      : {
+          receipts: [...receipts, { session: s.id, voided: false }],
+          stored: s.id,
+        };
     return { world: { ...w, other }, mails: [], settled: true };
   }
   if (recorded(w.rows, s.id)) return { ...none, settled: true };
@@ -450,9 +467,14 @@ function createSession(
 }
 
 /** R9: 受付の action のガード。通れば null */
-function receptionGuard(c: Constants, actor: Actor): string | null {
+function receptionGuard(
+  c: Constants,
+  actor: Actor,
+  foreign: boolean,
+): string | null {
   if (actor === "outsider") return "forbidden";
   if (c.status !== "ongoing") return "not_receivable";
+  if (foreign) return "not_found";
   if (c.invalidated) return "invalidated";
   return null;
 }
@@ -480,8 +502,8 @@ function afterPartyOf(fees: Fees, answer: Answer): AfterParty {
 }
 
 /** R2: 当日受領。通れば残額ちょうどの行を足す */
-function onsiteReceive(c: Constants, w: World, actor: Actor) {
-  const guard = receptionGuard(c, actor);
+function onsiteReceive(c: Constants, w: World, actor: Actor, foreign: boolean) {
+  const guard = receptionGuard(c, actor, foreign);
   if (guard) return { code: guard, world: w };
   const bill = billOf(c.fees, w.answer);
   const paid = paidOf(w.rows);
@@ -497,8 +519,9 @@ function onsiteReceive(c: Constants, w: World, actor: Actor) {
 }
 
 /** R2: 手動記録。通れば残額ちょうどの行を足す */
-function mark(c: Constants, w: World, actor: Actor) {
+function mark(c: Constants, w: World, actor: Actor, foreign: boolean) {
   if (actor !== "organizer") return { error: MSG.forbidden, world: w };
+  if (foreign) return { error: MSG.notFound, world: w };
   const bill = billOf(c.fees, w.answer);
   if (bill.total <= 0) return { error: MSG.noBilling, world: w };
   const due = Math.max(0, bill.total - paidOf(w.rows));
@@ -545,7 +568,7 @@ function step(
         return done({ kind: "create", result: r.result }, r.world, r.mails);
       }
       const guard =
-        receptionGuard(c, s.actor) ??
+        receptionGuard(c, s.actor, s.foreign) ??
         (w.answer.status !== "accepted" ? "not_accepted" : null);
       if (guard)
         return done({
@@ -576,7 +599,7 @@ function step(
       return done({ kind: "confirm", paid: r.paid }, r.world, r.mails);
     }
     case "check": {
-      const guard = receptionGuard(c, s.actor);
+      const guard = receptionGuard(c, s.actor, s.foreign);
       if (guard) return done({ kind: "reception", code: guard, payment: null });
       const r: Effect =
         w.stored && !recorded(w.rows, w.stored)
@@ -597,11 +620,11 @@ function step(
       return done({ kind: "webhook", status: 200 });
     }
     case "mark": {
-      const r = mark(c, w, s.actor);
+      const r = mark(c, w, s.actor, s.foreign);
       return done({ kind: "admin", error: r.error }, r.world);
     }
     case "onsite": {
-      const r = onsiteReceive(c, w, s.actor);
+      const r = onsiteReceive(c, w, s.actor, s.foreign);
       return done(
         {
           kind: "reception",
@@ -630,6 +653,7 @@ function step(
     case "unmark": {
       if (s.actor !== "organizer")
         return done({ kind: "admin", error: MSG.forbidden });
+      if (s.foreign) return done({ kind: "admin", error: MSG.notFound });
       if (live(w.rows).length === 0)
         return done({ kind: "admin", error: MSG.noRecord });
       // R3: 有効な行すべてを取り消す。前に取り消した行はそのまま
@@ -652,8 +676,8 @@ function step(
         );
       }
       // 主催者が当日受領と手動記録を同時に押す
-      const onsite = onsiteReceive(c, w, "organizer");
-      const manual = mark(c, w, "organizer");
+      const onsite = onsiteReceive(c, w, "organizer", false);
+      const manual = mark(c, w, "organizer", false);
       if (onsite.code === "ok" && manual.error === null) {
         // どちらも通れる状態なら、行を足すのはどちらか 1 つ（どちらかは決まらない）
         const added = onsite.world.rows[onsite.world.rows.length - 1];
@@ -778,6 +802,9 @@ export function resolveReceipts(history: ReceiptHistory): ReceiptPlan {
         if (target) s = { type: "race", kind: "deliver", session: target.id };
         break;
       }
+      case "create":
+        s = { ...a, foreign: a.via === "onsite" && a.foreign };
+        break;
       default:
         s = a;
     }
