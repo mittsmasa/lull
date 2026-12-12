@@ -1,10 +1,23 @@
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync } from "node:fs";
+import { threadId } from "node:worker_threads";
 import { beforeEach, vi } from "vite-plus/test";
 
 // DB の oracle（vitest.oracle.db.config.ts）は別の置き場所を渡し、db テストと
 // 同じファイルを取り合わないようにする。未設定なら db テストの既定のまま
-const TEST_DB_DIR = process.env.TEST_DB_DIR ?? ".test-db";
+// gap check は複数の worker スレッドを同時に走らせるので、置き場所をスレッドごとに分ける
+const TEST_DB_ROOT = process.env.TEST_DB_DIR ?? ".test-db";
+const TEST_DB_DIR = `${TEST_DB_ROOT}/${process.pid}-${threadId}`;
 const TEST_DB_PATH = `${TEST_DB_DIR}/test.db`;
+
+function isRunning(pid: number) {
+  if (Number.isNaN(pid)) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "EPERM";
+  }
+}
 
 // setupFiles はテストファイルごとに再実行されるため、
 // DB 削除と migrate は worker（プロセス）単位で 1 度だけ走らせる。
@@ -12,6 +25,13 @@ const initFlag = "__lull_test_db_initialized";
 const alreadyInitialized = (globalThis as Record<string, unknown>)[initFlag];
 
 if (!alreadyInitialized) {
+  mkdirSync(TEST_DB_ROOT, { recursive: true });
+  // worker は終了の処理を待たずに止められるので、終わったプロセスの DB は次の実行で消す
+  for (const name of readdirSync(TEST_DB_ROOT)) {
+    if (!isRunning(Number.parseInt(name, 10))) {
+      rmSync(`${TEST_DB_ROOT}/${name}`, { recursive: true, force: true });
+    }
+  }
   rmSync(TEST_DB_DIR, { recursive: true, force: true });
   mkdirSync(TEST_DB_DIR, { recursive: true });
   (globalThis as Record<string, unknown>)[initFlag] = true;
@@ -112,6 +132,14 @@ const migrateFlag = "__lull_test_db_migrated";
 if (!(globalThis as Record<string, unknown>)[migrateFlag]) {
   const { migrate } = await import("drizzle-orm/libsql/migrator");
   const { db } = await import("@/db");
+  // テスト用 DB は毎回作り直すので、停電に備えたディスクへの確定（fsync）を待たない。
+  // PRAGMA は接続ごとに効く。client が持てる接続の上限（既定の concurrency = 20）まで
+  // 同時に呼び、すべての接続に設定する
+  for (const pragma of ["synchronous = OFF", "journal_mode = MEMORY"]) {
+    await Promise.all(
+      Array.from({ length: 20 }, () => db.$client.execute(`PRAGMA ${pragma}`)),
+    );
+  }
   await migrate(db, { migrationsFolder: "./drizzle" });
   (globalThis as Record<string, unknown>)[migrateFlag] = true;
 }

@@ -18,7 +18,8 @@ pnpm test             # vp test watch（Storybook のテストを watch。oracle
 pnpm test:vrt         # Storybook のテストと VRT を 1 回実行
 pnpm test:oracles     # oracle テスト（@tanstack/oracles）を 1 回実行。DB を通る oracle も続けて走る。CI でも走る
 pnpm oracles:gaps     # oracle の gap check（重いので CI には入れていない）
-pnpm oracles:gaps:db  # DB を通る oracle の gap check（DB ファイルが一つなので直列）
+pnpm oracles:gaps:db  # DB を通る oracle の gap check（全体。DB は worker ごとに分かれる）
+pnpm oracles:gaps:db:diff  # 上のうち、main との分岐点から変えた行の変異だけ。PR ではこちらを使う
 pnpm storybook        # Storybook 起動（port 6006）
 pnpm db:generate      # Drizzle マイグレーション生成
 pnpm db:migrate       # マイグレーション実行
@@ -186,7 +187,9 @@ optimization project.
   checking them).
 - Oracle files: `tests/oracles/**/*.oracle.test.ts`. Gap check: `pnpm oracles:gaps`.
 - Oracles that go through the test DB: `tests/oracles/**/*.oracle.db.test.ts`
-  (config `vitest.oracle.db.config.ts`). Gap check: `pnpm oracles:gaps:db`. It
-  runs serially (`--contexts 1`): the test DB is one file.
+  (config `vitest.oracle.db.config.ts`). Gap check: on a
+  pull request, `pnpm oracles:gaps:db:diff` (only mutants on lines changed since
+  the branch left `main`); for the whole set, `pnpm oracles:gaps:db`. Each
+  worker thread gets its own test DB, so the check runs in parallel.
 
 <!-- END @tanstack/oracles -->

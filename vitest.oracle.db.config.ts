@@ -1,7 +1,6 @@
 // DB を通る oracle テスト（@tanstack/oracles）の設定。tests/db/setup.ts で
-// test DB（.test-db-oracle）を作り、直列で走らせる。gap check（oracle-gaps）は
+// worker ごとに test DB（.test-db-oracle/<pid>-<threadId>）を作る。gap check（oracle-gaps）は
 // test.projects を持つ config を断るので、vitest.oracle.config.ts とは別の config にする。
-// DB ファイルは一つなので、gap check も --contexts 1 で直列に走らせる
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
