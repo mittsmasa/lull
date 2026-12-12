@@ -47,9 +47,9 @@
  * もの。モデル（queries.oracle.model.ts）は行に id と時刻を振り、法則の文から各クエリ
  * の返り値を出す。お金は支払いの oracle のモデルで出す。Driver は履歴ごとに DB を
  * 空にして行を置き、外すメンバーを最後に消してから、すべての会・ユーザー・招待・
- * メンバーについてクエリを呼び、返り値をそのまま記録する。最後に会ごとに、transaction
- * の中で出席の招待（同伴者 1 人）を書いて getConsumedSeats に tx を渡して数え、
- * rollback で戻す。Check は法則ごとに、記録と
+ * メンバーについて、その法則が比べる種類のクエリだけを呼び、返り値をそのまま記録する。
+ * R1 では最後に会ごとに、transaction の中で出席の招待（同伴者 1 人）を書いて
+ * getConsumedSeats に tx を渡して数え、rollback で戻す。Check は法則ごとに、記録と
  * 期待値に同じ射影（数・行・名前・id）を当てて比べる。順を問わない一覧（メンバー・
  * 招待・出演者・同じ sortOrder の曲・同じ開始日時の会）は id で並べ直して比べ、並びを
  * 約束する一覧はその並びの規則も確かめる。
@@ -535,7 +535,6 @@ type Kind =
   | "summary"
   | "admin"
   | "perfByToken";
-type Checkpoint = `${Kind}:${string}`;
 const kindOf = (checkpoint: string) => checkpoint.split(":")[0] as Kind;
 const asRows = (value: unknown): Row[] =>
   Array.isArray(value) ? (value as Row[]) : [];
@@ -561,7 +560,7 @@ const rowsById: Projection = (value) => byId(asRows(value));
 
 const FIGURES = ["programCount", "attendeeCount", "checkedInCount"];
 
-const projectR1: Projections = {
+const projectR1 = {
   stats: asIs,
   checkin: asIs,
   seat: asIs,
@@ -574,11 +573,11 @@ const projectR1: Projections = {
       attendeeCount: r.attendeeCount,
       checkedInCount: r.checkedInCount,
     })),
-};
+} satisfies Projections;
 
-const projectR2: Projections = {
+const projectR2 = {
   events: (value) => byId(asRows(value)).map((r) => omit(r, FIGURES)),
-};
+} satisfies Projections;
 
 const NAME = ["inviterDisplayName"];
 /** 曲は sortOrder と id、出演者は id で並べ直す（同じ値どうしの順は約束しない） */
@@ -602,7 +601,7 @@ const invitationRows: Projection = (value) =>
 const oneInvitation: Projection = (value) =>
   value === null || value === NONE ? value : invitationRow(value as Row);
 
-const projectR3: Projections = {
+const projectR3 = {
   detail: asIs,
   forMembers: asIs,
   forPrograms: asIs,
@@ -619,7 +618,7 @@ const projectR3: Projections = {
   byToken: oneInvitation,
   admin: oneInvitation,
   perfByToken: (value) => omit(value, NAME),
-};
+} satisfies Projections;
 
 /** 行があればその列、無ければ（null・NONE）値のまま */
 const fieldOf =
@@ -629,25 +628,34 @@ const fieldOf =
 const inviterNames: Projection = (value) =>
   byId(asRows(value)).map((r) => [r.id, r.inviterDisplayName]);
 
-const projectR4: Projections = {
+const projectR4 = {
   invitations: inviterNames,
   rosterAll: inviterNames,
   rosterOwn: inviterNames,
   byToken: fieldOf("inviterDisplayName"),
   admin: fieldOf("inviterDisplayName"),
   perfByToken: fieldOf("inviterDisplayName"),
-};
+} satisfies Projections;
 
 const sortedIds: Projection = (value) =>
   asRows(value)
     .map((r) => String(r.id))
     .sort();
 
-const projectR5: Projections = {
+const projectR5 = {
   admin: fieldOf("id"),
   rosterAll: sortedIds,
   rosterOwn: sortedIds,
-};
+} satisfies Projections;
+
+/** どれかの法則が比べる種類だけを checkpoint に使える。表に入れ忘れた種類は型検査で落ちる */
+type ComparedKind =
+  | keyof typeof projectR1
+  | keyof typeof projectR2
+  | keyof typeof projectR3
+  | keyof typeof projectR4
+  | keyof typeof projectR5;
+type Checkpoint = `${ComparedKind}:${string}`;
 
 function valueAt(
   observations: ReadonlyArray<Observation>,
@@ -693,7 +701,7 @@ function orderViolation(
   return undefined;
 }
 
-/** 本番が例外を投げた履歴はどの法則でも違反。そのあと射影の表にある checkpoint を全部比べる */
+/** 法則が流すクエリのどれかが例外を投げた履歴は違反。そのあと射影の表にある checkpoint を全部比べる */
 function checkLaw(
   law: string,
   projections: Projections,
