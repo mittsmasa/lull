@@ -1,12 +1,12 @@
 "use client";
 
 import { Reorder, useDragControls } from "motion/react";
-import { unstable_rethrow } from "next/navigation";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { surfaceClass } from "@/app/(main)/events/[eventId]/_components/page-parts";
 import { Badge } from "@/components/ui/badge";
 import { PROGRAM_TYPE_LABELS } from "@/db/schema";
+import type { ActionOutcome } from "@/lib/call-action";
 import { selectProgramHeadline } from "@/lib/program-view";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
 import { cn } from "@/lib/utils";
@@ -42,7 +42,9 @@ export function ProgramList({
   selectedId: string | null;
   onOpen: (id: string) => void;
   /** 並びを保存する（全行の id を当日の順で） */
-  onReorder: (ids: string[]) => Promise<{ error: string } | null>;
+  onReorder: (
+    ids: string[],
+  ) => Promise<ActionOutcome<{ error: string } | null>>;
 }) {
   const serverKey = programs.map((p) => p.id).join(",");
   const [orderIds, setOrderIds] = useState(() => programs.map((p) => p.id));
@@ -74,25 +76,20 @@ export function ProgramList({
       setOrder(programs);
       toast.error(message);
     };
-    void onReorder(ids).then(
-      (result) => {
-        if (result?.error) {
-          restore(`並びを保存できませんでした。${result.error}`);
-        } else {
-          toast.success("並びを保存しました", {
-            id: "program-reorder",
-            duration: 1500,
-          });
-        }
-      },
-      (error: unknown) => {
-        // redirect / notFound はそのまま Next.js に渡す
-        unstable_rethrow(error);
+    void onReorder(ids).then((outcome) => {
+      if (!outcome.sent) {
         restore(
           "並びを保存できませんでした。通信を確かめて、もう一度並べ替えてください。",
         );
-      },
-    );
+      } else if (outcome.result?.error) {
+        restore(`並びを保存できませんでした。${outcome.result.error}`);
+      } else {
+        toast.success("並びを保存しました", {
+          id: "program-reorder",
+          duration: 1500,
+        });
+      }
+    });
   };
 
   const move = (index: number, delta: -1 | 1) => {

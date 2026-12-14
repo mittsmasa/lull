@@ -1,6 +1,6 @@
 "use client";
 
-import { unstable_rethrow, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { FormField } from "@/app/(main)/_components/form-field";
 import {
@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
+import { callAction } from "@/lib/call-action";
 import { STRIPE_MIN_AMOUNT_JPY } from "@/lib/payment";
 import { cn } from "@/lib/utils";
 import {
@@ -92,11 +93,10 @@ export function SettingsForm({
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     startTransition(async () => {
-      let result: Awaited<ReturnType<typeof updateEvent>>;
-      try {
-        result = await updateEvent(event.id, null, formData);
-      } catch (error) {
-        unstable_rethrow(error);
+      const outcome = await callAction(() =>
+        updateEvent(event.id, null, formData),
+      );
+      if (!outcome.sent) {
         // 通信が切れても入力は残し、そのまま保存し直せるようにする
         setState({
           kind: "invalid",
@@ -106,6 +106,7 @@ export function SettingsForm({
         });
         return;
       }
+      const { result } = outcome;
       if (result && "event" in result) {
         setDirty(false);
         setState({ kind: "saved" });

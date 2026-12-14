@@ -15,6 +15,7 @@ import {
   ResponsiveModalTrigger,
 } from "@/components/ui/responsive-modal";
 import type { EventStatus } from "@/db/schema";
+import { ACTION_UNSENT_MESSAGE, callAction } from "@/lib/call-action";
 import {
   statusLabels,
   transitionConfirmLabels,
@@ -94,7 +95,12 @@ export function StageTransitionButton({
   const handleConfirm = () => {
     setError(null);
     startTransition(async () => {
-      const result = await updateEventStatus(eventId, to);
+      const outcome = await callAction(() => updateEventStatus(eventId, to));
+      if (!outcome.sent) {
+        setError(ACTION_UNSENT_MESSAGE);
+        return;
+      }
+      const { result } = outcome;
       if (result && "error" in result && result.error) {
         setError(result.error);
         return;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { callAction } from "@/lib/call-action";
 import {
   checkInvitationPayment,
   createOnsiteCheckoutSession,
@@ -21,15 +22,19 @@ export function ReceptionClient(
   const eventId = props.event.id;
   const actions = useMemo<ReceptionActions>(
     () => ({
-      lookup: (token) => lookupInvitationByToken(eventId, token),
+      lookup: (token) =>
+        callAction(() => lookupInvitationByToken(eventId, token)),
       checkIn: (id, type, targetId) =>
-        performCheckIn(eventId, id, type, targetId),
-      bulkCheckIn: (id) => performBulkCheckIn(eventId, id),
+        callAction(() => performCheckIn(eventId, id, type, targetId)),
+      bulkCheckIn: (id) => callAction(() => performBulkCheckIn(eventId, id)),
       undoCheckIn: (id, type, targetId) =>
-        undoCheckIn(eventId, id, type, targetId),
-      createCheckout: (id) => createOnsiteCheckoutSession(eventId, id),
-      checkPayment: (id) => checkInvitationPayment(eventId, id),
-      receivePayment: (id) => receiveOnsitePayment(eventId, id),
+        callAction(() => undoCheckIn(eventId, id, type, targetId)),
+      createCheckout: (id) =>
+        callAction(() => createOnsiteCheckoutSession(eventId, id)),
+      checkPayment: (id) =>
+        callAction(() => checkInvitationPayment(eventId, id)),
+      receivePayment: (id) =>
+        callAction(() => receiveOnsitePayment(eventId, id)),
     }),
     [eventId],
   );

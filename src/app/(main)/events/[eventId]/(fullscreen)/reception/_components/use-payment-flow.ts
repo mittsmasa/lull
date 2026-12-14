@@ -49,15 +49,15 @@ export function usePaymentFlow({
     void pollUntilPaid({
       signal: controller.signal,
       check: async () => {
-        const result = await actions.checkPayment(invitationId);
+        const outcome = await actions.checkPayment(invitationId);
+        // 一時的な通信断。次の確認で取り直すため画面は変えない
+        if (!outcome.sent) return false;
+        const { result } = outcome;
         if (!result.ok) return false;
         onPaid(result.payment);
         // 差額決済では受領記録がある状態で提示するため、未受領額が 0 になったかで見る
         return calcDue(result.payment, result.payment.billing.total) === 0;
       },
-      // 一時的な通信断。次の確認で取り直すため画面は変えない
-      onError: (error) =>
-        console.error("Failed to check payment status:", error),
     }).then((outcome) => {
       if (outcome === "paid") {
         onPayEvent({ type: "close" });
@@ -73,51 +73,51 @@ export function usePaymentFlow({
   const showQr = () => {
     onPayEvent({ type: "create" });
     startTransition(async () => {
-      try {
-        const result = await actions.createCheckout(invitationId);
-        if (!result.ok) {
-          onPayEvent({
-            type: "failed",
-            message: result.error,
-            code: result.code,
-          });
-          return;
-        }
-        if (result.status === "paid") {
-          // 生成の前に支払い済みだと分かった（webhook が先に届いていた等）
-          onPaid(result.payment);
-          onPayEvent({ type: "close" });
-          toast.success("お支払いはすでに受け取っています");
-          return;
-        }
-        onPayEvent({ type: "created", url: result.url });
-      } catch (error) {
-        console.error("Failed to create onsite checkout session:", error);
+      const outcome = await actions.createCheckout(invitationId);
+      if (!outcome.sent) {
         onPayEvent({
           type: "failed",
           message: networkErrorCopy.checkout.title,
           code: "network",
         });
+        return;
       }
+      const { result } = outcome;
+      if (!result.ok) {
+        onPayEvent({
+          type: "failed",
+          message: result.error,
+          code: result.code,
+        });
+        return;
+      }
+      if (result.status === "paid") {
+        // 生成の前に支払い済みだと分かった（webhook が先に届いていた等）
+        onPaid(result.payment);
+        onPayEvent({ type: "close" });
+        toast.success("お支払いはすでに受け取っています");
+        return;
+      }
+      onPayEvent({ type: "created", url: result.url });
     });
   };
 
   const receiveElectronic = () => {
     startTransition(async () => {
-      try {
-        const result = await actions.receivePayment(invitationId);
-        if (!result.ok) {
-          showReceptionError(result);
-          return;
-        }
-        onPaid(result.payment);
-        onPayEvent({ type: "close" });
-        toast.success("電子決済での受領を記録しました");
-      } catch (error) {
-        console.error("Failed to receive onsite payment:", error);
+      const outcome = await actions.receivePayment(invitationId);
+      if (!outcome.sent) {
         const copy = networkErrorCopy.receive;
         toast.error(copy.title, { description: copy.hint });
+        return;
       }
+      const { result } = outcome;
+      if (!result.ok) {
+        showReceptionError(result);
+        return;
+      }
+      onPaid(result.payment);
+      onPayEvent({ type: "close" });
+      toast.success("電子決済での受領を記録しました");
     });
   };
 

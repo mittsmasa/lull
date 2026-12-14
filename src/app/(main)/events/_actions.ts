@@ -136,7 +136,7 @@ function canTransition(from: EventStatus, to: EventStatus): boolean {
 // Server Actions
 // ============================================================
 
-type CreateEventFields = {
+export type CreateEventFields = {
   name: string;
   date: string;
   startTime: string;

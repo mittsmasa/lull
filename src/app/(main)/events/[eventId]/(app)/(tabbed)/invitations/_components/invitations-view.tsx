@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import type { EventStatus } from "@/db/schema";
+import { callAction } from "@/lib/call-action";
 import { copyText } from "@/lib/clipboard";
 import {
   formatEpochMonthDay,
@@ -735,7 +736,9 @@ function DeleteInvitationButton({
         description={`${name}への無効な招待を一覧から消します。元に戻せません。`}
         confirmLabel="削除"
         destructive
-        onConfirm={() => deleteInvitation(eventId, invitation.id)}
+        onConfirm={() =>
+          callAction(() => deleteInvitation(eventId, invitation.id))
+        }
         successMessage={"招待を削除しました"}
       />
     </>
@@ -763,7 +766,9 @@ function InvalidateInvitationButton({
         description={`${name}は、このリンクで回答できなくなります。`}
         confirmLabel="無効にする"
         destructive
-        onConfirm={() => invalidateInvitation(eventId, invitation.id)}
+        onConfirm={() =>
+          callAction(() => invalidateInvitation(eventId, invitation.id))
+        }
         successMessage={"招待を無効にしました"}
       />
     </>

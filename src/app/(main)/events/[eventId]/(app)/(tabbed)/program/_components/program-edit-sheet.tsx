@@ -1,6 +1,5 @@
 "use client";
 
-import { unstable_rethrow } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
@@ -28,6 +27,7 @@ import {
   PROGRAM_TYPES,
   type ProgramType,
 } from "@/db/schema";
+import { callAction } from "@/lib/call-action";
 import type {
   MemberOption,
   ProgramWithPerformers,
@@ -160,19 +160,19 @@ export function ProgramEditSheet({
     };
     setFormError(null);
     startTransition(async () => {
-      let result: Awaited<ReturnType<typeof createProgram>>;
-      try {
-        result = program
-          ? await updateProgram(eventId, program.id, data)
-          : await createProgram(eventId, data);
-      } catch (e) {
-        unstable_rethrow(e);
+      const outcome = await callAction(() =>
+        program
+          ? updateProgram(eventId, program.id, data)
+          : createProgram(eventId, data),
+      );
+      if (!outcome.sent) {
         setErrors({});
         setFormError(
           "通信できませんでした。電波のよい場所で、もう一度保存してください。",
         );
         return;
       }
+      const { result } = outcome;
       if (result === null) {
         setErrors({});
         toast.success(isNew ? "演目を追加しました" : "演目を保存しました");

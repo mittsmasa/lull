@@ -13,6 +13,7 @@ import {
   ResponsiveModalDescription,
   ResponsiveModalTitle,
 } from "@/components/ui/responsive-modal";
+import { ACTION_UNSENT_MESSAGE, callAction } from "@/lib/call-action";
 import { copyTextFromPromise } from "@/lib/clipboard";
 import {
   formatPerformerInvitationCopy,
@@ -58,11 +59,21 @@ export function InvitePerformerForm({
     }
     setError(null);
     setIsPending(true);
+    // コピーの失敗と混ざらないよう、発行の失敗は理由を別に持つ
+    let issueError: string | null = null;
     try {
       await copyTextFromPromise(async () => {
-        const result = await createPerformerInvitation(eventId, null, formData);
+        const outcome = await callAction(() =>
+          createPerformerInvitation(eventId, null, formData),
+        );
+        if (!outcome.sent) {
+          issueError = ACTION_UNSENT_MESSAGE;
+          throw new Error(issueError);
+        }
+        const { result } = outcome;
         if (!result || "error" in result) {
-          throw new Error(result?.error ?? "招待リンクを作れませんでした");
+          issueError = result?.error ?? "招待リンクを作れませんでした";
+          throw new Error(issueError);
         }
         const url = buildShareUrl(`/join/${result.token}`);
         return formatPerformerInvitationCopy({ url, displayName });
@@ -72,7 +83,10 @@ export function InvitePerformerForm({
       onDone?.();
     } catch (e) {
       // 入力は消さず、欄のそばに理由を出す
-      setError(e instanceof Error ? e.message : "招待リンクを作れませんでした");
+      setError(
+        issueError ??
+          (e instanceof Error ? e.message : "招待リンクを作れませんでした"),
+      );
     } finally {
       setIsPending(false);
     }

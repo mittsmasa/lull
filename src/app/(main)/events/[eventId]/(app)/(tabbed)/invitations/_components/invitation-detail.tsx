@@ -17,6 +17,7 @@ import { Notice } from "@/components/lull/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { EventStatus, MemberRole } from "@/db/schema";
+import { ACTION_UNSENT_MESSAGE, callAction } from "@/lib/call-action";
 import { copyText } from "@/lib/clipboard";
 import { eventPath } from "@/lib/event-routes";
 import {
@@ -293,9 +294,15 @@ function MoneySection({
   const record = () => {
     setMarkError(null);
     startTransition(async () => {
-      const result = await markInvitationPaid(eventId, invitation.id);
-      if (result?.error) {
-        setMarkError(result.error);
+      const outcome = await callAction(() =>
+        markInvitationPaid(eventId, invitation.id),
+      );
+      if (!outcome.sent) {
+        setMarkError(ACTION_UNSENT_MESSAGE);
+        return;
+      }
+      if (outcome.result?.error) {
+        setMarkError(outcome.result.error);
         return;
       }
       setConfirmingMark(false);
@@ -408,7 +415,9 @@ function MoneySection({
             description={`受領 ${formatYenJa(money.paidAmount)} の記録を消します。決済サービスの返金はここでは行いません。返金は決済サービスの管理画面で行ってください。`}
             confirmLabel="解除"
             destructive
-            onConfirm={() => unmarkInvitationPaid(eventId, invitation.id)}
+            onConfirm={() =>
+              callAction(() => unmarkInvitationPaid(eventId, invitation.id))
+            }
             successMessage={"入金記録を解除しました"}
           />
         </>
@@ -512,7 +521,11 @@ function DetailActions({
         title="出欠の変更（代理）"
         description={`欠席に変わり、同伴者と来場記録が消えます。${seatsFreed} 席が空きます。`}
         confirmLabel="欠席に変更"
-        onConfirm={() => proxyChangeStatus(eventId, invitation.id, "declined")}
+        onConfirm={() =>
+          callAction(() =>
+            proxyChangeStatus(eventId, invitation.id, "declined"),
+          )
+        }
         successMessage={"欠席に変更しました"}
       />
       <ConfirmDialog
@@ -521,7 +534,11 @@ function DetailActions({
         title="出欠の変更（代理）"
         description="出席に戻します。席を 1 つ使います。同伴者は戻らないため、必要ならゲストに回答し直してもらってください。"
         confirmLabel="出席に変更"
-        onConfirm={() => proxyChangeStatus(eventId, invitation.id, "accepted")}
+        onConfirm={() =>
+          callAction(() =>
+            proxyChangeStatus(eventId, invitation.id, "accepted"),
+          )
+        }
         successMessage={"出席に変更しました"}
       />
       <ConfirmDialog
@@ -531,7 +548,9 @@ function DetailActions({
         description={invalidateNote}
         confirmLabel="無効にする"
         destructive
-        onConfirm={() => invalidateInvitation(eventId, invitation.id)}
+        onConfirm={() =>
+          callAction(() => invalidateInvitation(eventId, invitation.id))
+        }
         successMessage={"招待を無効にしました"}
       />
       <ConfirmDialog
@@ -544,12 +563,15 @@ function DetailActions({
         onConfirm={async () => {
           // 消したあとにこの画面を描き直すと 404 になるため、先に一覧へ戻ってから消す
           onDeleted();
-          const result = await deleteInvitation(eventId, invitation.id);
+          const outcome = await callAction(() =>
+            deleteInvitation(eventId, invitation.id),
+          );
           // 一覧へ移ったあとはダイアログが閉じているため、失敗はトーストでも伝える
-          if (result?.error) {
-            toast.error(`招待を削除できませんでした。${result.error}`);
-          }
-          return result;
+          const error = outcome.sent
+            ? outcome.result?.error
+            : ACTION_UNSENT_MESSAGE;
+          if (error) toast.error(`招待を削除できませんでした。${error}`);
+          return outcome;
         }}
         successMessage="招待を削除しました"
       />

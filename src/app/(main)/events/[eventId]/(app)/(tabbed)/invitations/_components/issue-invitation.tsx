@@ -13,6 +13,7 @@ import {
   ResponsiveModalDescription,
   ResponsiveModalTitle,
 } from "@/components/ui/responsive-modal";
+import { ACTION_UNSENT_MESSAGE, callAction } from "@/lib/call-action";
 import { copyTextFromPromise } from "@/lib/clipboard";
 import {
   formatGuestInvitationCopy,
@@ -51,13 +52,22 @@ export function IssueInvitationForm({
       String(new FormData(form).get("guestName") ?? "").trim() || null;
     setError(null);
     setIsPending(true);
+    // コピーの失敗と混ざらないよう、発行の失敗は理由を別に持つ
+    let issueError: string | null = null;
     try {
       await copyTextFromPromise(async () => {
-        const result = await createGuestInvitation(
-          eventId,
-          guestName ?? undefined,
+        const outcome = await callAction(() =>
+          createGuestInvitation(eventId, guestName ?? undefined),
         );
-        if ("error" in result) throw new Error(result.error);
+        if (!outcome.sent) {
+          issueError = ACTION_UNSENT_MESSAGE;
+          throw new Error(issueError);
+        }
+        const { result } = outcome;
+        if ("error" in result) {
+          issueError = result.error;
+          throw new Error(issueError);
+        }
         return formatGuestInvitationCopy({
           url: buildShareUrl(`/i/${result.token}`),
           guestName,
@@ -70,7 +80,10 @@ export function IssueInvitationForm({
       form.reset();
       onDone?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "招待リンクを作れませんでした");
+      setError(
+        issueError ??
+          (e instanceof Error ? e.message : "招待リンクを作れませんでした"),
+      );
     } finally {
       setIsPending(false);
     }

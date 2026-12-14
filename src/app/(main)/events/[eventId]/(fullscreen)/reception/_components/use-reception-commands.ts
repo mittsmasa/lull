@@ -137,24 +137,25 @@ export function useReceptionCommands({
     invitationId: string,
     targets: CheckInTarget[],
   ) => {
-    try {
-      for (const t of targets) {
-        const result = await actions.undoCheckIn(
-          invitationId,
-          t.type,
-          t.type === "companion" ? t.id : undefined,
-        );
-        if (!result.ok) {
-          showActionError(result.code);
-          return;
-        }
-        setSummary(result.summary);
-        setRoster((prev) => applyCheckIn(prev, invitationId, [t], false, null));
+    for (const t of targets) {
+      const outcome = await actions.undoCheckIn(
+        invitationId,
+        t.type,
+        t.type === "companion" ? t.id : undefined,
+      );
+      if (!outcome.sent) {
+        showNetworkError("undo");
+        return;
       }
-      toast("来場の記録を取り消しました", { position: "top-center" });
-    } catch {
-      showNetworkError("undo");
+      const { result } = outcome;
+      if (!result.ok) {
+        showActionError(result.code);
+        return;
+      }
+      setSummary(result.summary);
+      setRoster((prev) => applyCheckIn(prev, invitationId, [t], false, null));
     }
+    toast("来場の記録を取り消しました", { position: "top-center" });
   };
 
   /** この端末の記録を取り消す。押した時点でまだその記録のとおり来場済みの人だけを取り消す */
@@ -203,74 +204,76 @@ export function useReceptionCommands({
   const checkIn = (invitationId: string, person: CheckInPerson) =>
     withPending(person.key, async () => {
       const { target, name } = person;
-      try {
-        const result = await actions.checkIn(
-          invitationId,
-          target.type,
-          target.type === "companion" ? target.id : undefined,
-        );
-        if (!result.ok) {
-          showActionError(result.code);
-          return;
-        }
-        setSummary(result.summary);
-        setRoster((prev) =>
-          applyCheckIn(prev, invitationId, [target], true, result.checkedInAt),
-        );
-        if (!result.updated) {
-          // ほかの端末が先に記録していた。この端末の記録にはしない（取り消しも出さない）
-          toast(alreadyCheckedInMessage(name, result.checkedInAt), {
-            position: "top-center",
-          });
-          return;
-        }
-        afterCheckedIn(invitationId, [{ target, name }], result.checkedInAt);
-      } catch {
+      const outcome = await actions.checkIn(
+        invitationId,
+        target.type,
+        target.type === "companion" ? target.id : undefined,
+      );
+      if (!outcome.sent) {
         showNetworkError("checkIn");
+        return;
       }
+      const { result } = outcome;
+      if (!result.ok) {
+        showActionError(result.code);
+        return;
+      }
+      setSummary(result.summary);
+      setRoster((prev) =>
+        applyCheckIn(prev, invitationId, [target], true, result.checkedInAt),
+      );
+      if (!result.updated) {
+        // ほかの端末が先に記録していた。この端末の記録にはしない（取り消しも出さない）
+        toast(alreadyCheckedInMessage(name, result.checkedInAt), {
+          position: "top-center",
+        });
+        return;
+      }
+      afterCheckedIn(invitationId, [{ target, name }], result.checkedInAt);
     });
 
   const bulkCheckIn = (item: ReceptionRosterItem) =>
     withPending(bulkCheckInKey(item.id), async () => {
-      try {
-        const result = await actions.bulkCheckIn(item.id);
-        if (!result.ok) {
-          showActionError(result.code);
-          return;
-        }
-        setSummary(result.summary);
-        const persons: { target: CheckInTarget; name: string }[] = [];
-        if (result.guest.updated) {
-          persons.push({
-            target: { type: "guest" },
-            name: item.guestName ?? "名前未登録",
-          });
-        }
-        for (const c of result.companions) {
-          if (!c.updated) continue;
-          persons.push({
-            target: { type: "companion", id: c.id },
-            name: item.companions.find((x) => x.id === c.id)?.name ?? "",
-          });
-        }
-        if (persons.length === 0) {
-          toast("すでに全員来場済みです", { position: "top-center" });
-          return;
-        }
-        const at = result.checkedInAt;
-        setRoster((prev) =>
-          applyCheckIn(
-            prev,
-            item.id,
-            persons.map((p) => p.target),
-            true,
-            at,
-          ),
-        );
-        afterCheckedIn(item.id, persons, at);
-      } catch {
+      const outcome = await actions.bulkCheckIn(item.id);
+      if (!outcome.sent) {
         showNetworkError("checkIn");
+        return;
       }
+      const { result } = outcome;
+      if (!result.ok) {
+        showActionError(result.code);
+        return;
+      }
+      setSummary(result.summary);
+      const persons: { target: CheckInTarget; name: string }[] = [];
+      if (result.guest.updated) {
+        persons.push({
+          target: { type: "guest" },
+          name: item.guestName ?? "名前未登録",
+        });
+      }
+      for (const c of result.companions) {
+        if (!c.updated) continue;
+        persons.push({
+          target: { type: "companion", id: c.id },
+          name: item.companions.find((x) => x.id === c.id)?.name ?? "",
+        });
+      }
+      if (persons.length === 0) {
+        toast("すでに全員来場済みです", { position: "top-center" });
+        return;
+      }
+      const at = result.checkedInAt;
+      setRoster((prev) =>
+        applyCheckIn(
+          prev,
+          item.id,
+          persons.map((p) => p.target),
+          true,
+          at,
+        ),
+      );
+      afterCheckedIn(item.id, persons, at);
     });
 
   // ---------- QR の照会（止めずに読み続ける） ----------
@@ -286,7 +289,15 @@ export function useReceptionCommands({
     }
     setLooking(true);
     try {
-      const result = await actions.lookup(token);
+      const outcome = await actions.lookup(token);
+      if (!outcome.sent) {
+        // 通信が戻れば同じ QR を見せたまま照会し直せるよう、少し待ってから読み直す
+        // （すぐ読み直すと、切れている間は毎フレーム照会が飛ぶ）
+        gateRef.current = failScanGate(text, clock.now());
+        setScanError({ code: "network" });
+        return null;
+      }
+      const { result } = outcome;
       if (!result.ok) {
         setScanError(
           result.who
@@ -311,12 +322,6 @@ export function useReceptionCommands({
               }
             : null,
       };
-    } catch {
-      // 通信が戻れば同じ QR を見せたまま照会し直せるよう、少し待ってから読み直す
-      // （すぐ読み直すと、切れている間は毎フレーム照会が飛ぶ）
-      gateRef.current = failScanGate(text, clock.now());
-      setScanError({ code: "network" });
-      return null;
     } finally {
       setLooking(false);
     }

@@ -1,0 +1,46 @@
+// このリポジトリだけの lint ルール。vite.config.ts の lint.jsPlugins で読む。
+// 二度以上直した間違いだけを置く。エラー文には、代わりに使うものとファイルを書く。
+// ルールの一覧と理由は CLAUDE.md の「繰り返した間違いと、守らせる仕組み」を見る
+
+/** `_actions` から import した Server Action を、callAction の外で使わせない */
+const callAction = {
+  meta: { type: "problem" },
+  create(context) {
+    const insideCallAction = (node) => {
+      for (let p = node.parent; p; p = p.parent) {
+        if (
+          p.type === "CallExpression" &&
+          p.callee.type === "Identifier" &&
+          p.callee.name === "callAction"
+        ) {
+          return true;
+        }
+      }
+      return false;
+    };
+    return {
+      ImportDeclaration(node) {
+        if (node.importKind === "type") return;
+        if (!/(^|\/)_actions(\.ts)?$/.test(node.source.value)) return;
+        for (const specifier of node.specifiers) {
+          if (specifier.importKind === "type") continue;
+          const [variable] = context.sourceCode.getDeclaredVariables(specifier);
+          for (const { identifier } of variable?.references ?? []) {
+            // `typeof createEvent` は型だけの参照
+            if (identifier.parent.type === "TSTypeQuery") continue;
+            if (insideCallAction(identifier)) continue;
+            context.report({
+              node: identifier,
+              message: `Server Action の ${identifier.name} を直接使うと、通信が切れたときに画面ごと落ちます。src/lib/call-action.ts の callAction(() => ${identifier.name}(…)) で呼び、sent が false のときの文を出してください。`,
+            });
+          }
+        }
+      },
+    };
+  },
+};
+
+export default {
+  meta: { name: "lull" },
+  rules: { "call-action": callAction },
+};

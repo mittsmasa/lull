@@ -1,6 +1,5 @@
 "use client";
 
-import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Notice } from "@/components/lull/notice";
@@ -14,13 +13,14 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { ACTION_UNSENT_MESSAGE, type ActionOutcome } from "@/lib/call-action";
 
 /** server action の戻り値。失敗なら { error }、成功なら undefined / null */
 export type ConfirmResult = { error: string } | null | undefined;
 
 /**
  * 戻せない操作の確認。タイトル「{対象}の{操作}」と主ボタン「{操作}」を対にし、
- * 本文に何が起きるかを書く。onConfirm には action の戻り値をそのまま返す。
+ * 本文に何が起きるかを書く。onConfirm には callAction の結果をそのまま返す。
  * 失敗したらダイアログの中に理由を出して閉じない。成功したら successMessage をトーストで出して閉じる
  */
 export function ConfirmDialog({
@@ -38,7 +38,7 @@ export function ConfirmDialog({
   title: string;
   description: React.ReactNode;
   confirmLabel: string;
-  onConfirm: () => Promise<ConfirmResult>;
+  onConfirm: () => Promise<ActionOutcome<ConfirmResult>>;
   successMessage: string;
   /** 消える・無効になる操作は線のボタンにする */
   destructive?: boolean;
@@ -49,18 +49,13 @@ export function ConfirmDialog({
   const handleConfirm = () => {
     setError(null);
     startTransition(async () => {
-      let result: ConfirmResult;
-      try {
-        result = await onConfirm();
-      } catch (e) {
-        unstable_rethrow(e);
-        setError(
-          "通信できませんでした。電波のよい場所で、もう一度お試しください。",
-        );
+      const outcome = await onConfirm();
+      if (!outcome.sent) {
+        setError(ACTION_UNSENT_MESSAGE);
         return;
       }
-      if (result?.error) {
-        setError(result.error);
+      if (outcome.result?.error) {
+        setError(outcome.result.error);
         return;
       }
       toast.success(successMessage);

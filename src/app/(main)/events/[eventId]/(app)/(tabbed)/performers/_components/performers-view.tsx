@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { EventStatus, MemberRole } from "@/db/schema";
+import { callAction } from "@/lib/call-action";
 import { copyText } from "@/lib/clipboard";
 import { eventPath } from "@/lib/event-routes";
 import {
@@ -414,7 +415,7 @@ function MemberActions({
             description={`${member.displayName}さんを出演者から外します。この人が作ったゲストの招待は残ります。外した人は、もう一度招くまでこの発表会を開けません。`}
             confirmLabel="外す"
             destructive
-            onConfirm={() => removeMember(eventId, member.id)}
+            onConfirm={() => callAction(() => removeMember(eventId, member.id))}
             successMessage={`${member.displayName}さんを出演者から外しました`}
           />
         </>
@@ -525,7 +526,11 @@ function InvitedActions({
         description={`${invitation.displayName}さんは、このリンクで参加できなくなります。もう一度招くときは新しいリンクを作ります。`}
         confirmLabel="無効にする"
         destructive
-        onConfirm={() => invalidatePerformerInvitation(eventId, invitation.id)}
+        onConfirm={() =>
+          callAction(() =>
+            invalidatePerformerInvitation(eventId, invitation.id),
+          )
+        }
         successMessage={"招待リンクを無効にしました"}
       />
       <ConfirmDialog
@@ -535,7 +540,9 @@ function InvitedActions({
         description={`${invitation.displayName}さんへの無効な招待を一覧から消します。元に戻せません。`}
         confirmLabel="削除"
         destructive
-        onConfirm={() => deletePerformerInvitation(eventId, invitation.id)}
+        onConfirm={() =>
+          callAction(() => deletePerformerInvitation(eventId, invitation.id))
+        }
         successMessage={"招待を削除しました"}
       />
     </div>

@@ -6,12 +6,14 @@ import { useActionState, useEffect, useId, useRef } from "react";
 import { toast } from "sonner";
 import { FormField } from "@/app/(main)/_components/form-field";
 import {
+  type CreateEventFields,
   type CreateEventState,
   createEvent,
 } from "@/app/(main)/events/_actions";
 import { Notice } from "@/components/lull/notice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ACTION_UNSENT_MESSAGE, callAction } from "@/lib/call-action";
 import { cn } from "@/lib/utils";
 
 const eyebrow = "font-cond text-[15px] text-wine tracking-[0.04em]";
@@ -38,7 +40,25 @@ export function CreateEventForm() {
     CreateEventState,
     FormData
   >(async (prev, formData) => {
-    const result = await createEvent(prev, formData);
+    const outcome = await callAction(() => createEvent(prev, formData));
+    if (!outcome.sent) {
+      // 送ったあとに欄が空に戻るため、入れた値を返して埋め直す
+      const text = (key: keyof CreateEventFields) =>
+        (formData.get(key) as string) ?? "";
+      return {
+        error: ACTION_UNSENT_MESSAGE,
+        fields: {
+          name: text("name"),
+          date: text("date"),
+          startTime: text("startTime"),
+          openTime: text("openTime"),
+          venue: text("venue"),
+          address: text("address"),
+          totalSeats: text("totalSeats"),
+        },
+      };
+    }
+    const { result } = outcome;
     if (result && "event" in result) {
       toast.success("発表会を作りました");
       router.push(`/events/${result.event.id}`);

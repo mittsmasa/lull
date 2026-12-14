@@ -14,6 +14,7 @@ import {
   ResponsiveModalTitle,
   ResponsiveModalTrigger,
 } from "@/components/ui/responsive-modal";
+import { ACTION_UNSENT_MESSAGE, callAction } from "@/lib/call-action";
 
 /**
  * 設定の一番下に離して置く削除（下書き・終了のときだけ）。
@@ -71,8 +72,9 @@ function DeleteEventDialog({
     setError(null);
     startTransition(async () => {
       // 成功すると redirect で一覧へ移るため、戻ってくるのは失敗のときだけ
-      const result = await deleteEvent(eventId);
-      if (result?.error) setError(result.error);
+      const outcome = await callAction(() => deleteEvent(eventId));
+      if (!outcome.sent) setError(ACTION_UNSENT_MESSAGE);
+      else if (outcome.result?.error) setError(outcome.result.error);
     });
   };
 
