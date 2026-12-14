@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { invitations } from "@/db/schema";
 import { getBaseUrl } from "@/lib/base-url";
 import { formatYenJa } from "@/lib/format";
+import { isInvalidated } from "@/lib/invitation-admin";
 import {
   calcBilling,
   calcDue,
@@ -64,7 +65,7 @@ export async function createInvitationCheckoutSession(
   const { event } = invitation;
 
   // ガード: 無効化済み招待・回答受付外のイベントステータスでは生成不可
-  if (invitation.invalidatedAt) {
+  if (isInvalidated(invitation)) {
     return { error: "この招待ではお支払いいただけません" };
   }
   if (event.status !== "published" && event.status !== "ongoing") {

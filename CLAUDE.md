@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## プロジェクト概要
 
-Lull（ラル）— 発表会の招待・座席・当日体験を一つに繋ぐ Web アプリケーション。管理者・出演者・ゲストの 3 ロール構成。詳細は README.md と ARCHITECTURE.md を参照。ローカル環境の構築手順は docs/local-dev-guide.md を参照。
+Lull（ラル）— 発表会の招待・座席・当日体験を一つに繋ぐ Web アプリケーション。管理者・出演者・ゲストの 3 ロール構成。詳細は README.md、テーブルの定義は src/db/schema.ts を参照。ローカル環境の構築手順は docs/local-dev-guide.md を参照。
 
 ## コマンド
 
@@ -102,6 +102,24 @@ Better Auth + Drizzle アダプタ。`/api/auth/*` を Hono 経由で Better Aut
 - 行幅: 80
 - import の自動整理が有効
 - パスエイリアス: `@/*` → `./src/*`
+
+## 繰り返した間違いと、守らせる仕組み
+
+二度以上直した間違いだけを置く。自前の lint は `lint/lull-plugin.mjs` にあり、`pnpm lint` が手元・pre-commit・CI で同じように流す。
+
+| ルール                                                                                                     | 守らせる仕組み                                                                                                                 |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| クライアントから Server Action を呼ぶときは `callAction(() => …)` で包み、`sent` が false のときの文を出す | lint `lull/call-action`、戻り値の型 `ActionOutcome`（`src/lib/call-action.ts`）                                                |
+| 座席数で書き込みを決めるときは、同じ transaction の中で数える                                              | 型。`getConsumedSeats` は `Transaction` を必ず受け取る                                                                         |
+| 招待が無効か、操作できるかは `src/lib/invitation-admin.ts` の関数で決める                                  | lint `lull/invitation-state`、oracle（guards が代理変更、invitation-admin が削除を見る。`canInvalidate` を見る oracle は無い） |
+| 日時と金額の表記は `src/lib/format.ts` の関数で作る                                                        | lint `lull/use-format`、oracle（format）                                                                                       |
+| union の値を足したら、すべての `switch` に分岐を足す                                                       | lint `typescript/switch-exhaustiveness-check`                                                                                  |
+| gap check の対象は oracle の `owns` に書く。別のリストを作らない                                           | `scripts/oracle-gaps.mjs` が `owns` から作る                                                                                   |
+| コードを写した説明の文書を作らない。構成はこのファイル、テーブルは `src/db/schema.ts` に置く               | なし（判断が要る）                                                                                                             |
+
+- 同じ間違いをまた直したら、その変更の中で仕組みを足し、この表に行を足す。表にあるのに仕組みが無い行なら、仕組みを足す
+- 間違いが起こりえなくなったら、行を消す
+- 例外は、人の承認を得てから、その行に理由と期限を書く: `// oxlint-disable-next-line lull/use-format -- 理由（期限 YYYY-MM-DD、承認 名前）`
 
 ## shadcn/ui
 

@@ -5,7 +5,7 @@ import {
   formatMonthDay,
   formatYenNumber,
 } from "@/lib/format";
-import { canViewInvitation } from "@/lib/invitation-admin";
+import { canViewInvitation, isInvalidated } from "@/lib/invitation-admin";
 import { countAfterPartyHeads, type MoneySummary } from "@/lib/payment";
 import type { InvitationItem } from "@/lib/queries/invitations";
 
@@ -364,7 +364,7 @@ export function selectRecentReplies(
     .filter(
       (i) =>
         i.respondedAt !== null &&
-        i.invalidatedAt === null &&
+        !isInvalidated(i) &&
         i.status !== "pending" &&
         canViewInvitation(viewer, i),
     )

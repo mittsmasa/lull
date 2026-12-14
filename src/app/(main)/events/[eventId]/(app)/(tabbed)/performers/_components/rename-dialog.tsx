@@ -13,6 +13,7 @@ import {
   ResponsiveModalDescription,
   ResponsiveModalTitle,
 } from "@/components/ui/responsive-modal";
+import { ACTION_UNSENT_MESSAGE, callAction } from "@/lib/call-action";
 
 /** 自分の表示名を変える。失敗しても入力は残し、欄のそばに理由を出す */
 export function RenameDialog({
@@ -34,9 +35,15 @@ export function RenameDialog({
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     startTransition(async () => {
-      const result = await updateDisplayName(eventId, null, formData);
-      if (result?.error) {
-        setError(result.error);
+      const outcome = await callAction(() =>
+        updateDisplayName(eventId, null, formData),
+      );
+      if (!outcome.sent) {
+        setError(ACTION_UNSENT_MESSAGE);
+        return;
+      }
+      if (outcome.result?.error) {
+        setError(outcome.result.error);
         return;
       }
       setError(null);

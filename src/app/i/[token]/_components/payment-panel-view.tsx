@@ -1,6 +1,6 @@
 import { Notice } from "@/components/lull/notice";
 import { Button } from "@/components/ui/button";
-import { formatYenJa } from "@/lib/format";
+import { formatYenJa, formatYenNumber } from "@/lib/format";
 import type { GuestPaymentState } from "@/lib/invitation-view";
 import { cn } from "@/lib/utils";
 import { InviteTab } from "./invite-parts";
@@ -191,9 +191,7 @@ export function PaymentPanelView({
           <div className="flex items-center justify-between gap-3 lg:block">
             <span className="text-[13px] lg:hidden">
               未払い{" "}
-              <b className="font-num text-base">
-                {state.due.toLocaleString("ja-JP")}
-              </b>{" "}
+              <b className="font-num text-base">{formatYenNumber(state.due)}</b>{" "}
               円
             </span>
             {state.online ? (

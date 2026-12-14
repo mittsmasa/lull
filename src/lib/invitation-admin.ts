@@ -4,6 +4,7 @@ import type {
   InvitationStatus,
   MemberRole,
 } from "@/db/schema";
+import { canManageInvitations } from "./event-status";
 import {
   type Billing,
   calcBilling,
@@ -60,7 +61,17 @@ export function canViewInvitation(
 // 出欠
 // ============================================================
 
-/** 管理画面の出欠。無効化された招待（invalidatedAt が null でない）は status に関わらず「無効」 */
+/**
+ * 無効化された招待か。invalidatedAt を判定に使うのはこの関数だけにする
+ * （lint の lull/invitation-state が見張る）。値が 0 でも、null でなければ無効とみなす
+ */
+export function isInvalidated(invitation: {
+  invalidatedAt: number | null;
+}): boolean {
+  return invitation.invalidatedAt !== null;
+}
+
+/** 管理画面の出欠。無効化された招待（isInvalidated）は status に関わらず「無効」 */
 export type Attendance = "pending" | "accepted" | "declined" | "invalid";
 
 export const attendanceLabels: Record<Attendance, string> = {
@@ -84,7 +95,7 @@ export const attendanceVariants: Record<
 export function selectAttendance(
   invitation: Pick<AdminInvitationInput, "status" | "invalidatedAt">,
 ): Attendance {
-  if (invitation.invalidatedAt !== null) return "invalid";
+  if (isInvalidated(invitation)) return "invalid";
   return invitation.status;
 }
 
@@ -175,6 +186,32 @@ export function selectInvitationMoney(
 }
 
 /**
+ * 招待を無効にできるか。M7 の行と M8 の詳細のボタンが同じ規則を使う。
+ * サーバーの invalidateInvitation は、断る理由ごとに文を分けるため
+ * canManageInvitations と isInvalidated を順に見る
+ */
+export function canInvalidate(
+  invitation: Pick<AdminInvitationInput, "invalidatedAt">,
+  eventStatus: EventStatus,
+): boolean {
+  return canManageInvitations(eventStatus) && !isInvalidated(invitation);
+}
+
+/**
+ * 出欠を代理で変えられる招待か。回答済みで、無効化されていないものだけ。
+ * M8 の詳細のボタンと、サーバーの proxyChangeStatus が同じ規則を使う。
+ * 主催者だけ、という役割の条件は呼び出し側で見る
+ */
+export function canProxyChange(
+  invitation: Pick<AdminInvitationInput, "status" | "invalidatedAt">,
+  eventStatus: EventStatus,
+): boolean {
+  return (
+    canInvalidate(invitation, eventStatus) && invitation.status !== "pending"
+  );
+}
+
+/**
  * 招待を削除できるか。無効化済みで、発表会が終わっておらず、返金待ちの受領が残っていないものだけ。
  * 返金待ちの招待を消すと受領の記録ごと消えるので削除させない。
  * M7 の一覧・M8 の詳細の削除ボタンと、サーバーの deleteInvitation が同じ規則を使う
@@ -187,7 +224,7 @@ export function canDeleteInvitation(
   eventStatus: EventStatus,
 ): boolean {
   return (
-    invitation.invalidatedAt !== null &&
+    isInvalidated(invitation) &&
     eventStatus !== "finished" &&
     !isRefundPending(invitation.status, invitation)
   );

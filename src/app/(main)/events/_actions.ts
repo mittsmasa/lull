@@ -136,7 +136,7 @@ function canTransition(from: EventStatus, to: EventStatus): boolean {
 // Server Actions
 // ============================================================
 
-type CreateEventFields = {
+export type CreateEventFields = {
   name: string;
   date: string;
   startTime: string;
@@ -393,17 +393,7 @@ export async function updateEvent(
   if (rest.name !== undefined) updateData.name = rest.name;
   if (rest.venue !== undefined) updateData.venue = rest.venue;
   if (rest.address !== undefined) updateData.address = rest.address;
-  if (rest.totalSeats !== undefined) {
-    if (rest.totalSeats !== null) {
-      const consumed = await getConsumedSeats(eventId);
-      if (rest.totalSeats < consumed) {
-        return invalid({
-          totalSeats: `いまの出席は ${consumed} 名です。${consumed} 席以上にするか、空欄（無制限）にしてください。`,
-        });
-      }
-    }
-    updateData.totalSeats = rest.totalSeats;
-  }
+  if (rest.totalSeats !== undefined) updateData.totalSeats = rest.totalSeats;
   if (rest.attendanceFee !== undefined) {
     updateData.attendanceFee = rest.attendanceFee;
   }
@@ -461,18 +451,33 @@ export async function updateEvent(
     });
   }
 
-  // updatedAt は $onUpdateFn により自動設定
-  const [updated] = await db
-    .update(events)
-    .set(updateData)
-    .where(eq(events.id, eventId))
-    .returning();
+  // 出席の人数を数えてから座席数を書くまでに、ほかの回答を割り込ませない
+  const { totalSeats } = updateData;
+  const saved = await db.transaction(async (tx) => {
+    // null は無制限、undefined は変更なし
+    if (typeof totalSeats === "number") {
+      const consumed = await getConsumedSeats(eventId, tx);
+      if (totalSeats < consumed) return { consumed };
+    }
+    // updatedAt は $onUpdateFn により自動設定
+    const [updated] = await tx
+      .update(events)
+      .set(updateData)
+      .where(eq(events.id, eventId))
+      .returning();
+    return { event: updated };
+  });
+  if ("consumed" in saved) {
+    return invalid({
+      totalSeats: `いまの出席は ${saved.consumed} 名です。${saved.consumed} 席以上にするか、空欄（無制限）にしてください。`,
+    });
+  }
 
   revalidatePath("/events");
   // サイドバーと設定・ホームの両方に出るため layout ごと更新する
   revalidatePath(`/events/${eventId}`, "layout");
 
-  return { event: updated };
+  return saved;
 }
 
 export async function deleteEvent(eventId: string) {

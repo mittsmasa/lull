@@ -7,6 +7,7 @@ import {
   confirmCheckoutPayment,
   createCheckoutSession,
 } from "@/app/i/[token]/_actions";
+import { ACTION_UNSENT_MESSAGE, callAction } from "@/lib/call-action";
 import type { GuestPaymentState } from "@/lib/invitation-view";
 import { PaymentPanelView } from "./payment-panel-view";
 import { POLL_MAX_COUNT, selectPaymentPhase } from "./payment-phase";
@@ -49,11 +50,8 @@ export function PaymentPanel({
 
     const sync = async () => {
       if (sessionId) {
-        try {
-          await confirmCheckoutPayment(token, sessionId);
-        } catch {
-          // 確認に失敗しても webhook 経由の反映があり得るので続ける
-        }
+        // 確認に失敗しても webhook 経由の反映があり得るので、結果は見ずに続ける
+        await callAction(() => confirmCheckoutPayment(token, sessionId));
       }
       if (!cancelled) router.refresh();
     };
@@ -85,7 +83,12 @@ export function PaymentPanel({
   const handlePay = () => {
     setError(null);
     startTransition(async () => {
-      const result = await createCheckoutSession(token);
+      const outcome = await callAction(() => createCheckoutSession(token));
+      if (!outcome.sent) {
+        setError(ACTION_UNSENT_MESSAGE);
+        return;
+      }
+      const { result } = outcome;
       // 決済済みだった場合（webhook 未達）はこの場で記録が入っている
       if ("paid" in result) {
         toast.success("お支払いはすでに完了しています");

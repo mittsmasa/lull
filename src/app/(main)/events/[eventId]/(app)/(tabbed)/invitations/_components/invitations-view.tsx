@@ -27,7 +27,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import type { EventStatus } from "@/db/schema";
+import { callAction } from "@/lib/call-action";
 import { copyText } from "@/lib/clipboard";
+import { canManageInvitations } from "@/lib/event-status";
 import {
   formatEpochMonthDay,
   formatYenJa,
@@ -37,6 +39,7 @@ import {
   attendanceLabels,
   attendanceVariants,
   canDeleteInvitation,
+  canInvalidate,
   countInvitationFilters,
   filterInvitations,
   INVITATION_FILTERS,
@@ -95,7 +98,7 @@ export function InvitationsView({
   const listed = filterInvitations(rows, query, fees);
   const counts = countInvitationFilters(rows, query.issuer, fees);
   const queryString = invitationQueryString(query);
-  const canIssue = status === "published" || status === "ongoing";
+  const canIssue = canManageInvitations(status);
   const hasMoney =
     fees.attendanceFee > 0 ||
     fees.afterPartyEnabled ||
@@ -220,7 +223,6 @@ export function InvitationsView({
             selectedId={selectedId}
             hasMoney={hasMoney}
             eventStatus={status}
-            canInvalidate={canIssue}
           />
         </>
       )}
@@ -532,7 +534,6 @@ function InvitationTable({
   selectedId,
   hasMoney,
   eventStatus,
-  canInvalidate,
 }: {
   eventId: string;
   rows: InvitationItem[];
@@ -542,7 +543,6 @@ function InvitationTable({
   selectedId: string | null;
   hasMoney: boolean;
   eventStatus: EventStatus;
-  canInvalidate: boolean;
 }) {
   const showParty = fees.afterPartyEnabled;
   const th = "whitespace-nowrap px-2 py-2 font-bold";
@@ -651,7 +651,6 @@ function InvitationTable({
                   isOrganizer={isOrganizer}
                   hasMoney={hasMoney}
                   eventStatus={eventStatus}
-                  canInvalidate={canInvalidate}
                 />
               </td>
             </tr>
@@ -672,7 +671,6 @@ function RowEnd({
   isOrganizer,
   hasMoney,
   eventStatus,
-  canInvalidate,
 }: {
   eventId: string;
   invitation: InvitationItem;
@@ -680,7 +678,6 @@ function RowEnd({
   isOrganizer: boolean;
   hasMoney: boolean;
   eventStatus: EventStatus;
-  canInvalidate: boolean;
 }) {
   const attendance = selectAttendance(invitation);
   if (attendance === "invalid") {
@@ -695,7 +692,7 @@ function RowEnd({
     return (
       <span className="flex items-center gap-3">
         <CopyLinkButton invitation={invitation} />
-        {!isOrganizer && canInvalidate && (
+        {!isOrganizer && canInvalidate(invitation, eventStatus) && (
           <InvalidateInvitationButton
             eventId={eventId}
             invitation={invitation}
@@ -735,7 +732,9 @@ function DeleteInvitationButton({
         description={`${name}への無効な招待を一覧から消します。元に戻せません。`}
         confirmLabel="削除"
         destructive
-        onConfirm={() => deleteInvitation(eventId, invitation.id)}
+        onConfirm={() =>
+          callAction(() => deleteInvitation(eventId, invitation.id))
+        }
         successMessage={"招待を削除しました"}
       />
     </>
@@ -763,7 +762,9 @@ function InvalidateInvitationButton({
         description={`${name}は、このリンクで回答できなくなります。`}
         confirmLabel="無効にする"
         destructive
-        onConfirm={() => invalidateInvitation(eventId, invitation.id)}
+        onConfirm={() =>
+          callAction(() => invalidateInvitation(eventId, invitation.id))
+        }
         successMessage={"招待を無効にしました"}
       />
     </>

@@ -1,4 +1,5 @@
 import type { AfterPartyAttendance, InvitationStatus } from "@/db/schema";
+import { isInvalidated } from "./invitation-admin";
 import {
   type BillingSummaryInput,
   countAfterPartyHeads,
@@ -36,7 +37,7 @@ export type GuestSummary = {
  * （status = 'accepted' AND invalidated_at IS NULL）で選ぶ
  */
 function isActiveAttendance(row: GuestRow): boolean {
-  return row.status === "accepted" && row.invalidatedAt === null;
+  return row.status === "accepted" && !isInvalidated(row);
 }
 
 /**
@@ -45,7 +46,7 @@ function isActiveAttendance(row: GuestRow): boolean {
  */
 export function toBillingRows(rows: GuestRow[]): BillingSummaryInput[] {
   return rows
-    .filter((r) => !(r.status === "accepted" && r.invalidatedAt !== null))
+    .filter((r) => !(r.status === "accepted" && isInvalidated(r)))
     .map((r) => ({
       status: r.status,
       companionCount: r.companions.length,

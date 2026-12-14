@@ -41,14 +41,33 @@ export default defineConfig({
   lint: {
     ignorePatterns,
     plugins: ["eslint", "typescript", "react", "nextjs", "jsx-a11y"],
-    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
+    jsPlugins: [
+      { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
+      { name: "lull", specifier: "./lint/lull-plugin.mjs" },
+    ],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
       // Biome の recommended で止めていたもの。Oxlint の既定では有効にならない
       "react/no-danger": "error",
       "react/no-array-index-key": "error",
+      // 値を足したのに分岐を足し忘れる間違いを、二度以上直した。
+      // default があっても、書いていない値があれば落とす
+      "typescript/switch-exhaustiveness-check": [
+        "error",
+        { considerDefaultExhaustiveForUnions: false },
+      ],
     },
     overrides: [
+      {
+        // 二度以上直した間違いを止める自前のルール。tests/ は、oracle が action を
+        // 直接呼んで確かめるため対象にしない
+        files: ["src/**"],
+        rules: {
+          "lull/call-action": "error",
+          "lull/invitation-state": "error",
+          "lull/use-format": "error",
+        },
+      },
       {
         // oracle のモデルが本番コードを流用すると、本番と同じ誤りを写して
         // 差分が出なくなる。モデルからの本番 import を禁止する

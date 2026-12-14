@@ -860,6 +860,8 @@ const STATES = {
   othersDelete: "出演者が他人の発行した招待を削除しようとして断られる",
   removeGone: "この会から外れた出演者を、もう一度外そうとして断られる",
   proxyAccept: "主催者が欠席の招待を代理で出席にする",
+  proxyInvalidated:
+    "主催者が無効化済みの欠席の招待を代理で出席にしようとして断られる",
 } as const;
 type StateName = (typeof STATES)[keyof typeof STATES];
 const ALL_STATES = Object.values(STATES) as StateName[];
@@ -947,6 +949,17 @@ function reached(
     }
     if (action.kind === "proxyChangeStatus" && action.accept && ok)
       states.add(STATES.proxyAccept);
+    if (
+      action.kind === "proxyChangeStatus" &&
+      action.accept &&
+      roleOk &&
+      guard.stages.includes(before.status)
+    ) {
+      const i = pickIndex(before.guestInvitations.length, action.pick);
+      const inv = i === undefined ? null : before.guestInvitations[i];
+      if (inv?.invalidated && inv.status === "declined")
+        states.add(STATES.proxyInvalidated);
+    }
     if (action.kind === "deleteInvitation" && me?.role === "performer") {
       const i = pickIndex(before.guestInvitations.length, action.pick);
       const inv = i === undefined ? null : before.guestInvitations[i];
@@ -1243,6 +1256,14 @@ const CONSTRUCTED: Record<StateName, ConstructedHistory<GuardHistory>> = {
       step("organizer", { kind: "deleteInvitation", pick: 2 }),
     ]),
   },
+  [STATES.proxyInvalidated]: {
+    name: "主催者が欠席の招待を無効化し、その招待を代理で出席にしようとする",
+    enters: [STATES.proxyInvalidated],
+    build: built("published", [
+      step("organizer", { kind: "invalidateInvitation", pick: 0 }),
+      step("organizer", { kind: "proxyChangeStatus", pick: 0, accept: true }),
+    ]),
+  },
 };
 
 function histories(states: ReadonlyArray<StateName>) {
@@ -1310,6 +1331,9 @@ oracleProperty({
     "src/app/join/[token]/_actions.ts",
     "src/lib/event-status.ts#canEditEvent",
     "src/lib/event-status.ts#canDeleteEvent",
+    "src/lib/event-status.ts#canManageInvitations",
+    "src/lib/invitation-admin.ts#canProxyChange",
+    "src/lib/invitation-admin.ts#isInvalidated",
   ],
   histories: histories([
     STATES.advance,
@@ -1331,6 +1355,7 @@ oracleProperty({
     STATES.outsiderDeletes,
     STATES.othersDelete,
     STATES.removeGone,
+    STATES.proxyInvalidated,
   ]),
   check: (_plan, observations, expected) =>
     eachStep(expected, observations, "G1", (i) =>

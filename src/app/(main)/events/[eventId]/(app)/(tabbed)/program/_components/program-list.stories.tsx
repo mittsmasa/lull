@@ -12,7 +12,7 @@ const meta = {
     draggable: true,
     canModify: true,
     onOpen: fn(),
-    onReorder: fn(async () => null),
+    onReorder: fn(async () => ({ sent: true as const, result: null })),
   },
   decorators: [
     (Story) => (

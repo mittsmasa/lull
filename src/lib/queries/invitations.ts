@@ -1,6 +1,6 @@
 import "server-only";
 import { and, count, eq, isNull, or, sql } from "drizzle-orm";
-import { db } from "@/db";
+import { db, type Transaction } from "@/db";
 import {
   type AfterPartyAttendance,
   companions,
@@ -11,7 +11,7 @@ import {
   invitations,
   type PaymentMethod,
 } from "@/db/schema";
-import { canViewInvitation } from "@/lib/invitation-admin";
+import { canViewInvitation, isInvalidated } from "@/lib/invitation-admin";
 import { type Receipt, toPaymentRecord } from "@/lib/payment";
 
 // ============================================================
@@ -271,7 +271,7 @@ export async function getInvitationSummaryByToken(
  * 出席の招待（status が出席で、無効化されていない）。座席・受付の数と受付の一覧は
  * この条件で選ぶ。getEventStats が使う isActiveAttendance（event-stats.ts）と同じ条件
  */
-const attending = and(
+export const attending = and(
   eq(invitations.status, "accepted"),
   isNull(invitations.invalidatedAt),
 );
@@ -281,16 +281,10 @@ function attendingIn(eventId: string) {
   return and(eq(invitations.eventId, eventId), attending);
 }
 
-/**
- * 座席消費数を計算
- *
- * 座席の確認と更新を一つの transaction で行うときは、その tx を `executor` に渡す。
- * Turso（HTTP）の transaction は最初の文と一緒に BEGIN IMMEDIATE を送るため、
- * tx の外で数えると、数えてからロックを取るまでの間に他の更新が割り込む
- */
-export async function getConsumedSeats(
+/** 出席の招待の本人と同伴者を数える */
+async function countConsumedSeats(
+  executor: Pick<typeof db, "select">,
   eventId: string,
-  executor: Pick<typeof db, "select"> = db,
 ): Promise<number> {
   // GROUP BY の無い COUNT は、該当が無くても 1 行（0）を返す
   const [guests] = await executor
@@ -309,12 +303,27 @@ export async function getConsumedSeats(
   return guests.count + guestCompanions.count;
 }
 
-/** 座席サマリー */
+/**
+ * 座席消費数。数えた結果で書き込みを決めるときに使う。
+ *
+ * 数えるのと書くのを同じ transaction に入れるため、tx を必ず受け取る。
+ * Turso（HTTP）の transaction は最初の文と一緒に BEGIN IMMEDIATE を送るため、
+ * tx の外で数えると、数えてからロックを取るまでの間に他の更新が割り込む。
+ * 画面に出すだけなら getSeatSummary を使う
+ */
+export async function getConsumedSeats(
+  eventId: string,
+  tx: Transaction,
+): Promise<number> {
+  return countConsumedSeats(tx, eventId);
+}
+
+/** 座席サマリー（表示用。書き込みの判定には getConsumedSeats を使う） */
 export async function getSeatSummary(
   eventId: string,
   totalSeats: number | null,
 ): Promise<SeatSummary> {
-  const consumed = await getConsumedSeats(eventId);
+  const consumed = await countConsumedSeats(db, eventId);
   return {
     totalSeats,
     consumed,
@@ -405,7 +414,7 @@ export async function getReceptionRoster(
   return rows.map(({ member, invalidatedAt, payments, ...r }) => ({
     ...r,
     ...toPaymentRecord(payments),
-    invalidated: invalidatedAt !== null,
+    invalidated: isInvalidated({ invalidatedAt }),
     inviterDisplayName: resolveInviterDisplayName(member, r.inviterDisplayName),
   }));
 }

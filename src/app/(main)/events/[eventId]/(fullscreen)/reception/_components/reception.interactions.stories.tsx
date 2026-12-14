@@ -3,6 +3,7 @@ import { type ComponentProps, useState } from "react";
 import { toast } from "sonner";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Toaster } from "@/components/ui/sonner";
+import { callAction } from "@/lib/call-action";
 import type {
   CheckInSummary,
   ReceptionRosterItem,
@@ -77,6 +78,13 @@ const yamada: ReceptionRosterItem = {
   ],
 };
 
+/** 会費をまだ受け取っていない招待 */
+const unpaid: ReceptionRosterItem = {
+  ...yamada,
+  paidAmount: 0,
+  receipts: [],
+};
+
 const summary: CheckInSummary = {
   totalAccepted: 1,
   totalCompanions: 2,
@@ -85,6 +93,13 @@ const summary: CheckInSummary = {
 };
 
 const never = () => new Promise<never>(() => {});
+/** action に届いて、結果が返った */
+const sent = <T,>(result: T) => ({ sent: true as const, result });
+/** 通信が切れて、action の結果を受け取れなかった */
+const unsent = () =>
+  callAction<never>(async () => {
+    throw new TypeError("Failed to fetch");
+  });
 const actions = (over: Partial<ReceptionActions> = {}): ReceptionActions => ({
   lookup: fn(never),
   checkIn: fn(never),
@@ -152,12 +167,14 @@ export const LookupError: Story = {
   args: {
     ...base,
     actions: actions({
-      lookup: fn(async () => ({
-        ok: false as const,
-        code: "declined" as const,
-        error: "この招待は欠席で回答されています",
-        who: { guestName: "鈴木 恵", inviterDisplayName: "森 由紀" },
-      })),
+      lookup: fn(async () =>
+        sent({
+          ok: false as const,
+          code: "declined" as const,
+          error: "この招待は欠席で回答されています",
+          who: { guestName: "鈴木 恵", inviterDisplayName: "森 由紀" },
+        }),
+      ),
     }),
   },
   decorators: [withPreset()],
@@ -180,9 +197,7 @@ export const LookupNetworkError: Story = {
   args: {
     ...base,
     actions: actions({
-      lookup: fn(async () => {
-        throw new TypeError("Failed to fetch");
-      }),
+      lookup: fn(unsent),
     }),
   },
   decorators: [
@@ -213,12 +228,14 @@ export const AlreadyCheckedIn: Story = {
   args: {
     ...base,
     actions: actions({
-      checkIn: fn(async () => ({
-        ok: true as const,
-        summary: { ...summary, checkedInCompanions: 1 },
-        checkedInAt: at(40),
-        updated: false,
-      })),
+      checkIn: fn(async () =>
+        sent({
+          ok: true as const,
+          summary: { ...summary, checkedInCompanions: 1 },
+          checkedInAt: at(40),
+          updated: false,
+        }),
+      ),
     }),
   },
   decorators: [groupOpen],
@@ -245,9 +262,7 @@ export const CheckInNetworkError: Story = {
   args: {
     ...base,
     actions: actions({
-      checkIn: fn(async () => {
-        throw new TypeError("Failed to fetch");
-      }),
+      checkIn: fn(unsent),
     }),
   },
   decorators: [groupOpen],
@@ -262,6 +277,43 @@ export const CheckInNetworkError: Story = {
   },
 };
 
+/** 決済 QR を作る通信が切れたら、理由を出してグループ表示に残る */
+export const CheckoutNetworkError: Story = {
+  args: {
+    ...base,
+    roster: [unpaid],
+    actions: actions({ createCheckout: fn(unsent) }),
+  },
+  decorators: [groupOpen],
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "決済 QR を出す" }),
+    );
+    await expect(
+      await canvas.findByText("決済 QR を準備できませんでした"),
+    ).toBeInTheDocument();
+  },
+};
+
+/** 電子決済の受領を記録する通信が切れたら、記録できなかったと出す */
+export const ReceiveNetworkError: Story = {
+  args: {
+    ...base,
+    roster: [unpaid],
+    actions: actions({ receivePayment: fn(unsent) }),
+  },
+  decorators: [groupOpen],
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "電子決済で受領を記録" }),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "記録する" }));
+    await expect(
+      await body().findByText("受領を記録できませんでした"),
+    ).toBeInTheDocument();
+  },
+};
+
 /**
  * 呼ぶたびに次の結果を返す偽物。Storybook はストーリーの前に fn() を reset し
  * mockImplementationOnce を消すので、順番は実装の中で数える
@@ -271,13 +323,14 @@ function inOrder<R>(...results: (() => Promise<R>)[]) {
   return fn(() => results[Math.min(i++, results.length - 1)]());
 }
 
-const checkedIn = (minute: number) => async () => ({
-  ok: true as const,
-  summary: { ...summary, checkedInCompanions: 1 },
-  checkedInAt: at(minute),
-  updated: true,
-});
-const undone = async () => ({ ok: true as const, summary });
+const checkedIn = (minute: number) => async () =>
+  sent({
+    ok: true as const,
+    summary: { ...summary, checkedInCompanions: 1 },
+    checkedInAt: at(minute),
+    updated: true,
+  });
+const undone = async () => sent({ ok: true as const, summary });
 
 /** トーストの「取り消す」で取り消すと、この端末の記録からも消える */
 export const ToastUndoRemovesDeviceCheckIn: Story = {
@@ -363,24 +416,35 @@ export const PartialUndoFailure: Story = {
   args: {
     ...base,
     actions: actions({
-      bulkCheckIn: fn(async () => ({
-        ok: true as const,
-        summary: { ...summary, checkedInCompanions: 2 },
-        checkedInAt: at(46),
-        guest: { updated: false },
-        companions: [
-          { id: "hanako", updated: true },
-          { id: "yota", updated: true },
-        ],
-      })),
+      bulkCheckIn: fn(async () =>
+        sent({
+          ok: true as const,
+          summary: { ...summary, checkedInCompanions: 2 },
+          checkedInAt: at(46),
+          guest: { updated: false },
+          companions: [
+            { id: "hanako", updated: true },
+            { id: "yota", updated: true },
+          ],
+        }),
+      ),
       undoCheckIn: inOrder<
         | Awaited<ReturnType<typeof undone>>
-        | { ok: false; code: "companion_not_found"; error: string }
-      >(undone, async () => ({
-        ok: false as const,
-        code: "companion_not_found" as const,
-        error: "同伴者が見つかりません",
-      })),
+        | {
+            sent: true;
+            result: {
+              ok: false;
+              code: "companion_not_found";
+              error: string;
+            };
+          }
+      >(undone, async () =>
+        sent({
+          ok: false as const,
+          code: "companion_not_found" as const,
+          error: "同伴者が見つかりません",
+        }),
+      ),
     }),
   },
   decorators: [groupOpen],

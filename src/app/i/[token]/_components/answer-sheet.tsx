@@ -25,6 +25,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import type { AfterPartyAttendance, InvitationStatus } from "@/db/schema";
+import { ACTION_UNSENT_MESSAGE, callAction } from "@/lib/call-action";
 import { formatYenJa } from "@/lib/format";
 import { sessionStorageKeys } from "@/lib/hooks/storage-keys";
 import { useSessionStorage } from "@/lib/hooks/use-session-storage";
@@ -274,25 +275,32 @@ function AnswerForm({
     setSeatFull(false);
 
     startTransition(async () => {
-      const result = await respondToInvitation(token, {
-        guestName,
-        guestEmail,
-        attendance,
-        companions: accepted
-          ? named.map((c) => ({
-              name: c.name,
-              afterPartyAttending: selfAfterParty && c.afterPartyAttending,
-            }))
-          : [],
-        afterPartyAttendance: afterPartyOn
-          ? selfAfterParty
-            ? "attending"
-            : "declined"
-          : null,
-        // Stripe が使えない環境では当日受付での支払いになる
-        paymentMethod:
-          billing.total > 0 ? (stripeEnabled ? "prepaid" : "onsite") : null,
-      });
+      const outcome = await callAction(() =>
+        respondToInvitation(token, {
+          guestName,
+          guestEmail,
+          attendance,
+          companions: accepted
+            ? named.map((c) => ({
+                name: c.name,
+                afterPartyAttending: selfAfterParty && c.afterPartyAttending,
+              }))
+            : [],
+          afterPartyAttendance: afterPartyOn
+            ? selfAfterParty
+              ? "attending"
+              : "declined"
+            : null,
+          // Stripe が使えない環境では当日受付での支払いになる
+          paymentMethod:
+            billing.total > 0 ? (stripeEnabled ? "prepaid" : "onsite") : null,
+        }),
+      );
+      if (!outcome.sent) {
+        setFormError(ACTION_UNSENT_MESSAGE);
+        return;
+      }
+      const { result } = outcome;
 
       if (result) {
         if (result.code === "seat_full") {

@@ -1,9 +1,9 @@
 "use client";
 
-import { unstable_rethrow } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { acceptPerformerInvitation } from "@/app/join/[token]/_actions";
 import { authClient } from "@/lib/auth-client";
+import { callAction } from "@/lib/call-action";
 import { sessionStorageKeys } from "@/lib/hooks/storage-keys";
 import { useSessionStorage } from "@/lib/hooks/use-session-storage";
 import {
@@ -53,15 +53,12 @@ export function JoinForm({
     (name: string) => {
       setFailure(undefined);
       startTransition(async () => {
-        try {
-          const result = await acceptPerformerInvitation(token, name);
-          // 成功時は redirect されるため、ここに来るのは失敗だけ
-          if (result?.error) setFailure(result.error);
-        } catch (e) {
-          // 成功時の redirect は Next の内部エラーとして届くので、通信失敗にせず投げ直す
-          unstable_rethrow(e);
-          setFailure(NETWORK_FAILURE);
-        }
+        const outcome = await callAction(() =>
+          acceptPerformerInvitation(token, name),
+        );
+        // 成功時は redirect されるため、ここに来るのは失敗だけ
+        if (!outcome.sent) setFailure(NETWORK_FAILURE);
+        else if (outcome.result?.error) setFailure(outcome.result.error);
       });
     },
     [token],

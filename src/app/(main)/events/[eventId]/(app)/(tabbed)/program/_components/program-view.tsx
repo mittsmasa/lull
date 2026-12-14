@@ -1,6 +1,6 @@
 "use client";
 
-import { unstable_rethrow, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useOptimistic, useTransition } from "react";
 import { toast } from "sonner";
 import {
@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import type { MemberRole } from "@/db/schema";
 import { useDeferredDelete } from "@/hooks/use-deferred-delete";
+import { ACTION_UNSENT_MESSAGE, callAction } from "@/lib/call-action";
 import {
   formatDurationSummary,
   selectProgramHeadline,
@@ -56,18 +57,15 @@ export function ProgramView({ event, programs, members, role }: Props) {
 
   const { schedule, hiddenIds, settling } = useDeferredDelete(
     async (programId) => {
-      let message: string;
-      try {
-        const result = await deleteProgram(event.id, programId);
-        if (!result?.error) return true;
-        message = `演目を削除できませんでした。${result.error}`;
-      } catch (error) {
-        // redirect / notFound はそのまま Next.js に渡す
-        unstable_rethrow(error);
-        message =
-          "演目を削除できませんでした。通信を確かめて、もう一度削除してください。";
-      }
-      toast.error(message);
+      const outcome = await callAction(() =>
+        deleteProgram(event.id, programId),
+      );
+      if (outcome.sent && !outcome.result?.error) return true;
+      toast.error(
+        outcome.sent
+          ? `演目を削除できませんでした。${outcome.result?.error}`
+          : "演目を削除できませんでした。通信を確かめて、もう一度削除してください。",
+      );
       router.refresh();
       return false;
     },
@@ -185,7 +183,7 @@ export function ProgramView({ event, programs, members, role }: Props) {
           canModify={canModify}
           selectedId={editing?.mode === "edit" ? editing.program.id : null}
           onOpen={openEdit}
-          onReorder={(ids) => reorderPrograms(event.id, ids)}
+          onReorder={(ids) => callAction(() => reorderPrograms(event.id, ids))}
         />
       )}
 
@@ -251,8 +249,11 @@ function ShowProgramToggle({
         onCheckedChange={(checked) => {
           startTransition(async () => {
             setOptimistic(checked);
-            const result = await toggleShowProgram(eventId, checked);
-            if (result?.error) toast.error(result.error);
+            const outcome = await callAction(() =>
+              toggleShowProgram(eventId, checked),
+            );
+            if (!outcome.sent) toast.error(ACTION_UNSENT_MESSAGE);
+            else if (outcome.result?.error) toast.error(outcome.result.error);
             else
               toast.success(
                 checked

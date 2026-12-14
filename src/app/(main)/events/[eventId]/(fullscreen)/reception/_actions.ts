@@ -13,6 +13,7 @@ import {
   payments,
 } from "@/db/schema";
 import { canCheckIn, canReceivePayment } from "@/lib/event-status";
+import { isInvalidated } from "@/lib/invitation-admin";
 import {
   type Billing,
   calcBilling,
@@ -133,7 +134,7 @@ export async function lookupInvitationByToken(
   };
 
   // 無効化チェック
-  if (invitation.invalidatedAt) return fail("invalidated", who);
+  if (isInvalidated(invitation)) return fail("invalidated", who);
 
   // ステータスチェック
   if (invitation.status === "pending") return fail("pending", who);
@@ -246,7 +247,7 @@ async function loadPayableInvitation(
     },
   });
   if (!invitation) return fail("not_found");
-  if (invitation.invalidatedAt) return fail("invalidated");
+  if (isInvalidated(invitation)) return fail("invalidated");
 
   // 請求額は常に現在の設定・回答から算出（保存値を信用しない）
   const billing = calcBilling(
@@ -467,7 +468,7 @@ export async function performCheckIn(
     .get();
   if (!inv) return fail("not_found");
   if (inv.status !== "accepted") return fail("not_accepted");
-  if (inv.invalidatedAt) return fail("invalidated");
+  if (isInvalidated(inv)) return fail("invalidated");
 
   if (targetType === "guest") {
     // 既にチェックイン済みなら DB の時刻をそのまま返す
@@ -638,7 +639,7 @@ export async function performBulkCheckIn(
   });
   if (!invitation) return fail("not_found");
   if (invitation.status !== "accepted") return fail("not_accepted");
-  if (invitation.invalidatedAt) return fail("invalidated");
+  if (isInvalidated(invitation)) return fail("invalidated");
 
   const guestUpdated = !invitation.checkedIn;
   const companionResults: { id: string; updated: boolean }[] = [];
