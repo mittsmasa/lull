@@ -276,7 +276,7 @@ export type UpdateEventState =
 function invalid(
   fieldErrors: UpdateEventFieldErrors,
   error = "入力内容を確認してください",
-): UpdateEventState {
+): NonNullable<UpdateEventState> {
   return { error, fieldErrors };
 }
 
@@ -453,31 +453,31 @@ export async function updateEvent(
 
   // 出席の人数を数えてから座席数を書くまでに、ほかの回答を割り込ませない
   const { totalSeats } = updateData;
-  const saved = await db.transaction(async (tx) => {
-    // null = 無制限
-    if (totalSeats !== undefined && totalSeats !== null) {
+  const result = await db.transaction(async (tx) => {
+    // null は無制限、undefined は変更なし
+    if (typeof totalSeats === "number") {
       const consumed = await getConsumedSeats(eventId, tx);
-      if (totalSeats < consumed) return { consumed };
+      if (totalSeats < consumed) {
+        return invalid({
+          totalSeats: `いまの出席は ${consumed} 名です。${consumed} 席以上にするか、空欄（無制限）にしてください。`,
+        });
+      }
     }
     // updatedAt は $onUpdateFn により自動設定
-    const [event] = await tx
+    const [updated] = await tx
       .update(events)
       .set(updateData)
       .where(eq(events.id, eventId))
       .returning();
-    return { event };
+    return { event: updated };
   });
-  if ("consumed" in saved) {
-    return invalid({
-      totalSeats: `いまの出席は ${saved.consumed} 名です。${saved.consumed} 席以上にするか、空欄（無制限）にしてください。`,
-    });
-  }
+  if (!("event" in result)) return result;
 
   revalidatePath("/events");
   // サイドバーと設定・ホームの両方に出るため layout ごと更新する
   revalidatePath(`/events/${eventId}`, "layout");
 
-  return { event: saved.event };
+  return result;
 }
 
 export async function deleteEvent(eventId: string) {
