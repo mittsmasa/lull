@@ -12,7 +12,7 @@
  *   // → { code: "seat_full" }: そうでないとき。招待は変わらない
  * await proxyChangeStatus(eventId, id, "accepted") // → 座席数 − 消費 ≥ 1 のときだけ通る
  * await updateEvent(eventId, null, form)           // → 新しい座席数 ≥ 消費 のときだけ通る
- * await getConsumedSeats(eventId)                  // → 出席の本人と同伴者の数
+ * await getConsumedSeats(eventId, tx)                  // → 出席の本人と同伴者の数
  * ```
  *
  * 間違えやすいのは、出席中のゲストが同伴者を増やす回答。そのゲストの今の席は消費に

@@ -67,7 +67,16 @@ const invitationState = {
           return false;
       }
     };
+    const report = (node) =>
+      context.report({
+        node,
+        message: `invalidatedAt を直接比べると、招待が無効かどうかの規則が場所ごとにずれます。${INVITATION_RULES} の isInvalidated(invitation) を使ってください。操作できるかどうかは、同じファイルの canInvalidate、canProxyChange、canDeleteInvitation で決めます。`,
+      });
     return {
+      // 分割代入で取り出した値（`({ invalidatedAt }) => invalidatedAt !== null`）
+      Identifier(node) {
+        if (node.name === "invalidatedAt" && isDecision(node)) report(node);
+      },
       MemberExpression(node) {
         if (node.computed || node.property.name !== "invalidatedAt") return;
         if (
@@ -78,11 +87,7 @@ const invitationState = {
         }
         const value =
           node.parent.type === "ChainExpression" ? node.parent : node;
-        if (!isDecision(value)) return;
-        context.report({
-          node,
-          message: `invalidatedAt を直接比べると、招待が無効かどうかの規則が場所ごとにずれます。${INVITATION_RULES} の isInvalidated(invitation) を使ってください。操作できるかどうかは、同じファイルの canInvalidate、canProxyChange、canDeleteInvitation で決めます。`,
-        });
+        if (isDecision(value)) report(node);
       },
     };
   },

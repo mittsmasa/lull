@@ -3,6 +3,7 @@ import { type ComponentProps, useState } from "react";
 import { toast } from "sonner";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Toaster } from "@/components/ui/sonner";
+import { callAction } from "@/lib/call-action";
 import type {
   CheckInSummary,
   ReceptionRosterItem,
@@ -95,7 +96,10 @@ const never = () => new Promise<never>(() => {});
 /** action に届いて、結果が返った */
 const sent = <T,>(result: T) => ({ sent: true as const, result });
 /** 通信が切れて、action の結果を受け取れなかった */
-const unsent = async () => ({ sent: false as const });
+const unsent = () =>
+  callAction<never>(async () => {
+    throw new TypeError("Failed to fetch");
+  });
 const actions = (over: Partial<ReceptionActions> = {}): ReceptionActions => ({
   lookup: fn(never),
   checkIn: fn(never),
