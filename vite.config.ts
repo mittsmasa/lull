@@ -59,6 +59,7 @@ export default defineConfig({
         rules: {
           "lull/call-action": "error",
           "lull/invitation-state": "error",
+          "lull/use-format": "error",
         },
       },
       {

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Notice } from "@/components/lull/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatYenJa } from "@/lib/format";
+import { formatYenJa, formatYenNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ReceiveElectronicConfirm } from "./payment-section";
 import { linkClass, MobileTop, TopButton } from "./reception-parts";
@@ -85,7 +85,7 @@ export function PayQrPanel({
         <div className="flex flex-1 flex-col items-center justify-center gap-4 px-[18px] py-6 text-center md:gap-3 md:px-8">
           <h2 className="font-bold text-base">{title}</h2>
           <p className="font-medium font-num text-[40px] text-wine leading-none md:text-[34px]">
-            {amount.toLocaleString("ja-JP")}
+            {formatYenNumber(amount)}
             <span className="text-[18px] md:text-base"> 円</span>
           </p>
           {partial && (

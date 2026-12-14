@@ -88,7 +88,41 @@ const invitationState = {
   },
 };
 
+const FORMATTERS = "src/lib/format.ts";
+
+/** 日時と金額の表記を、format.ts の外で組み立てさせない */
+const useFormat = {
+  meta: { type: "problem" },
+  create(context) {
+    if (context.filename.replaceAll("\\", "/").endsWith(FORMATTERS)) return {};
+    const report = (node, name) =>
+      context.report({
+        node,
+        message: `${name} を直接使うと、表記や時差の扱いが画面ごとにずれます。${FORMATTERS} の関数を使ってください（金額は formatYenJa と formatYenNumber、日時は formatDatetimeWeekday など）。合うものが無ければ、そのファイルに足します。`,
+      });
+    return {
+      MemberExpression(node) {
+        if (node.computed) return;
+        if (/^toLocale(Date|Time)?String$/.test(node.property.name)) {
+          report(node, node.property.name);
+        }
+      },
+      Identifier(node) {
+        if (node.name !== "Intl") return;
+        const p = node.parent;
+        if (p.type === "MemberExpression" && p.object === node) {
+          report(node, "Intl");
+        }
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "lull" },
-  rules: { "call-action": callAction, "invitation-state": invitationState },
+  rules: {
+    "call-action": callAction,
+    "invitation-state": invitationState,
+    "use-format": useFormat,
+  },
 };

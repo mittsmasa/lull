@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Notice } from "@/components/lull/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatYenJa } from "@/lib/format";
+import { formatYenJa, formatYenNumber } from "@/lib/format";
 import { PAID_METHOD_LABELS, STRIPE_MIN_AMOUNT_JPY } from "@/lib/payment";
 import {
   type GroupPayment,
@@ -70,9 +70,7 @@ export function PaymentSection({
           <dt>請求</dt>
           <dd>
             <span className="text-ink">
-              <span className="font-num">
-                {billing.total.toLocaleString("ja-JP")}
-              </span>{" "}
+              <span className="font-num">{formatYenNumber(billing.total)}</span>{" "}
               円
             </span>
             {breakdown.length > 0 && `（${breakdown.join(" + ")}）`}
@@ -84,7 +82,7 @@ export function PaymentSection({
             <dd>
               <span className="text-ink">
                 <span className="font-num">
-                  {received.paidAmount.toLocaleString("ja-JP")}
+                  {formatYenNumber(received.paidAmount)}
                 </span>{" "}
                 円
               </span>

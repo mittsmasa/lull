@@ -3,6 +3,7 @@ import {
   formatMonthDayDot,
   formatTime,
   formatYenJa,
+  formatYenNumber,
 } from "@/lib/format";
 import type { InvitationForResponse } from "@/lib/queries/invitations";
 import { InviteRow, InviteTab, MapLink } from "./invite-parts";
@@ -74,7 +75,7 @@ export function FeeRows({ event }: { event: InviteEvent }) {
         {event.attendanceFee > 0 ? (
           <>
             <span className="font-num">
-              {event.attendanceFee.toLocaleString("ja-JP")}
+              {formatYenNumber(event.attendanceFee)}
             </span>{" "}
             円 / 人
           </>
