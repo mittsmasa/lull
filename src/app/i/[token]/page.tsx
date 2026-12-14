@@ -1,5 +1,6 @@
 import { SaveGuestToken } from "@/components/guest-token-store";
 import { PageReveal } from "@/components/lull/transitions";
+import { isInvalidated } from "@/lib/invitation-admin";
 import {
   findReceivedAmount,
   selectInvitationView,
@@ -100,7 +101,7 @@ async function InvitationResponseContent({
   const view = selectInvitationView({
     eventStatus: event.status,
     invitationStatus: invitation.status,
-    isInvalidated: !!invitation.invalidatedAt,
+    isInvalidated: isInvalidated(invitation),
     remainingSeats,
   });
 

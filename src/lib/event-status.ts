@@ -51,6 +51,13 @@ export const canCheckIn = (status: EventStatus): boolean =>
 export const canReceivePayment = (status: EventStatus): boolean =>
   status === "ongoing";
 
+/**
+ * ゲストの招待を発行・無効化・代理変更できる段階か。招待の画面のボタンと、
+ * サーバーの createGuestInvitation・invalidateInvitation・proxyChangeStatus が同じ規則を使う
+ */
+export const canManageInvitations = (status: EventStatus): boolean =>
+  status === "published" || status === "ongoing";
+
 /** 設定（日時・会場・料金など）を編集できる段階か。サーバーの updateEvent もこれで判定する */
 export const canEditEvent = (status: EventStatus): boolean =>
   status === "draft" || status === "published";

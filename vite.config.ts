@@ -58,6 +58,7 @@ export default defineConfig({
         files: ["src/**"],
         rules: {
           "lull/call-action": "error",
+          "lull/invitation-state": "error",
         },
       },
       {

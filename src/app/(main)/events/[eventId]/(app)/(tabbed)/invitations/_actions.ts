@@ -12,7 +12,12 @@ import {
   invitations,
   payments,
 } from "@/db/schema";
-import { canDeleteInvitation } from "@/lib/invitation-admin";
+import { canManageInvitations } from "@/lib/event-status";
+import {
+  canDeleteInvitation,
+  canProxyChange,
+  isInvalidated,
+} from "@/lib/invitation-admin";
 import {
   calcBilling,
   calcDue,
@@ -60,7 +65,7 @@ export async function createGuestInvitation(
   if (!event) {
     return { error: "イベントが見つかりません" };
   }
-  if (event.status !== "published" && event.status !== "ongoing") {
+  if (!canManageInvitations(event.status)) {
     return { error: "このステータスでは招待リンクを発行できません" };
   }
 
@@ -116,7 +121,7 @@ export async function invalidateInvitation(
   const event = await db.query.events.findFirst({
     where: eq(events.id, eventId),
   });
-  if (!event || (event.status !== "published" && event.status !== "ongoing")) {
+  if (!event || !canManageInvitations(event.status)) {
     return { error: "このステータスでは無効化できません" };
   }
 
@@ -129,7 +134,7 @@ export async function invalidateInvitation(
   if (!invitation) {
     return { error: "招待が見つかりません" };
   }
-  if (invitation.invalidatedAt) {
+  if (isInvalidated(invitation)) {
     return { error: "既に無効化されています" };
   }
 
@@ -190,7 +195,7 @@ export async function proxyChangeStatus(
   const event = await db.query.events.findFirst({
     where: eq(events.id, eventId),
   });
-  if (!event || (event.status !== "published" && event.status !== "ongoing")) {
+  if (!event || !canManageInvitations(event.status)) {
     return { error: "このステータスでは変更できません" };
   }
 
@@ -201,11 +206,7 @@ export async function proxyChangeStatus(
     ),
   });
   // pending（未回答）と無効化済みの招待は代理変更の対象外
-  if (
-    !invitation ||
-    invitation.status === "pending" ||
-    invitation.invalidatedAt !== null
-  ) {
+  if (!invitation || !canProxyChange(invitation, event.status)) {
     return { error: "この招待は代理変更できません" };
   }
 
@@ -292,7 +293,7 @@ export async function deleteInvitation(
   if (!invitation) {
     return { error: "招待が見つかりません" };
   }
-  if (!invitation.invalidatedAt) {
+  if (!isInvalidated(invitation)) {
     return { error: "無効化済みの招待のみ削除できます" };
   }
 

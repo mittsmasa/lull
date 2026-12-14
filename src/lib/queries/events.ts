@@ -13,6 +13,7 @@ import {
 } from "@/db/schema";
 import { summarizeGuestRows } from "@/lib/event-stats";
 import type { MoneySummary } from "@/lib/payment";
+import { attending } from "./invitations";
 
 export type EventWithRole = {
   id: string;
@@ -222,13 +223,7 @@ export const getEventStats = cache(async function getEventStats(
       })
       .from(companions)
       .innerJoin(invitations, eq(companions.invitationId, invitations.id))
-      .where(
-        and(
-          eq(invitations.eventId, eventId),
-          eq(invitations.status, "accepted"),
-          isNull(invitations.invalidatedAt),
-        ),
-      )
+      .where(and(eq(invitations.eventId, eventId), attending))
       .all(),
     db
       .select({ total: count() })

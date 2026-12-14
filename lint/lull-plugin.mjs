@@ -40,7 +40,55 @@ const callAction = {
   },
 };
 
+const INVITATION_RULES = "src/lib/invitation-admin.ts";
+
+/**
+ * invalidatedAt の値を、持ち主のファイルの外で判定に使わせない。
+ * 別のオブジェクトや関数へ値を渡すだけの形と、drizzle の列（invitations.invalidatedAt）は通す
+ */
+const invitationState = {
+  meta: { type: "problem" },
+  create(context) {
+    if (context.filename.replaceAll("\\", "/").endsWith(INVITATION_RULES)) {
+      return {};
+    }
+    const isDecision = (node) => {
+      const p = node.parent;
+      switch (p.type) {
+        case "UnaryExpression":
+          return p.operator === "!";
+        case "BinaryExpression":
+        case "LogicalExpression":
+          return true;
+        case "IfStatement":
+        case "ConditionalExpression":
+          return p.test === node;
+        default:
+          return false;
+      }
+    };
+    return {
+      MemberExpression(node) {
+        if (node.computed || node.property.name !== "invalidatedAt") return;
+        if (
+          node.object.type === "Identifier" &&
+          node.object.name === "invitations"
+        ) {
+          return;
+        }
+        const value =
+          node.parent.type === "ChainExpression" ? node.parent : node;
+        if (!isDecision(value)) return;
+        context.report({
+          node,
+          message: `invalidatedAt を直接比べると、招待が無効かどうかの規則が場所ごとにずれます。${INVITATION_RULES} の isInvalidated(invitation) を使ってください。操作できるかどうかは、同じファイルの canInvalidate、canProxyChange、canDeleteInvitation で決めます。`,
+        });
+      },
+    };
+  },
+};
+
 export default {
   meta: { name: "lull" },
-  rules: { "call-action": callAction },
+  rules: { "call-action": callAction, "invitation-state": invitationState },
 };

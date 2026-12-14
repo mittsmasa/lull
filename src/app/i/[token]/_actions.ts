@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { companions, invitations } from "@/db/schema";
 import { getBaseUrl } from "@/lib/base-url";
 import { buildInvitationResponseMail } from "@/lib/emails/invitation-response";
+import { isInvalidated } from "@/lib/invitation-admin";
 import { MailerConfigError, sendMail } from "@/lib/mailer";
 import {
   BILLING_REDUCTION_BLOCKED_MESSAGE,
@@ -103,7 +104,7 @@ export async function respondToInvitation(
 
   // 無効化チェック。招待状の表示（selectInvitationView）と同じく、
   // イベントの段階より先に見る（K4）
-  if (invitation.invalidatedAt) {
+  if (isInvalidated(invitation)) {
     if (invitation.status !== "accepted") {
       return { error: "この招待リンクは無効です" };
     }

@@ -1310,6 +1310,9 @@ oracleProperty({
     "src/app/join/[token]/_actions.ts",
     "src/lib/event-status.ts#canEditEvent",
     "src/lib/event-status.ts#canDeleteEvent",
+    "src/lib/event-status.ts#canManageInvitations",
+    "src/lib/invitation-admin.ts#canProxyChange",
+    "src/lib/invitation-admin.ts#isInvalidated",
   ],
   histories: histories([
     STATES.advance,

@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { isInvalidated } from "@/lib/invitation-admin";
 import { selectInvitationView } from "@/lib/invitation-view";
 import { getInvitationSummaryByToken } from "@/lib/queries/invitations";
 
@@ -19,7 +20,7 @@ const app = new Hono().get("/:token/summary", async (c) => {
   const view = selectInvitationView({
     eventStatus: invitation.event.status,
     invitationStatus: invitation.status,
-    isInvalidated: !!invitation.invalidatedAt,
+    isInvalidated: isInvalidated(invitation),
     // 残席は「無効」かどうかの判定に関係しない
     remainingSeats: null,
   });

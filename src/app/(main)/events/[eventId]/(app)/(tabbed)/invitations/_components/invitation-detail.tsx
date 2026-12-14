@@ -29,6 +29,8 @@ import {
   attendanceLabels,
   attendanceVariants,
   canDeleteInvitation,
+  canInvalidate,
+  canProxyChange,
   type InvitationMoney,
   invitationQueryString,
   parseInvitationQuery,
@@ -75,15 +77,14 @@ export function InvitationDetailSheet({
   const attendance = selectAttendance(invitation);
   const invalid = attendance === "invalid";
   const accepted = attendance === "accepted";
-  const open = status === "published" || status === "ongoing";
   const { name, isAddressLabel, companions } = selectInvitationName(invitation);
   const fullName = companions ? `${name} ${companions}` : name;
   const money = selectInvitationMoney(invitation, fees);
 
   const can = {
     copy: !invalid,
-    proxy: isOrganizer && open && !invalid && attendance !== "pending",
-    invalidate: open && !invalid,
+    proxy: isOrganizer && canProxyChange(invitation, status),
+    invalidate: canInvalidate(invitation, status),
     remove: canDeleteInvitation(invitation, status),
     mark: isOrganizer && money.mark === "unpaid",
     unmark: isOrganizer && money.receipts.length > 0,

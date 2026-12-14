@@ -11,7 +11,7 @@ import {
   invitations,
   type PaymentMethod,
 } from "@/db/schema";
-import { canViewInvitation } from "@/lib/invitation-admin";
+import { canViewInvitation, isInvalidated } from "@/lib/invitation-admin";
 import { type Receipt, toPaymentRecord } from "@/lib/payment";
 
 // ============================================================
@@ -271,7 +271,7 @@ export async function getInvitationSummaryByToken(
  * 出席の招待（status が出席で、無効化されていない）。座席・受付の数と受付の一覧は
  * この条件で選ぶ。getEventStats が使う isActiveAttendance（event-stats.ts）と同じ条件
  */
-const attending = and(
+export const attending = and(
   eq(invitations.status, "accepted"),
   isNull(invitations.invalidatedAt),
 );
@@ -414,7 +414,7 @@ export async function getReceptionRoster(
   return rows.map(({ member, invalidatedAt, payments, ...r }) => ({
     ...r,
     ...toPaymentRecord(payments),
-    invalidated: invalidatedAt !== null,
+    invalidated: isInvalidated({ invalidatedAt }),
     inviterDisplayName: resolveInviterDisplayName(member, r.inviterDisplayName),
   }));
 }
