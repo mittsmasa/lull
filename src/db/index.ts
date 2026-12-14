@@ -18,6 +18,13 @@ const globalForDb = globalThis as unknown as {
 
 export const db = globalForDb.db ?? createDb();
 
+/**
+ * db.transaction のコールバックが受け取る tx。
+ * 読んだ値で書き込みを決める関数は、引数をこの型にする。db は rollback を持たず
+ * 代入できないので、transaction の外から呼ぶと型エラーになる
+ */
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 if (process.env.NODE_ENV !== "production") {
   globalForDb.db = db;
 }

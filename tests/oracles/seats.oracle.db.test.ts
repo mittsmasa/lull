@@ -224,7 +224,10 @@ async function driver(
     const ids = guests.map((g) => g.id);
     const record = async (i: number) => {
       observe(`state#${i}`, await readState(event.id, ids));
-      observe(`consumed#${i}`, await getConsumedSeats(event.id));
+      observe(
+        `consumed#${i}`,
+        await db.transaction((tx) => getConsumedSeats(event.id, tx)),
+      );
     };
     await record(0);
 
