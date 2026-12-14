@@ -50,6 +50,12 @@ export default defineConfig({
       // Biome の recommended で止めていたもの。Oxlint の既定では有効にならない
       "react/no-danger": "error",
       "react/no-array-index-key": "error",
+      // 値を足したのに分岐を足し忘れる間違いを、二度以上直した。
+      // default があっても、書いていない値があれば落とす
+      "typescript/switch-exhaustiveness-check": [
+        "error",
+        { considerDefaultExhaustiveForUnions: false },
+      ],
     },
     overrides: [
       {

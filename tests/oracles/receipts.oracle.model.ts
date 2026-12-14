@@ -805,8 +805,14 @@ export function resolveReceipts(history: ReceiptHistory): ReceiptPlan {
       case "create":
         s = { ...a, foreign: a.via === "onsite" && a.foreign };
         break;
-      default:
+      case "check":
+      case "mark":
+      case "onsite":
+      case "unmark":
+      case "lookup":
+      case "fail":
         s = a;
+        break;
     }
     if (s === null) continue;
     steps.push(s);

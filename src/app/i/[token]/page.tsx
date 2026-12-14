@@ -105,16 +105,10 @@ async function InvitationResponseContent({
     remainingSeats,
   });
 
-  switch (view.kind) {
-    case "invalid":
-      return <InvalidView />;
-    case "restricted":
-      return <RestrictedView event={event} />;
-    case "preparing":
-      return <PreparingView event={event} />;
-    case "expired":
-      return <ExpiredView event={event} />;
-  }
+  if (view.kind === "invalid") return <InvalidView />;
+  if (view.kind === "restricted") return <RestrictedView event={event} />;
+  if (view.kind === "preparing") return <PreparingView event={event} />;
+  if (view.kind === "expired") return <ExpiredView event={event} />;
 
   const programs = event.showProgram
     ? await getProgramsByEventId(event.id)
