@@ -299,8 +299,8 @@ importers:
         specifier: 10.6.10
         version: 10.6.10(@babel/core@7.29.7)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2))(next@16.4.6(@babel/core@7.29.7)(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@10.6.10(@types/react@19.3.3)(react@19.3.1)(vite-plus@1.8.0(@types/node@26.6.11)(@vitest/browser-playwright@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(esbuild@0.28.2)(jiti@2.7.0)(playwright@1.65.2)(tsx@4.23.15)(typescript@7.0.2)))(typescript@7.0.2)
       '@tanstack/oracles':
-        specifier: 0.0.4
-        version: 0.0.4(fast-check@4.11.0)(vitest@5.1.1)
+        specifier: 0.0.5
+        version: 0.0.5(fast-check@4.11.0)(vitest@5.1.1)
       '@types/node':
         specifier: 26.6.11
         version: 26.6.11
@@ -2952,8 +2952,8 @@ packages:
   '@tailwindcss/postcss@4.3.5':
     resolution: {integrity: sha512-FAV37Tlx9wBiT/hkfgVD0Q6CWsP2oUX3lf28nrfjW8+ksILjnpuFulUqWDfNR4/ZiEHHDRBX8DUTzD1Rys687A==}
 
-  '@tanstack/oracles@0.0.4':
-    resolution: {integrity: sha512-H7j2Fs2AVZ7ehMa1EfPm+HBTMh5ILPpHtUzm/bupvcADrEwPgY8LwO/IrDW5ujk03Xo03u0R3jmmPR4jBbk+8w==}
+  '@tanstack/oracles@0.0.5':
+    resolution: {integrity: sha512-5UOCYHquHLh7RK50K/FDneo7SAMIzyExfbaUD+b+YhWiBvHmrkPoBTKfGpQy5iW788Dr20PcT+XHzY5v4dX6Fw==}
     engines: {node: '>=20'}
     hasBin: true
     peerDependencies:
@@ -4988,11 +4988,6 @@ packages:
   type-fest@5.10.0:
     resolution: {integrity: sha512-NoSdpq/WEiAg5sjmBkmV/hfxv6HJH4NqPNrqjtSO5CwRmpsDfaf4begxW34KdJykH/l1yHtwBWQkCRdoXO8mPA==}
     engines: {node: '>=20'}
-
-  typescript@5.9.3:
-    resolution: {integrity: sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==}
-    engines: {node: '>=14.17'}
-    hasBin: true
 
   typescript@7.0.2:
     resolution: {integrity: sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA==}
@@ -7330,10 +7325,9 @@ snapshots:
       postcss: 8.5.34
       tailwindcss: 4.3.5
 
-  '@tanstack/oracles@0.0.4(fast-check@4.11.0)(vitest@5.1.1)':
+  '@tanstack/oracles@0.0.5(fast-check@4.11.0)(vitest@5.1.1)':
     dependencies:
       fast-check: 4.11.0
-      typescript-for-tanstack-oracles: typescript@5.9.3
       vitest: 5.1.1(@types/node@26.6.11)(@vitest/browser-playwright@5.1.1)(@vitest/browser-preview@5.1.1)(@vitest/coverage-v8@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(typescript@7.0.2))
 
   '@testing-library/dom@10.4.2':
@@ -9094,8 +9088,6 @@ snapshots:
   type-fest@5.10.0:
     dependencies:
       tagged-tag: 1.0.0
-
-  typescript@5.9.3: {}
 
   typescript@7.0.2:
     optionalDependencies:
