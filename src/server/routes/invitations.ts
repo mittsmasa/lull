@@ -34,6 +34,8 @@ const app = new Hono().get("/:token/summary", async (c) => {
       // 下書き（「準備中」）のページは名前だけを出し、日時は出さない
       startDatetime:
         view.kind === "preparing" ? null : invitation.event.startDatetime,
+      // トップは終わった会の招待状を端末から忘れる。画面ではなく会の段階で決める
+      ended: invitation.event.status === "finished",
     },
     200,
   );
