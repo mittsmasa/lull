@@ -31,10 +31,13 @@ export function decideAutoJoin(input: {
     : { kind: "nameRequired", error: parsed.error };
 }
 
+/** 送信中、Google へ移動中、失敗の順に優先する */
 export function selectJoinFormStatus(input: {
   isPending: boolean;
+  redirecting: boolean;
   failure: string | undefined;
 }): JoinFormStatus {
   if (input.isPending) return "joining";
+  if (input.redirecting) return "redirecting";
   return input.failure ? "failed" : "idle";
 }

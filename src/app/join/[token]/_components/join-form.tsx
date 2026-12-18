@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { acceptPerformerInvitation } from "@/app/join/[token]/_actions";
-import { authClient } from "@/lib/auth-client";
 import { callAction } from "@/lib/call-action";
 import { sessionStorageKeys } from "@/lib/hooks/storage-keys";
+import { useGoogleSignIn } from "@/lib/hooks/use-google-sign-in";
 import { useSessionStorage } from "@/lib/hooks/use-session-storage";
 import {
   decideAutoJoin,
@@ -47,6 +47,7 @@ export function JoinForm({
   const [nameError, setNameError] = useState<string>();
   const [failure, setFailure] = useState<string>();
   const [isPending, startTransition] = useTransition();
+  const { redirecting, signIn } = useGoogleSignIn();
   const autoJoinTriggered = useRef(false);
 
   const submitJoin = useCallback(
@@ -99,13 +100,10 @@ export function JoinForm({
     }
     setSavedDisplayName(name);
     setPendingFlag("true");
-    authClient.signIn.social({
-      provider: "google",
-      callbackURL: `/join/${token}`,
-    });
+    void signIn(`/join/${token}`);
   };
 
-  const status = selectJoinFormStatus({ isPending, failure });
+  const status = selectJoinFormStatus({ isPending, redirecting, failure });
 
   return (
     <JoinFormView
