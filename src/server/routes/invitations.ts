@@ -7,7 +7,8 @@ import { getInvitationSummaryByToken } from "@/lib/queries/invitations";
  * トップの「この端末で開いた招待状」カード（G5）に出す、イベント名と開演日時。
  *
  * 招待状ページと同じく token を知っていれば読める。返すのは、招待状ページが
- * 同じ token で見せている範囲に限る。ページが「無効」（イベント名を出さない）を
+ * 同じ token で見せている範囲と、会が終わったか（ended）に限る。ended はトップが
+ * 終わった会の招待状を端末から忘れるために使う。ページが「無効」（イベント名を出さない）を
  * 出す招待は、存在しない token と区別せず 404 にする
  */
 const app = new Hono().get("/:token/summary", async (c) => {

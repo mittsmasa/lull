@@ -30,14 +30,16 @@ export function getGuestToken(): string | null {
 
 /**
  * 端末に覚えている token を忘れる。保存中の値が token と同じときだけ消す
- * （古い token への応答で、あとから保存した別の token を消さないため）
+ * （古い token への応答で、あとから保存した別の token を消さないため）。
+ * 消さなかったときも購読者には知らせ、いま保存されている token を読み直させる
  */
 export function forgetGuestToken(token: string): void {
   try {
-    if (localStorage.getItem(STORAGE_KEY) !== token) return;
-    localStorage.removeItem(STORAGE_KEY);
+    if (localStorage.getItem(STORAGE_KEY) === token) {
+      localStorage.removeItem(STORAGE_KEY);
+    }
   } catch {
-    return;
+    // 消せない環境でも、購読者には知らせる
   }
   for (const listener of listeners) listener();
 }
