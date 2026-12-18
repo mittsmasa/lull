@@ -11,6 +11,10 @@ import {
   getGuestToken,
   subscribeGuestToken,
 } from "@/components/guest-token-store";
+import {
+  type GuestSummaryVerdict,
+  resolveGuestSummary,
+} from "@/lib/guest-summary";
 import { client } from "@/lib/rpc";
 
 const FEATURES = [
@@ -24,48 +28,37 @@ const useGuestToken = () =>
   useSyncExternalStore(subscribeGuestToken, getGuestToken, () => null);
 
 /**
- * 券に出すイベント名と開演日時を token から取る。
- * 招待が無い・無効（404）か、会が終わっていれば、token を端末から忘れる。
- * 通信エラー・5xx では忘れない（一時的な失敗で戻れなくなるため）
+ * 券に出すイベント名と開演日時を token から取る。判定は resolveGuestSummary が決め、
+ * forget なら token を端末から忘れて券を出さない（忘れられない端末でも出さない）
  */
-function useGuestInvitationSummary(token: string | null) {
+function useGuestInvitationSummary(
+  token: string | null,
+): GuestInvitationSummary | null {
   // どの token の結果かを一緒に持ち、token が変わったら読み込み中に戻す
   const [result, setResult] = useState<{
     token: string;
-    summary: GuestInvitationSummary;
+    verdict: GuestSummaryVerdict;
   } | null>(null);
 
   useEffect(() => {
     if (!token) return;
     const controller = new AbortController();
-    client.api.invitations[":token"].summary
-      .$get({ param: { token } }, { init: { signal: controller.signal } })
-      .then(async (res) => {
-        if (res.status === 404) {
-          forgetGuestToken(token);
-          return;
-        }
-        if (res.status !== 200) {
-          setResult({ token, summary: { state: "failed" } });
-          return;
-        }
-        const { ended, ...body } = await res.json();
-        if (ended) {
-          forgetGuestToken(token);
-          return;
-        }
-        setResult({ token, summary: { state: "loaded", ...body } });
-      })
-      .catch(() => {
-        if (controller.signal.aborted) return;
-        setResult({ token, summary: { state: "failed" } });
-      });
+    void resolveGuestSummary(() =>
+      client.api.invitations[":token"].summary.$get(
+        { param: { token } },
+        { init: { signal: controller.signal } },
+      ),
+    ).then((verdict) => {
+      if (controller.signal.aborted) return;
+      setResult({ token, verdict });
+      if (verdict.state === "forget") forgetGuestToken(token);
+    });
     return () => controller.abort();
   }, [token]);
 
   if (!token) return null;
-  if (result?.token !== token) return { state: "loading" } as const;
-  return result.summary;
+  if (result?.token !== token) return { state: "loading" };
+  return result.verdict.state === "forget" ? null : result.verdict;
 }
 
 /**
