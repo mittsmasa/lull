@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { acceptPerformerInvitation } from "@/app/join/[token]/_actions";
-import { authClient } from "@/lib/auth-client";
 import { callAction } from "@/lib/call-action";
 import { sessionStorageKeys } from "@/lib/hooks/storage-keys";
+import { useGoogleSignIn } from "@/lib/hooks/use-google-sign-in";
 import { useSessionStorage } from "@/lib/hooks/use-session-storage";
 import {
   decideAutoJoin,
@@ -47,17 +47,8 @@ export function JoinForm({
   const [nameError, setNameError] = useState<string>();
   const [failure, setFailure] = useState<string>();
   const [isPending, startTransition] = useTransition();
-  const [redirecting, setRedirecting] = useState(false);
+  const { redirecting, signIn } = useGoogleSignIn();
   const autoJoinTriggered = useRef(false);
-
-  // Google から「戻る」で bfcache から戻ったら、また押せるようにする
-  useEffect(() => {
-    const handlePageShow = (e: PageTransitionEvent) => {
-      if (e.persisted) setRedirecting(false);
-    };
-    window.addEventListener("pageshow", handlePageShow);
-    return () => window.removeEventListener("pageshow", handlePageShow);
-  }, []);
 
   const submitJoin = useCallback(
     (name: string) => {
@@ -95,7 +86,7 @@ export function JoinForm({
     submitJoin(decision.name);
   }, [signedIn, pendingFlag, savedDisplayName, removePendingFlag, submitJoin]);
 
-  const handleSubmit = async () => {
+  const handleSubmit = () => {
     const parsed = parseDisplayName(displayName);
     if (!parsed.ok) {
       setNameError(parsed.error);
@@ -109,13 +100,7 @@ export function JoinForm({
     }
     setSavedDisplayName(name);
     setPendingFlag("true");
-    setRedirecting(true);
-    // 成功時は better-auth が location を書き換えるので、戻るのは失敗だけ
-    const { error } = await authClient.signIn.social({
-      provider: "google",
-      callbackURL: `/join/${token}`,
-    });
-    if (error) setRedirecting(false);
+    void signIn(`/join/${token}`);
   };
 
   const status = selectJoinFormStatus({ isPending, redirecting, failure });
