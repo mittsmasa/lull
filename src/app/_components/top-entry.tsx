@@ -1,12 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  type GuestInvitationSummary,
+  GuestInvitationTicket,
+} from "@/app/_components/guest-invitation-ticket";
 import { SignInButton } from "@/app/_components/sign-in-button";
-import { getGuestToken } from "@/components/guest-token-store";
-import { Ticket, TicketCut } from "@/components/lull/ticket";
-import { Button } from "@/components/ui/button";
-import { formatMonthDayDot, formatTime } from "@/lib/format";
+import {
+  forgetGuestToken,
+  getGuestToken,
+  subscribeGuestToken,
+} from "@/components/guest-token-store";
 import { client } from "@/lib/rpc";
 
 const FEATURES = [
@@ -16,18 +20,14 @@ const FEATURES = [
 ] as const;
 
 // この端末で開いた招待状の token（localStorage）。サーバーでは読めないので null
-const subscribe = () => () => {};
 const useGuestToken = () =>
-  useSyncExternalStore(subscribe, getGuestToken, () => null);
+  useSyncExternalStore(subscribeGuestToken, getGuestToken, () => null);
 
-type GuestInvitationSummary =
-  | { state: "loading" }
-  /** startDatetime は下書きの会では null（招待状ページも日時を出さない） */
-  | { state: "loaded"; eventName: string; startDatetime: string | null }
-  /** 見つからない・無効・通信エラー。券は見出しの既定文言で出す */
-  | { state: "failed" };
-
-/** 券に出すイベント名と開演日時を token から取る */
+/**
+ * 券に出すイベント名と開演日時を token から取る。
+ * 招待が無い・無効（404）か、会が終わっていれば、token を端末から忘れる。
+ * 通信エラー・5xx では忘れない（一時的な失敗で戻れなくなるため）
+ */
 function useGuestInvitationSummary(token: string | null) {
   // どの token の結果かを一緒に持ち、token が変わったら読み込み中に戻す
   const [result, setResult] = useState<{
@@ -41,11 +41,19 @@ function useGuestInvitationSummary(token: string | null) {
     client.api.invitations[":token"].summary
       .$get({ param: { token } }, { init: { signal: controller.signal } })
       .then(async (res) => {
+        if (res.status === 404) {
+          forgetGuestToken(token);
+          return;
+        }
         if (res.status !== 200) {
           setResult({ token, summary: { state: "failed" } });
           return;
         }
-        const body = await res.json();
+        const { ended, ...body } = await res.json();
+        if (ended) {
+          forgetGuestToken(token);
+          return;
+        }
         setResult({ token, summary: { state: "loaded", ...body } });
       })
       .catch(() => {
@@ -70,61 +78,12 @@ export function TopEntry({ callbackURL }: { callbackURL: string }) {
 
   return (
     <div className="flex flex-1 flex-col gap-[18px] lg:flex-none">
-      {token ? (
-        <section
-          aria-labelledby="guest-card-title"
-          className="flex flex-col gap-2.5"
-        >
-          <p className="text-[13px] text-ink2">この端末で開いた招待状</p>
-          <Ticket tilt raised>
-            <div
-              className="flex flex-col gap-1 px-4 py-3.5"
-              aria-busy={summary?.state === "loading"}
-            >
-              <span className="self-start bg-wine px-2 font-num text-[10px] text-ticket uppercase leading-5 tracking-[0.08em]">
-                Invitation
-              </span>
-              {summary?.state === "loaded" ? (
-                <>
-                  <h2 id="guest-card-title" className="font-bold text-base">
-                    {summary.eventName}
-                  </h2>
-                  {summary.startDatetime && (
-                    <p className="font-num text-ink2 text-xs">
-                      {formatMonthDayDot(summary.startDatetime)} ・{" "}
-                      {formatTime(summary.startDatetime)}
-                    </p>
-                  )}
-                </>
-              ) : summary?.state === "loading" ? (
-                <>
-                  {/* 見出しの読み上げは保ち、見た目は 2 行ぶんの帯にする */}
-                  <h2 id="guest-card-title" className="sr-only">
-                    受け取った招待状
-                  </h2>
-                  <span
-                    aria-hidden="true"
-                    className="my-0.5 block h-5 w-3/4 rounded bg-rule/60 motion-safe:animate-pulse"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="block h-3.5 w-28 rounded bg-rule/60 motion-safe:animate-pulse"
-                  />
-                </>
-              ) : (
-                <h2 id="guest-card-title" className="font-bold text-base">
-                  受け取った招待状
-                </h2>
-              )}
-            </div>
-            <TicketCut />
-            <div className="px-4 py-3.5">
-              <Button asChild size="tall" className="w-full">
-                <Link href={`/i/${token}`}>招待状を開く</Link>
-              </Button>
-            </div>
-          </Ticket>
-        </section>
+      {token && summary ? (
+        <GuestInvitationTicket
+          token={token}
+          summary={summary}
+          onDismiss={() => forgetGuestToken(token)}
+        />
       ) : (
         <ul className="flex flex-col gap-1.5 lg:hidden">
           {FEATURES.map((f) => (
