@@ -47,7 +47,17 @@ export function JoinForm({
   const [nameError, setNameError] = useState<string>();
   const [failure, setFailure] = useState<string>();
   const [isPending, startTransition] = useTransition();
+  const [redirecting, setRedirecting] = useState(false);
   const autoJoinTriggered = useRef(false);
+
+  // Google から「戻る」で bfcache から戻ったら、また押せるようにする
+  useEffect(() => {
+    const handlePageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setRedirecting(false);
+    };
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
 
   const submitJoin = useCallback(
     (name: string) => {
@@ -85,7 +95,7 @@ export function JoinForm({
     submitJoin(decision.name);
   }, [signedIn, pendingFlag, savedDisplayName, removePendingFlag, submitJoin]);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const parsed = parseDisplayName(displayName);
     if (!parsed.ok) {
       setNameError(parsed.error);
@@ -99,13 +109,16 @@ export function JoinForm({
     }
     setSavedDisplayName(name);
     setPendingFlag("true");
-    authClient.signIn.social({
+    setRedirecting(true);
+    // 成功時は better-auth が location を書き換えるので、戻るのは失敗だけ
+    const { error } = await authClient.signIn.social({
       provider: "google",
       callbackURL: `/join/${token}`,
     });
+    if (error) setRedirecting(false);
   };
 
-  const status = selectJoinFormStatus({ isPending, failure });
+  const status = selectJoinFormStatus({ isPending, redirecting, failure });
 
   return (
     <JoinFormView

@@ -9,7 +9,8 @@
  * parseDisplayName(" \t") // → { ok: false, error: NAME_REQUIRED }
  * decideAutoJoin({ signedIn: true, pendingFlag: "true", savedDisplayName: " " })
  *   // → { kind: "nameRequired", error: NAME_REQUIRED }: 送らずに入力エラー
- * selectJoinFormStatus({ isPending: true, failure: "x" }) // → "joining": 送信中が優先
+ * selectJoinFormStatus({ isPending: true, redirecting: false, failure: "x" }) // → "joining": 送信中が優先
+ * selectJoinFormStatus({ isPending: false, redirecting: true, failure: "x" }) // → "redirecting": 失敗より移動中
  * ```
  *
  * 間違えやすいのは、Google から戻った直後の自動参加。戻る前に残した印と名前は
@@ -17,19 +18,19 @@
  * 入れたときと同じ確かめ方を通す。名前が空なら送らず、入力エラーとして見せる。
  *
  * 動く部品は 3 つある。表示名（前後の空白を落としたもの）、参加待ちの印、送信の状態
- * （送信中か、失敗の理由）。
+ * （送信中か、Google へ移動中か、失敗の理由）。
  *
  * 法則は 3 つ。
  * JF1：すべての文字列について、String.prototype.trim で前後の空白を落として空なら
  *      入力エラー（NAME_REQUIRED）、空でなければ落とした名前。
  * JF2：すべての入力について、ログイン済みで印が "true" ちょうどのときだけ動き、そのとき
  *      名前は JF1 の結果に従う（通れば参加、通らなければ入力エラー）。それ以外は何もしない。
- * JF3：すべての入力について、送信中なら joining、そうでなく失敗の理由が空でない文字列なら
- *      failed、それ以外は idle。
+ * JF3：すべての入力について、送信中なら joining、そうでなく Google へ移動中なら
+ *      redirecting、そうでなく失敗の理由が空でない文字列なら failed、それ以外は idle。
  *
  * 履歴は、名前を「中身（空・和文・空白を含む・任意の文字列）と前後の空白（半角・全角・
  * タブ・改行・NBSP・BOM の並び）」で作る。JF2 は印（"true"・大文字・前に空白・空・
- * 任意の文字列）とログイン状態を足す。JF3 は 6 通りすべて（列挙）。モデルは空白を
+ * 任意の文字列）とログイン状態を足す。JF3 は 12 通りすべて（列挙）。モデルは空白を
  * 落とすのに String.prototype.trim を使う（法則がその関数を名指しする）。
  *
  * 限界：ゼロ幅スペース（U+200B）は trim が落とさないので、それだけの名前も受け付ける。
@@ -46,6 +47,8 @@ import {
 
 const DECISION =
   "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-05";
+const REDIRECT_DECISION =
+  "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-18";
 
 function checkAll(
   law: string,
@@ -323,15 +326,23 @@ oracleProperty({
 // JF3: フォームの状態
 // ============================================================
 
-type StatusHistory = { isPending: boolean; failure: string | null };
+type StatusHistory = {
+  isPending: boolean;
+  redirecting: boolean;
+  failure: string | null;
+};
 
 const STATUS_HISTORIES: StatusHistory[] = [];
 for (const isPending of [false, true])
-  for (const failure of [null, "", "通信できませんでした。"])
-    STATUS_HISTORIES.push({ isPending, failure });
+  for (const redirecting of [false, true])
+    for (const failure of [null, "", "通信できませんでした。"])
+      STATUS_HISTORIES.push({ isPending, redirecting, failure });
 
 const STATUS_STATES = {
   pendingOverFailure: "送信中に失敗の理由が残っている",
+  pendingOverRedirect: "送信中に Google へ移動中でもある",
+  redirectOverFailure: "移動中に失敗の理由が残っている",
+  redirecting: "移動中",
   failed: "失敗",
   emptyFailure: "失敗の理由が空文字列",
 } as const;
@@ -340,9 +351,10 @@ oracleProperty({
   id: "join-form-JF3-status",
   law: {
     statement:
-      "すべての入力について、送信中なら joining、そうでなく失敗の理由が空でない文字列なら failed、それ以外は idle",
-    authority: `消した src/app/join/[token]/_components/join-form-state.test.ts の「送信中は失敗の表示より優先する」「失敗の理由があれば failed」「どちらもなければ idle」。${DECISION}: JF3 を採用`,
-    limits: "失敗の理由の中身は見ない",
+      "すべての入力について、送信中なら joining、そうでなく Google へ移動中なら redirecting、そうでなく失敗の理由が空でない文字列なら failed、それ以外は idle",
+    authority: `消した src/app/join/[token]/_components/join-form-state.test.ts の「送信中は失敗の表示より優先する」「失敗の理由があれば failed」「どちらもなければ idle」。${DECISION}: JF3 を採用。${REDIRECT_DECISION}: Google へ移動中は redirecting とし、送信中の次、失敗より先に置く`,
+    limits:
+      "失敗の理由の中身は見ない。移動中を false に戻す条件（ログインの開始に失敗したとき、bfcache から戻ったとき）は JoinForm が持ち、この法則は見ない",
   },
   owns: [
     "src/app/join/[token]/_components/join-form-state.ts#selectJoinFormStatus",
@@ -352,15 +364,31 @@ oracleProperty({
     states: Object.values(STATUS_STATES),
   },
   label: (h) =>
-    `isPending=${h.isPending} failure=${h.failure === null ? "なし" : JSON.stringify(h.failure)}`,
+    `isPending=${h.isPending} redirecting=${h.redirecting} failure=${h.failure === null ? "なし" : JSON.stringify(h.failure)}`,
+  // 法則の文の順に、最初に当てはまる状態を選ぶ
   model: (h) =>
     [
-      ["status", h.isPending ? "joining" : h.failure ? "failed" : "idle"],
+      [
+        "status",
+        h.isPending
+          ? "joining"
+          : h.redirecting
+            ? "redirecting"
+            : h.failure
+              ? "failed"
+              : "idle",
+      ],
     ] as const,
   reached: (h) => {
     const states: string[] = [];
     if (h.isPending && h.failure) states.push(STATUS_STATES.pendingOverFailure);
-    if (!h.isPending && h.failure) states.push(STATUS_STATES.failed);
+    if (h.isPending && h.redirecting)
+      states.push(STATUS_STATES.pendingOverRedirect);
+    if (!h.isPending && h.redirecting && h.failure)
+      states.push(STATUS_STATES.redirectOverFailure);
+    if (!h.isPending && h.redirecting) states.push(STATUS_STATES.redirecting);
+    if (!h.isPending && !h.redirecting && h.failure)
+      states.push(STATUS_STATES.failed);
     if (h.failure === "") states.push(STATUS_STATES.emptyFailure);
     return states;
   },
@@ -370,6 +398,7 @@ oracleProperty({
         "status",
         selectJoinFormStatus({
           isPending: h.isPending,
+          redirecting: h.redirecting,
           failure: h.failure ?? undefined,
         }),
       ),
@@ -381,9 +410,27 @@ oracleProperty({
       name: "送信中でも失敗を見せる",
       law: "JF3",
       history: {
-        enumerated: 'isPending=true failure="通信できませんでした。"',
+        enumerated:
+          'isPending=true redirecting=false failure="通信できませんでした。"',
       },
       corrupt: (trace) => corrupt(trace, "status", "failed"),
+    },
+    {
+      name: "移動中でも失敗を見せる",
+      law: "JF3",
+      history: {
+        enumerated:
+          'isPending=false redirecting=true failure="通信できませんでした。"',
+      },
+      corrupt: (trace) => corrupt(trace, "status", "failed"),
+    },
+    {
+      name: "送信中でも移動中を見せる",
+      law: "JF3",
+      history: {
+        enumerated: "isPending=true redirecting=true failure=なし",
+      },
+      corrupt: (trace) => corrupt(trace, "status", "redirecting"),
     },
   ],
 });
