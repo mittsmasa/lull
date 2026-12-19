@@ -42,7 +42,7 @@
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "drizzle-orm": "0.45.4",
-    "hono": "4.13.24",
+    "hono": "4.13.26",
     "html5-qrcode": "2.3.9",
     "motion": "14.14.0",
     "next": "16.4.6",
