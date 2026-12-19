@@ -1,6 +1,6 @@
 /*
  * この oracle は、トップの「この端末で開いた招待状」が要約 API の応答から、端末の token を
- * 忘れるか、失敗の券を出すか、イベント名と日時の券を出すかを、top-entry.tsx のコメント
+ * 忘れるか、失敗の券を出すか、イベント名と日時の券を出すかを、guest-summary.ts のコメント
  * どおりに決めることを保証する。対象は resolveGuestSummary が返す判定。
  *
  * ```ts
@@ -369,7 +369,11 @@ function histories(states: ReadonlyArray<StateName>) {
 
 const AUTHORITY_DECISION =
   "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-18: 法則 T1〜T3 を採用。404 以外の 4xx と本文が読めない 200 でも token を残す";
-const SOURCE = "src/app/_components/top-entry.tsx useGuestInvitationSummary";
+const SOURCE = "src/lib/guest-summary.ts resolveGuestSummary";
+/** この判断はもと top-entry.tsx のフックにあった。そのときの JSDoc を元の約束として引く */
+const ORIGIN =
+  "src/app/_components/top-entry.tsx useGuestInvitationSummary @ c80c570 の JSDoc";
+const HOOK = "src/app/_components/top-entry.tsx useGuestInvitationSummary";
 const LIMITS =
   "status は Hono の StatusCode の型が許す値に限る。200 で読めた本文の形は API の型どおりとし、形の違う JSON は試さない。abort は request の reject として扱う（結果はフックが捨てる）";
 
@@ -385,7 +389,7 @@ oracleProperty({
   law: {
     statement:
       "判定が forget になるのは、要約 API の status が 404 か、200 で本文の ended が true のときだけ",
-    authority: `${SOURCE} の JSDoc「招待が無い・無効（404）か、会が終わっていれば、token を端末から忘れる」、src/server/routes/invitations.ts の JSDoc「ページが「無効」を出す招待は、存在しない token と区別せず 404 にする」。${AUTHORITY_DECISION}`,
+    authority: `${SOURCE} の JSDoc「招待が無い・無効（404）か、会が終わっていれば forget」（元は ${ORIGIN}「招待が無い・無効（404）か、会が終わっていれば、token を端末から忘れる」）、src/server/routes/invitations.ts の JSDoc「ページが「無効」を出す招待は、存在しない token と区別せず 404 にする」。${AUTHORITY_DECISION}`,
     limits: LIMITS,
   },
   owns: ["src/lib/guest-summary.ts#resolveGuestSummary"],
@@ -431,7 +435,7 @@ oracleProperty({
   law: {
     statement:
       "200 と 404 以外の status、本文が読めない 200、request の reject は、すべて failed になる。resolveGuestSummary はどの応答でも reject しない",
-    authority: `${SOURCE} の JSDoc「通信エラー・5xx では忘れない（一時的な失敗で戻れなくなるため）」。${AUTHORITY_DECISION}`,
+    authority: `${SOURCE} の JSDoc「ほかの status・通信エラー・読めない本文は failed にする。404 以外の 4xx も、配信側のブロックや回数制限で返ることがあるので、招待が無いとは読まない」（元は ${ORIGIN}「通信エラー・5xx では忘れない（一時的な失敗で戻れなくなるため）」）。${AUTHORITY_DECISION}`,
     limits: LIMITS,
   },
   owns: ["src/lib/guest-summary.ts#resolveGuestSummary"],
@@ -489,7 +493,7 @@ oracleProperty({
   law: {
     statement:
       "200 で ended が false なら loaded になり、eventName と startDatetime（null も）は本文の値そのまま",
-    authority: `src/lib/guest-summary.ts GuestSummaryBody のコメント「下書きの会では null（招待状ページも日時を出さない）」、${SOURCE} の JSDoc「券に出すイベント名と開演日時を token から取る」。${AUTHORITY_DECISION}`,
+    authority: `src/lib/guest-summary.ts GuestSummaryBody のコメント「下書きの会では null（招待状ページも日時を出さない）」、${HOOK} の JSDoc「券に出すイベント名と開演日時を token から取る」。${AUTHORITY_DECISION}`,
     limits: LIMITS,
   },
   owns: ["src/lib/guest-summary.ts#resolveGuestSummary"],
