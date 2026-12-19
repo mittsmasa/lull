@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { formatMonthDayDot, formatTime } from "@/lib/format";
 import { JoinOver, JoinTicketField } from "./join-parts";
 
-export type JoinFormStatus = "idle" | "joining" | "failed";
+export type JoinFormStatus = "idle" | "joining" | "redirecting" | "failed";
 
 export type JoinFormEvent = {
   startDatetime: string;
@@ -35,13 +35,15 @@ export type JoinFormViewProps = {
 };
 
 const NAME_ERROR_ID = "displayName-error";
+const REDIRECTING_LABEL = "Google に移動しています…";
 const NAME_HELP_ID = "displayName-help";
 
 /**
  * P1 の参加フォーム（見た目だけ）。状態は呼び出し側（JoinForm）が持つ。
  * - 未ログイン: 半券（日時・会場）＋表示名＋「Google で参加する」（P1-signedout）
  * - ログイン済み: パネル＋表示名＋「参加する」（P1-states）
- * - 参加中は「参加しています…」、失敗したら理由とやり直しのボタン。表示名は残す
+ * - 参加中は「参加しています…」、Google へ移る間は「Google に移動しています…」
+ * - 失敗したら理由とやり直しのボタン。表示名は残す
  */
 export function JoinFormView({
   signedIn,
@@ -55,6 +57,7 @@ export function JoinFormView({
   failure,
 }: JoinFormViewProps) {
   const joining = status === "joining";
+  const busy = joining || status === "redirecting";
   const inputRef = useRef<HTMLInputElement>(null);
   // 表示名のエラーが出たら入力欄へ移す（原因の場所で直せるように）
   useEffect(() => {
@@ -74,7 +77,7 @@ export function JoinFormView({
         onChange={(e) => onDisplayNameChange(e.target.value)}
         maxLength={50}
         autoComplete="nickname"
-        readOnly={joining}
+        readOnly={busy}
         aria-invalid={nameError ? true : undefined}
         aria-describedby={
           [nameError && NAME_ERROR_ID, !signedIn && NAME_HELP_ID]
@@ -94,19 +97,21 @@ export function JoinFormView({
 
   const label = joining
     ? "参加しています…"
-    : status === "failed"
-      ? "もう一度参加する"
-      : signedIn
-        ? "参加する"
-        : "Google で参加する";
+    : status === "redirecting"
+      ? REDIRECTING_LABEL
+      : status === "failed"
+        ? "もう一度参加する"
+        : signedIn
+          ? "参加する"
+          : "Google で参加する";
 
   const button = (
     <Button
       type="submit"
       size="tall"
       className="w-full"
-      disabled={joining}
-      aria-busy={joining || undefined}
+      disabled={busy}
+      aria-busy={busy || undefined}
     >
       {label}
     </Button>
@@ -120,7 +125,7 @@ export function JoinFormView({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!joining) onSubmit();
+    if (!busy) onSubmit();
   };
 
   if (signedIn) {
@@ -140,7 +145,7 @@ export function JoinFormView({
             </p>
           )}
         </form>
-        <JoinStatusAnnouncer joining={joining} />
+        <JoinStatusAnnouncer status={status} />
       </JoinOver>
     );
   }
@@ -188,16 +193,20 @@ export function JoinFormView({
           参加すると、プログラムの編集と、自分のゲストへの招待ができます。
         </p>
       </form>
-      <JoinStatusAnnouncer joining={joining} />
+      <JoinStatusAnnouncer status={status} />
     </JoinOver>
   );
 }
 
-/** 参加中であることを読み上げる（ボタンの文言の変化は読み上げられないことがあるため） */
-function JoinStatusAnnouncer({ joining }: { joining: boolean }) {
+/** 参加中、移動中であることを読み上げる（ボタンの文言の変化は読み上げられないことがあるため） */
+function JoinStatusAnnouncer({ status }: { status: JoinFormStatus }) {
   return (
     <p role="status" className="sr-only">
-      {joining ? "参加しています…" : ""}
+      {status === "joining"
+        ? "参加しています…"
+        : status === "redirecting"
+          ? REDIRECTING_LABEL
+          : ""}
     </p>
   );
 }

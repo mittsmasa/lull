@@ -87,6 +87,11 @@ export const Joining: Story = {
   ),
 };
 
+/** 未ログインで「Google で参加する」を押し、Google へ移る間 */
+export const Redirecting: Story = {
+  render: () => <Form status="redirecting" />,
+};
+
 export const Failed: Story = {
   render: () => (
     <Form
