@@ -2,13 +2,12 @@ import Link from "next/link";
 import { Ticket, TicketCut } from "@/components/lull/ticket";
 import { Button } from "@/components/ui/button";
 import { formatMonthDayDot, formatTime } from "@/lib/format";
+import type { GuestSummaryVerdict } from "@/lib/guest-summary";
 
+/** 券に出す要約。forget の判定は券を出さないので含まない */
 export type GuestInvitationSummary =
   | { state: "loading" }
-  /** startDatetime は下書きの会では null（招待状ページも日時を出さない） */
-  | { state: "loaded"; eventName: string; startDatetime: string | null }
-  /** 通信エラー・5xx。券は見出しの既定文言で出す */
-  | { state: "failed" };
+  | Exclude<GuestSummaryVerdict, { state: "forget" }>;
 
 /**
  * トップの「この端末で開いた招待状」の券（G5）。
