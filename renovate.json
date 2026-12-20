@@ -3,7 +3,8 @@
   "extends": [
     "config:recommended",
     ":pinDevDependencies",
-    ":automergeMinor",
+    ":automergePatch",
+    ":automergeStableNonMajor",
     "monorepo:nextjs",
     "monorepo:storybook"
   ],
