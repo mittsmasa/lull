@@ -3,13 +3,14 @@
   "extends": [
     "config:recommended",
     ":pinDevDependencies",
-    ":automergePatch",
+    ":automergeMinor",
     "monorepo:nextjs",
     "monorepo:storybook"
   ],
   "rangeStrategy": "pin",
   "timezone": "Asia/Tokyo",
   "minimumReleaseAge": "7 days",
+  "platformAutomerge": false,
   "packageRules": [
     {
       "description": "devDependencies の patch / minor は 1 本にまとめる。major はこのルールに当たらず monorepo 単位かパッケージ単位に分かれる",
