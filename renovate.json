@@ -14,6 +14,11 @@
   "platformAutomerge": false,
   "packageRules": [
     {
+      "description": "major も CI がすべて通れば自動マージする。後ろのルール（vite-plus の automerge: false など）が優先されるよう、先頭に置く",
+      "matchUpdateTypes": ["major"],
+      "automerge": true
+    },
+    {
       "description": "devDependencies の patch / minor は 1 本にまとめる。major はこのルールに当たらず monorepo 単位かパッケージ単位に分かれる",
       "matchDepTypes": ["devDependencies"],
       "matchUpdateTypes": ["patch", "minor"],
