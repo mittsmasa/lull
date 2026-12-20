@@ -44,7 +44,7 @@
     "drizzle-orm": "0.45.4",
     "hono": "4.13.26",
     "html5-qrcode": "2.3.9",
-    "motion": "14.14.0",
+    "motion": "15.0.2",
     "next": "16.4.6",
     "postcss": "8.5.35",
     "qrcode": "1.5.4",
