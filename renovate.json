@@ -19,6 +19,12 @@
       "automerge": true
     },
     {
+      "description": "node (engines) と pnpm (packageManager) の major は Vercel 本番の実行環境を変えるので、人が確かめてからマージする",
+      "matchDepTypes": ["engines", "packageManager"],
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    },
+    {
       "description": "devDependencies の patch / minor は 1 本にまとめる。major はこのルールに当たらず monorepo 単位かパッケージ単位に分かれる",
       "matchDepTypes": ["devDependencies"],
       "matchUpdateTypes": ["patch", "minor"],
