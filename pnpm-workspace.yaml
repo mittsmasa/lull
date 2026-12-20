@@ -4,11 +4,8 @@ minimumReleaseAgeExclude:
   - "@tanstack/oracles@0.0.1"
 trustPolicy: no-downgrade
 trustPolicyExcludePrune: true
-trustPolicyExclude:
-  # vite-plus 1.8.0 の型検査（tsgolint）が使う。oxc-project/tsrs の release.yml から provenance 付きで公開されているが格下げと判定される
-  - "tsrs@7.1.0-beta.tsrs4"
 allowBuilds:
   esbuild: true
 overrides:
-  "vite@*": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+  "vite@*": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
   "vitest@*": "5.1.2"
