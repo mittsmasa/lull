@@ -25,6 +25,12 @@
       "automerge": false
     },
     {
+      "description": "stripe の major は SDK が使う Stripe API の版を上げる（src/lib/stripe.ts は apiVersion を指定していない）。本番の決済が変わり、CI は webhook 検証をモックしていて拾えないので、人が確かめてからマージする",
+      "matchPackageNames": ["stripe"],
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    },
+    {
       "description": "devDependencies の patch / minor は 1 本にまとめる。major はこのルールに当たらず monorepo 単位かパッケージ単位に分かれる",
       "matchDepTypes": ["devDependencies"],
       "matchUpdateTypes": ["patch", "minor"],
