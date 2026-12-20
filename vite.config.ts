@@ -110,11 +110,6 @@ export default defineConfig({
         ],
         test: {
           name: "storybook",
-          // storybook-addon-vrt はスクリーンショットを server.commands.writeFile で
-          // 保存する。@storybook/addon-vitest 11 はブラウザプロジェクトの
-          // allowWrite を明示されない限り false にするため、書き込みだけ許可する。
-          // exec（CDP・スナップショット評価）は使わないので既定の false のまま
-          api: { allowWrite: true },
           browser: {
             enabled: true,
             headless: true,
