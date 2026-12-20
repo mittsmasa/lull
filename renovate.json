@@ -14,6 +14,23 @@
   "platformAutomerge": false,
   "packageRules": [
     {
+      "description": "major も CI がすべて通れば自動マージする。後ろのルール（vite-plus の automerge: false など）が優先されるよう、先頭に置く",
+      "matchUpdateTypes": ["major"],
+      "automerge": true
+    },
+    {
+      "description": "node (engines) と pnpm (packageManager) の major は Vercel 本番の実行環境を変えるので、人が確かめてからマージする",
+      "matchDepTypes": ["engines", "packageManager"],
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    },
+    {
+      "description": "stripe の major は SDK が使う Stripe API の版を上げる（src/lib/stripe.ts は apiVersion を指定していない）。本番の決済が変わり、CI は webhook 検証をモックしていて拾えないので、人が確かめてからマージする",
+      "matchPackageNames": ["stripe"],
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    },
+    {
       "description": "devDependencies の patch / minor は 1 本にまとめる。major はこのルールに当たらず monorepo 単位かパッケージ単位に分かれる",
       "matchDepTypes": ["devDependencies"],
       "matchUpdateTypes": ["patch", "minor"],
