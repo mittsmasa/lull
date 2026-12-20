@@ -262,8 +262,8 @@ importers:
         specifier: 2.0.8
         version: 2.0.8(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       stripe:
-        specifier: 23.2.0
-        version: 23.2.0(@types/node@26.6.12)
+        specifier: 23.3.0
+        version: 23.3.0(@types/node@26.6.12)
       tailwind-merge:
         specifier: 3.7.3
         version: 3.7.3
@@ -4892,8 +4892,8 @@ packages:
     resolution: {integrity: sha512-4gB8na07fecVVkOI6Rs4e7T6NOTki5EmL7TUduTs6bu3EdnSycntVJ4re8kgZA+wx9IueI2Y11bfbgwtzuE0KQ==}
     engines: {node: '>=0.10.0'}
 
-  stripe@23.2.0:
-    resolution: {integrity: sha512-0W0J4yA9qFO2rnF61v8Y62OiO2SmAR+Cv04VJaFUMpCxiq8lG5bxEYbeSMSpMDR9ofFZGd+Z/iUIgSFbOolmUw==}
+  stripe@23.3.0:
+    resolution: {integrity: sha512-bRi5Ow6G0/d+S+lOhlLnpMUqg5j0ZmW/64/GO+Y37VuJghaRctpF0ypnUcC9WKlFczzyFOgZImZsEfR6PPXG6w==}
     engines: {node: '>=20'}
     peerDependencies:
       '@types/node': '>=20'
@@ -9079,7 +9079,7 @@ snapshots:
 
   strip-json-comments@2.0.1: {}
 
-  stripe@23.2.0(@types/node@26.6.12):
+  stripe@23.3.0(@types/node@26.6.12):
     optionalDependencies:
       '@types/node': 26.6.12
 
