@@ -38,7 +38,7 @@
       "groupSlug": "dev-dependencies"
     },
     {
-      "description": "vite-plus は vite（vite-plus-core の alias）・vitest・@vitest/* を exact で抱える。版がずれると Vitest 内部が分裂するので、major も含め常に同じ PR で上げる。pnpm-workspace.yaml の overrides（vite@* / vitest@*）を Renovate が追従するとは限らないため、自動マージせず人が overrides を揃えてからマージする",
+      "description": "vite-plus は vite（vite-plus-core の alias）・vitest・@vitest/* を exact で抱える。版がずれると Vitest 内部が分裂するので、major も含め常に同じ PR で上げる。「:automergePatch」が separateMinorPatch を true にするので、ここで打ち消す。pnpm-workspace.yaml の overrides（vite@* / vitest@*）を Renovate が追従するとは限らないため、自動マージせず人が overrides を揃えてからマージする",
       "matchPackageNames": [
         "vite-plus",
         "@voidzero-dev/**",
@@ -49,6 +49,7 @@
       "groupName": "vite-plus",
       "groupSlug": "vite-plus",
       "separateMajorMinor": false,
+      "separateMinorPatch": false,
       "automerge": false
     },
     {
