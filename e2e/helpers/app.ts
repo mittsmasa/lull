@@ -36,6 +36,13 @@ type CreateEventOptions = {
   seats?: number | "unlimited";
 };
 
+// 開催日の既定値（実行日の 30 日後、JST の YYYY-MM-DD）。
+// 過去の開催日ではイベントを作れないため、固定の日付は書かない
+function defaultEventDate(): string {
+  const date = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  return date.toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
+}
+
 // イベント作成（M2 /events/new）からイベントを作り、イベント ID を返す。
 // 作成するとそのイベントのホーム（M3）へ移る
 export async function createEvent(
@@ -44,7 +51,7 @@ export async function createEvent(
 ): Promise<string> {
   await page.goto("/events/new");
   await page.getByLabel("発表会の名前").fill(options.name);
-  await page.getByLabel("開催日").fill(options.date ?? "2026-12-20");
+  await page.getByLabel("開催日").fill(options.date ?? defaultEventDate());
   await page.getByLabel("開演").fill(options.startTime ?? "14:00");
   if (options.openTime) {
     await page.getByLabel("開場").fill(options.openTime);
