@@ -77,7 +77,7 @@
     "@vitest/browser-playwright": "5.1.2",
     "@vitest/coverage-v8": "5.1.2",
     "drizzle-kit": "0.31.11",
-    "fast-check": "4.11.1",
+    "fast-check": "5.0.1",
     "playwright": "1.66.1",
     "storybook": "11.0.7",
     "storybook-addon-vrt": "0.5.0",
