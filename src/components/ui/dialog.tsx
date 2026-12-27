@@ -53,22 +53,25 @@ function DialogContent({
       {...props}
     >
       {children}
-      <ModalClose
-        data-slot="dialog-close"
-        className={css({
-          position: "absolute",
-          top: "4",
-          right: "4",
-          borderRadius: "xs",
-          opacity: "0.7",
-          transition: "opacity",
-          _hover: { opacity: "1" },
-          _focus: { outline: "none", ring: "gapWhite" },
-          "& svg": { pointerEvents: "none", size: "4", flexShrink: "0" },
-        })}
-      >
-        <X />
-        <span className={css({ srOnly: true })}>Close</span>
+      <ModalClose asChild>
+        <button
+          type="button"
+          data-slot="dialog-close"
+          className={css({
+            position: "absolute",
+            top: "4",
+            right: "4",
+            borderRadius: "xs",
+            opacity: "0.7",
+            transition: "opacity",
+            _hover: { opacity: "1" },
+            _focus: { outline: "none", ring: "gapWhite" },
+            "& svg": { pointerEvents: "none", size: "4", flexShrink: "0" },
+          })}
+        >
+          <X />
+          <span className={css({ srOnly: true })}>Close</span>
+        </button>
       </ModalClose>
     </ModalContent>
   );

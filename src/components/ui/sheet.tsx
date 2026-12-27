@@ -86,20 +86,23 @@ function SheetContent({
     <ModalContent slot="sheet" css={sheetVariants.raw({ variant })} {...props}>
       {children}
       {variant === "bottom" && (
-        <ModalClose
-          className={css({
-            position: "absolute",
-            top: "4",
-            right: "4",
-            borderRadius: "xs",
-            opacity: "0.7",
-            transition: "opacity",
-            _hover: { opacity: "1" },
-            _focus: { outline: "none", ring: "gapWhite" },
-          })}
-        >
-          <X weight="light" className={css({ size: "4" })} />
-          <span className={css({ srOnly: true })}>Close</span>
+        <ModalClose asChild>
+          <button
+            type="button"
+            className={css({
+              position: "absolute",
+              top: "4",
+              right: "4",
+              borderRadius: "xs",
+              opacity: "0.7",
+              transition: "opacity",
+              _hover: { opacity: "1" },
+              _focus: { outline: "none", ring: "gapWhite" },
+            })}
+          >
+            <X weight="light" className={css({ size: "4" })} />
+            <span className={css({ srOnly: true })}>Close</span>
+          </button>
         </ModalClose>
       )}
     </ModalContent>

@@ -38,9 +38,7 @@ test("K1: パネルの外に Tab で出ず、Esc を続けても書きかけの�
     const outside = await page.evaluate(() => {
       const el = document.activeElement;
       return (
-        el !== document.body &&
-        el?.closest('dialog, [role="dialog"], [data-radix-focus-guard]') ===
-          null
+        el !== document.body && el?.closest('dialog, [role="dialog"]') === null
       );
     });
     expect(outside).toBe(false);

@@ -65,9 +65,12 @@ export function ModalRoot({
 }
 
 export type ModalButtonProps = Omit<
-  React.ComponentProps<"button">,
+  Unstyled<React.ComponentProps<"button">>,
   "type" | "ref"
-> & { asChild?: boolean };
+> & {
+  /** 子の button を使う。見た目も子が決める */
+  asChild?: boolean;
+};
 
 export function ModalTrigger({
   asChild = false,
