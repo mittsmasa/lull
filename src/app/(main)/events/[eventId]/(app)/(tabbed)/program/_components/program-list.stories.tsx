@@ -222,3 +222,24 @@ export const ArrowKeysReorder: Story = {
     await expect(handle).toHaveFocus();
   },
 };
+
+/** 電話の着信などで中断されたら、元の並びに戻して保存しない */
+export const CancelledDragRestores: Story = {
+  args: { programs, allPrograms: programs },
+  parameters: { vrt: { skip: true } },
+  play: async ({ canvasElement, args }) => {
+    const list = within(canvasElement).getByRole("list");
+    const before = titlesOf(list);
+    const handle = within(list).getByRole("button", {
+      name: /ごあいさつ.*を並べ替える/,
+    });
+    const end = await dragOnto(
+      handle,
+      within(list).getAllByRole("listitem")[2],
+    );
+    await waitFor(() => expect(titlesOf(list)).not.toEqual(before));
+    fireEvent.pointerCancel(handle, end);
+    await waitFor(() => expect(titlesOf(list)).toEqual(before));
+    await expect(args.onReorder).not.toHaveBeenCalled();
+  },
+};

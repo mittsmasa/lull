@@ -1,6 +1,5 @@
 "use client";
 
-import { Reorder, useDragControls } from "motion/react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { surfaceClass } from "@/app/(main)/events/[eventId]/_components/page-parts";
@@ -10,6 +9,7 @@ import type { ActionOutcome } from "@/lib/call-action";
 import { selectProgramHeadline } from "@/lib/program-view";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
 import { cn } from "@/lib/utils";
+import { useProgramReorder } from "./use-program-reorder";
 
 /** 行の列。モバイルは つまみ・時刻・本文、PC は つまみ・時刻・所要・種別・曲目・出演 */
 const rowGrid = (draggable: boolean) =>
@@ -102,6 +102,11 @@ export function ProgramList({
   };
 
   const rows = draggable ? order : programs;
+  const { getRowProps, getHandleProps } = useProgramReorder({
+    items: rows,
+    onReorder: setOrder,
+    onReorderEnd: save,
+  });
 
   return (
     <div
@@ -124,13 +129,7 @@ export function ProgramList({
         <span>曲目・タイトル</span>
         <span>出演</span>
       </div>
-      <Reorder.Group
-        as="ol"
-        axis="y"
-        values={rows}
-        onReorder={setOrder}
-        aria-label="プログラム（当日の順）"
-      >
+      <ol aria-label="プログラム（当日の順）">
         {rows.map((program, index) => (
           <ProgramRow
             key={program.id}
@@ -139,11 +138,12 @@ export function ProgramList({
             canModify={canModify}
             selected={selectedId === program.id}
             onOpen={onOpen}
-            onDragEnd={() => save(order)}
+            rowProps={getRowProps(program)}
+            handleProps={getHandleProps(program)}
             onMove={(delta) => move(index, delta)}
           />
         ))}
-      </Reorder.Group>
+      </ol>
     </div>
   );
 }
@@ -154,7 +154,8 @@ function ProgramRow({
   canModify,
   selected,
   onOpen,
-  onDragEnd,
+  rowProps,
+  handleProps,
   onMove,
 }: {
   program: ProgramWithPerformers;
@@ -162,10 +163,12 @@ function ProgramRow({
   canModify: boolean;
   selected: boolean;
   onOpen: (id: string) => void;
-  onDragEnd: () => void;
+  rowProps: ReturnType<ReturnType<typeof useProgramReorder>["getRowProps"]>;
+  handleProps: ReturnType<
+    ReturnType<typeof useProgramReorder>["getHandleProps"]
+  >;
   onMove: (delta: -1 | 1) => void;
 }) {
-  const controls = useDragControls();
   const { title, moreCount } = selectProgramHeadline(program);
   const isPerformance = program.type === "performance";
   const names = program.performers.map((p) => p.displayName).join("・");
@@ -250,25 +253,14 @@ function ProgramRow({
   );
 
   return (
-    <Reorder.Item
-      as="li"
-      value={program}
-      dragListener={false}
-      dragControls={controls}
-      onDragEnd={onDragEnd}
-      // 既定の tabIndex（Space + 矢印での並べ替え）は使わず、つまみのキー操作で並べ替える
-      tabIndex={-1}
-      transition={{ duration: 0.18, ease: "easeOut" }}
-      whileDrag={{ boxShadow: "0 6px 18px rgba(43,34,32,0.16)" }}
-      className={rowClass}
-    >
+    <li {...rowProps} className={rowClass}>
       <div className={cn(rowGrid(draggable), "py-[11px] md:px-2")}>
         {draggable && (
           <button
             type="button"
             aria-label={`「${title}」を並べ替える（上下の矢印キーで移動）`}
             className="cursor-grab touch-none self-center text-line tracking-[-2px] active:cursor-grabbing"
-            onPointerDown={(e) => controls.start(e)}
+            {...handleProps}
             onKeyDown={(e) => {
               if (e.key === "ArrowUp") {
                 e.preventDefault();
@@ -298,6 +290,6 @@ function ProgramRow({
           </div>
         )}
       </div>
-    </Reorder.Item>
+    </li>
   );
 }
