@@ -180,11 +180,11 @@ jobs:
               ? "⚠️ **視覚的な差分があります。** 内容を確認し、意図した変更ならそのままマージしてください（マージ後の main 実行が新しいベースラインになります）。"
               : "✅ **差分はありません。**",
             "",
-            "| passed | changed | added | deleted | report |",
+            "| passed | changed | added | removed | report |",
             "| ---: | ---: | ---: | ---: | --- |",
-            `| ${s.passed} | ${s.changed} | ${s.added} | ${s.deleted} | ${url === "" ? "—" : `[開く](${url})`} |`,
+            `| ${s.passed} | ${s.changed} | ${s.added} | ${s.removed} | ${url === "" ? "—" : `[開く](${url})`} |`,
           );
-          for (const status of ["changed", "added", "deleted"]) {
+          for (const status of ["changed", "added", "removed"]) {
             const items = report.items.filter((item) => item.status === status);
             if (items.length === 0) continue;
             lines.push("", `### ${status}`);
