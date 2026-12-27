@@ -11,7 +11,7 @@ import {
 import {
   PageBody,
   PageHead,
-  surfaceClass,
+  surfaceStyle,
 } from "@/app/(main)/events/[eventId]/_components/page-parts";
 import { EmptyState } from "@/components/lull/empty-state";
 import { Notice } from "@/components/lull/notice";
@@ -33,7 +33,8 @@ import type {
   ProgramWithPerformers,
 } from "@/lib/queries/programs";
 import { setSearchParams } from "@/lib/search-params";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
+import type { SystemStyleObject } from "@/styled-system/types";
 import { type ProgramEditing, ProgramEditSheet } from "./program-edit-sheet";
 import { ProgramList } from "./program-list";
 
@@ -116,15 +117,11 @@ export function ProgramView({ event, programs, members, role }: Props) {
               <ShowProgramToggle
                 eventId={event.id}
                 showProgram={event.showProgram}
-                className="hidden md:flex"
+                css={css.raw({ display: { base: "none", md: "flex" } })}
               />
             )}
             {canModify && (
-              <Button
-                size="sm"
-                className="md:h-11 md:px-[18px] md:text-sm"
-                onClick={() => openEdit("new")}
-              >
+              <Button size="pageAction" onClick={() => openEdit("new")}>
                 演目を追加
               </Button>
             )}
@@ -135,14 +132,23 @@ export function ProgramView({ event, programs, members, role }: Props) {
         <ShowProgramToggle
           eventId={event.id}
           showProgram={event.showProgram}
-          className="justify-between md:hidden"
+          css={css.raw({
+            justifyContent: "space-between",
+            display: { md: "none" },
+          })}
         />
       )}
 
       {filterMember && (
         <Notice
           tone="info"
-          className="flex flex-wrap items-center gap-x-3 gap-y-1"
+          css={css.raw({
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gapX: "3",
+            gapY: "1",
+          })}
         >
           <span>
             {filterMember.displayName}さんの演目だけを表示しています（
@@ -150,7 +156,12 @@ export function ProgramView({ event, programs, members, role }: Props) {
           </span>
           <button
             type="button"
-            className="text-[13px] text-ink underline underline-offset-[3px]"
+            className={css({
+              fontSize: "13px",
+              color: "ink",
+              textDecorationLine: "underline",
+              textUnderlineOffset: "3px",
+            })}
             onClick={() => setSearchParams({ performer: null })}
           >
             すべて表示
@@ -160,7 +171,7 @@ export function ProgramView({ event, programs, members, role }: Props) {
 
       {visible.length === 0 ? (
         <EmptyState
-          className={cn(surfaceClass, "px-4 py-5")}
+          css={css.raw(surfaceStyle, { px: "4", py: "5" })}
           title="演目はありません。"
           description={
             canModify
@@ -188,7 +199,16 @@ export function ProgramView({ event, programs, members, role }: Props) {
       )}
 
       {visible.length > 0 && (
-        <div className="flex flex-col gap-1 text-ink2 text-xs md:flex-row md:justify-between">
+        <div
+          className={css({
+            display: "flex",
+            flexDirection: { base: "column", md: "row" },
+            gap: "1",
+            color: "ink2",
+            fontSize: "xs",
+            justifyContent: { md: "space-between" },
+          })}
+        >
           {summaryText && <p>{summaryText}</p>}
           {!reorder.enabled && reorder.reason && (
             <p role="status">{reorder.reason}</p>
@@ -229,18 +249,23 @@ export function ProgramView({ event, programs, members, role }: Props) {
 function ShowProgramToggle({
   eventId,
   showProgram,
-  className,
+  css: cssProp,
 }: {
   eventId: string;
   showProgram: boolean;
-  className?: string;
+  css?: SystemStyleObject;
 }) {
   const id = useId();
   const [optimistic, setOptimistic] = useOptimistic(showProgram);
   const [, startTransition] = useTransition();
   return (
-    <div className={cn("flex items-center gap-2.5", className)}>
-      <Label htmlFor={id} className="font-normal text-[13px] text-ink2">
+    <div
+      className={css(
+        { display: { base: "flex" }, alignItems: "center", gap: "2.5" },
+        cssProp,
+      )}
+    >
+      <Label htmlFor={id} variant="quiet">
         招待状に表示
       </Label>
       <Switch

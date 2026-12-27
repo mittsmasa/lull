@@ -1,30 +1,59 @@
 "use client";
 
 import { Check } from "@phosphor-icons/react";
-import { Checkbox as CheckboxPrimitive } from "radix-ui";
-import type * as React from "react";
-import { cn } from "@/lib/utils";
+import { ToggleButton, type ToggleProps } from "@/components/ui/toggle-button";
+import { css } from "@/styled-system/css";
 
 function Checkbox({
-  className,
+  size = "default",
+  onKeyDown,
   ...props
-}: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
+}: ToggleProps & {
+  /** sm は 24px。行の中に文字と並べるときに使う */
+  size?: "default" | "sm";
+}) {
   return (
-    <CheckboxPrimitive.Root
+    <ToggleButton
+      role="checkbox"
       data-slot="checkbox"
-      className={cn(
-        "peer size-7 shrink-0 rounded-md bg-ticket text-ticket shadow-[inset_0_0_0_1.5px_var(--l-line)] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:shadow-[inset_0_0_0_2px_var(--l-wine)] data-[state=checked]:bg-wine data-[state=checked]:shadow-none",
-        className,
+      css={css.raw(
+        {
+          flexShrink: "0",
+          borderRadius: "md",
+          bg: "ticket",
+          color: "ticket",
+          shadow: "inset 0 0 0 1.5px var(--l-line)",
+          outline: "none",
+          transition: "colors",
+          _focusVisible: { ring: "gapWhite" },
+          _disabled: { cursor: "not-allowed", opacity: "0.5" },
+          _invalid: { shadow: "inset 0 0 0 2px var(--l-wine)" },
+          _checked: { bg: "wine", shadow: "none" },
+        },
+        size === "sm" ? { size: "6" } : { size: "7" },
       )}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        // チェックボックスは Space だけで切り替える
+        if (event.key === "Enter") event.preventDefault();
+      }}
       {...props}
     >
-      <CheckboxPrimitive.Indicator
-        data-slot="checkbox-indicator"
-        className="grid place-content-center text-current transition-none"
-      >
-        <Check weight="bold" className="size-4" />
-      </CheckboxPrimitive.Indicator>
-    </CheckboxPrimitive.Root>
+      {(checked) =>
+        checked && (
+          <span
+            data-slot="checkbox-indicator"
+            className={css({
+              display: "grid",
+              placeContent: "center",
+              color: "currentcolor",
+            })}
+          >
+            <Check weight="bold" className={css({ size: "4" })} />
+          </span>
+        )
+      }
+    </ToggleButton>
   );
 }
 

@@ -3,6 +3,7 @@
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { useEffect, useId, useRef } from "react";
 import { type CameraErrorKind, classifyCameraError } from "@/lib/reception";
+import { css } from "@/styled-system/css";
 
 /**
  * カメラで QR を読み続ける。読めるたびに onScan を呼び、止めない（連続読み取り）。
@@ -71,5 +72,5 @@ export function QrScanner({
     };
   }, [elementId]);
 
-  return <div id={elementId} className="size-full" />;
+  return <div id={elementId} className={css({ size: "full" })} />;
 }

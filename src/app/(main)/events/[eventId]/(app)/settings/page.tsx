@@ -6,7 +6,8 @@ import { canDeleteEvent, canEditEvent } from "@/lib/event-status";
 import { getEventDetail, getEventMembership } from "@/lib/queries/events";
 import { requireSessionForRender } from "@/lib/session";
 import { isStripeEnabled } from "@/lib/stripe";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
+import type { SystemStyleObject } from "@/styled-system/types";
 import { DeleteEventSection } from "./_components/delete-event";
 import { SettingsForm } from "./_components/settings-form";
 import {
@@ -22,7 +23,7 @@ export default function EventSettingsPage(
   props: PageProps<"/events/[eventId]/settings">,
 ) {
   return (
-    <main className="flex-1">
+    <main className={css({ flex: "1" })}>
       <PageReveal fallback={<SettingsSkeleton />}>
         <SettingsContent params={props.params} />
       </PageReveal>
@@ -93,26 +94,45 @@ async function SettingsContent({
 function FieldSkeleton({
   label,
   hint,
-  className,
+  css: cssProp,
 }: {
   /** ラベルの棒の幅 */
-  label: string;
+  label: SystemStyleObject;
   /** 補足の棒の幅。無ければ補足を出さない */
-  hint?: string;
-  className?: string;
+  hint?: SystemStyleObject;
+  css?: SystemStyleObject;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1", className)}>
-      <TextBone text="text-[13px] leading-normal" className={label} />
-      <Bone className="h-11 w-full rounded-md" />
-      {hint && <TextBone text="text-xs" className={hint} />}
+    <div
+      className={css(
+        { display: "flex", minW: "0", flexDirection: "column", gap: "1" },
+        cssProp,
+      )}
+    >
+      <TextBone
+        text={css.raw({ fontSize: "13px", lineHeight: "1.5" })}
+        css={label}
+      />
+      <Bone css={css.raw({ h: "11", w: "full", borderRadius: "md" })} />
+      {hint && <TextBone text={css.raw({ fontSize: "xs" })} css={hint} />}
     </div>
   );
 }
 
 /** 欄の枠（SettingsForm の Section と同じ）。最初の欄だけ上の区切り線を持たない */
-const sectionClass =
-  "flex flex-col gap-2.5 border-rule border-t px-[18px] pt-3.5 first-of-type:border-t-0 md:gap-3 md:rounded-[10px] md:border-t-0 md:bg-paper md:p-4";
+const sectionStyle = css.raw({
+  display: "flex",
+  flexDirection: "column",
+  gap: { base: "2.5", md: "3" },
+  borderColor: "rule",
+  borderTopWidth: { base: "1px", md: "0" },
+  px: "18px",
+  pt: "3.5",
+  _firstOfType: { borderTopWidth: "0" },
+  borderRadius: { md: "10px" },
+  bg: { md: "paper" },
+  p: { md: "4" },
+});
 
 /**
  * 設定の骨格。モバイルの固定バー（56px）と、Basics / Fees / After party の欄を
@@ -122,42 +142,131 @@ const sectionClass =
 function SettingsSkeleton() {
   return (
     <LoadingRegion subject="設定">
-      <div className="sticky top-0 z-30 grid min-h-14 grid-cols-[72px_1fr_72px] items-center gap-2.5 bg-paper px-[18px] py-2.5 md:hidden">
-        <TextBone text="text-[13px]" className="w-7" />
-        <TextBone text="justify-center text-[15px]" className="w-8" />
-        <Bone className="h-9 w-14 justify-self-end rounded-md" />
+      <div
+        className={css({
+          position: "sticky",
+          top: "0",
+          zIndex: "30",
+          display: { base: "grid", md: "none" },
+          minH: "14",
+          gridTemplateColumns: "72px 1fr 72px",
+          alignItems: "center",
+          gap: "2.5",
+          bg: "paper",
+          px: "18px",
+          py: "2.5",
+        })}
+      >
+        <TextBone
+          text={css.raw({ fontSize: "13px" })}
+          css={css.raw({ w: "7" })}
+        />
+        <TextBone
+          text={css.raw({ justifyContent: "center", fontSize: "15px" })}
+          css={css.raw({ w: "8" })}
+        />
+        <Bone
+          css={css.raw({
+            h: "9",
+            w: "14",
+            justifySelf: "flex-end",
+            borderRadius: "md",
+          })}
+        />
       </div>
-      <div className="flex flex-col gap-3 pb-10 md:max-w-[860px] md:gap-[18px] md:px-8 md:py-6">
-        <div className="hidden items-end justify-between gap-4 md:flex">
-          <div className="flex flex-col gap-1">
-            <TextBone text={settingsEyebrow} className="w-16" />
-            <TextBone text="text-[22px] leading-snug" className="w-11" />
+      <div
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: { base: "3", md: "18px" },
+          pb: "10",
+          maxW: { md: "860px" },
+          px: { md: "8" },
+          py: { md: "6" },
+        })}
+      >
+        <div
+          className={css({
+            display: { base: "none", md: "flex" },
+            alignItems: "flex-end",
+            justifyContent: "space-between",
+            gap: "4",
+          })}
+        >
+          <div
+            className={css({
+              display: "flex",
+              flexDirection: "column",
+              gap: "1",
+            })}
+          >
+            <TextBone text={settingsEyebrow} css={css.raw({ w: "16" })} />
+            <TextBone
+              text={css.raw({ fontSize: "22px", lineHeight: "1.375" })}
+              css={css.raw({ w: "11" })}
+            />
           </div>
-          <Bone className="h-11 w-[92px] rounded-md" />
+          <Bone css={css.raw({ h: "11", w: "92px", borderRadius: "md" })} />
         </div>
-        <div className="md:hidden" />
-        <section className={sectionClass}>
-          <TextBone text={settingsEyebrow} className="w-14" />
-          <FieldSkeleton label="w-32" />
-          <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-[2fr_1fr_1fr] md:gap-4">
-            <FieldSkeleton label="w-16" className="col-span-2 md:col-span-1" />
-            <FieldSkeleton label="w-14" />
-            <FieldSkeleton label="w-8" />
+        <div className={css({ display: { md: "none" } })} />
+        <section className={css(sectionStyle)}>
+          <TextBone text={settingsEyebrow} css={css.raw({ w: "14" })} />
+          <FieldSkeleton label={css.raw({ w: "32" })} />
+          <div
+            className={css({
+              display: "grid",
+              gridTemplateColumns: {
+                base: "repeat(2, minmax(0, 1fr))",
+                md: "2fr 1fr 1fr",
+              },
+              alignItems: "flex-start",
+              gap: { base: "3", md: "4" },
+            })}
+          >
+            <FieldSkeleton
+              label={css.raw({ w: "16" })}
+              css={css.raw({
+                gridColumn: { base: "span 2 / span 2", md: "span 1 / span 1" },
+              })}
+            />
+            <FieldSkeleton label={css.raw({ w: "14" })} />
+            <FieldSkeleton label={css.raw({ w: "8" })} />
           </div>
-          <FieldSkeleton label="w-14" />
-          <FieldSkeleton label="w-8" hint="w-36" />
-          <FieldSkeleton label="w-12" hint="w-72" className="md:w-80" />
+          <FieldSkeleton label={css.raw({ w: "14" })} />
+          <FieldSkeleton
+            label={css.raw({ w: "8" })}
+            hint={css.raw({ w: "36" })}
+          />
+          <FieldSkeleton
+            label={css.raw({ w: "12" })}
+            hint={css.raw({ w: "72" })}
+            css={css.raw({ w: { md: "80" } })}
+          />
         </section>
-        <section className={sectionClass}>
-          <TextBone text={settingsEyebrow} className="w-10" />
-          <FieldSkeleton label="w-36" hint="w-40" className="md:w-80" />
+        <section className={css(sectionStyle)}>
+          <TextBone text={settingsEyebrow} css={css.raw({ w: "10" })} />
+          <FieldSkeleton
+            label={css.raw({ w: "36" })}
+            hint={css.raw({ w: "40" })}
+            css={css.raw({ w: { md: "80" } })}
+          />
         </section>
-        <section className={sectionClass}>
-          <div className="flex items-center justify-between gap-3">
-            <TextBone text={settingsEyebrow} className="w-20" />
-            <Bone className="h-[26px] w-11 rounded-full" />
+        <section className={css(sectionStyle)}>
+          <div
+            className={css({
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "3",
+            })}
+          >
+            <TextBone text={settingsEyebrow} css={css.raw({ w: "20" })} />
+            <Bone css={css.raw({ h: "26px", w: "11", borderRadius: "full" })} />
           </div>
-          <FieldSkeleton label="w-36" className="md:w-80" />
+          <FieldSkeleton
+            label={css.raw({ w: "36" })}
+            css={css.raw({ w: { md: "80" } })}
+          />
         </section>
       </div>
     </LoadingRegion>

@@ -1,74 +1,146 @@
-import { cva, type VariantProps } from "class-variance-authority";
-import { Slot } from "radix-ui";
 import type * as React from "react";
-import { cn } from "@/lib/utils";
+import { Slot } from "@/components/ui/slot";
+import type { Unstyled } from "@/components/ui/types";
+import { cva } from "@/styled-system/css";
+import type { RecipeVariantProps } from "@/styled-system/types";
 
-const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-bold text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-  {
-    variants: {
-      variant: {
-        /** 主ボタン（.la-btn） */
-        default: "bg-wine text-ticket hover:bg-wine/90",
-        /** 戻せない操作。色はワインの線、区別は文言と確認で行う（.la-btn.is-danger） */
-        destructive:
-          "bg-transparent text-wine shadow-[inset_0_0_0_1.5px_var(--l-wine)] hover:bg-wine-tint",
-        /** 副ボタン（.la-btn.is-sec） */
-        outline:
-          "bg-transparent text-ink shadow-[inset_0_0_0_1.5px_var(--l-ink)] hover:bg-ink/5",
-        /** 控えめなボタン（.la-btn.is-ghost） */
-        quiet:
-          "bg-transparent font-medium text-ink2 shadow-[inset_0_0_0_1px_var(--l-line)] hover:text-ink",
-        /** 枠のないアイコンボタン・メニュー項目 */
-        ghost: "font-medium text-ink2 hover:bg-ink/5 hover:text-ink",
-        /** 文中のリンク（.la-link）。高さと余白は compoundVariants で size より後ろに出す */
-        link: "font-medium text-ink underline underline-offset-[3px]",
+const buttonVariants = cva({
+  base: {
+    display: "inline-flex",
+    flexShrink: "0",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "1.5",
+    whiteSpace: "nowrap",
+    borderRadius: "md",
+    fontWeight: "bold",
+    fontSize: "sm",
+    transition: "colors",
+    outline: "none",
+    _focusVisible: { ring: "gap" },
+    _disabled: { pointerEvents: "none", opacity: "0.5" },
+    "& svg": { pointerEvents: "none", flexShrink: "0" },
+    "& svg:not([class*='size_'])": { size: "4" },
+  },
+  variants: {
+    variant: {
+      /** 主ボタン（.la-btn） */
+      default: { bg: "wine", color: "ticket", _hover: { bg: "wine/90" } },
+      /** 戻せない操作。色はワインの線、区別は文言と確認で行う（.la-btn.is-danger） */
+      destructive: {
+        bg: "transparent",
+        color: "wine",
+        shadow: "inset 0 0 0 1.5px var(--l-wine)",
+        _hover: { bg: "wineTint" },
       },
-      size: {
-        default: "h-11 px-[18px]",
-        xs: "h-7 gap-1 px-2 text-xs [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-9 px-3 text-[13px]",
-        lg: "h-14 px-6 text-base",
-        /** 高さ 46px・文字 15px。default（44px）より一段大きい（.lv-btn）。ゲスト向け画面の主操作で使う */
-        tall: "h-[46px] px-5 text-[15px]",
-        icon: "size-11",
-        "icon-xs": "size-7 [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm": "size-9",
-        "icon-lg": "size-14",
+      /** 副ボタン（.la-btn.is-sec） */
+      outline: {
+        bg: "transparent",
+        color: "ink",
+        shadow: "inset 0 0 0 1.5px var(--l-ink)",
+        _hover: { bg: "ink/5" },
+      },
+      /** 控えめなボタン（.la-btn.is-ghost） */
+      quiet: {
+        bg: "transparent",
+        fontWeight: "medium",
+        color: "ink2",
+        shadow: "inset 0 0 0 1px var(--l-line)",
+        _hover: { color: "ink" },
+      },
+      /** 枠のないアイコンボタン・メニュー項目 */
+      ghost: {
+        fontWeight: "medium",
+        color: "ink2",
+        _hover: { bg: "ink/5", color: "ink" },
+      },
+      /** 文中のリンク（.la-link）。高さと余白は compoundVariants で size より後ろに出す */
+      link: {
+        fontWeight: "medium",
+        color: "ink",
+        textDecorationLine: "underline",
+        textUnderlineOffset: "3px",
+      },
+      /** 補足の行に置く、小さめのリンク */
+      quietLink: {
+        fontWeight: "medium",
+        color: "ink2",
+        textDecorationLine: "underline",
+        textUnderlineOffset: "3px",
       },
     },
-    compoundVariants: [
-      // size のクラスは variant より後ろに並び twMerge で勝つため、link の高さと余白はここで上書きする
-      { variant: "link", class: "h-auto px-0" },
-    ],
-    defaultVariants: {
-      variant: "default",
-      size: "default",
+    size: {
+      default: { h: "11", px: "18px" },
+      xs: {
+        h: "7",
+        gap: "1",
+        px: "2",
+        fontSize: "xs",
+        "& svg:not([class*='size_'])": { size: "3" },
+      },
+      sm: { h: "9", px: "3", fontSize: "13px" },
+      lg: { h: "14", px: "6", fontSize: "base" },
+      /** 高さ 46px・文字 15px。default（44px）より一段大きい（.lv-btn）。ゲスト向け画面の主操作で使う */
+      tall: { h: "46px", px: "5", fontSize: "15px" },
+      /** 文字は sm、押せる高さは 44px */
+      touch: { h: "11", px: "3", fontSize: "13px" },
+      /** 画面の見出しの横に置く操作。スマホは sm、md 以上は default */
+      pageAction: {
+        h: { base: "9", md: "11" },
+        px: { base: "3", md: "18px" },
+        fontSize: { base: "13px", md: "sm" },
+      },
+      /** フォームの送信。スマホは lg、md 以上は高さ 44px */
+      formSubmit: {
+        h: { base: "14", md: "11" },
+        px: "6",
+        fontSize: { base: "base", md: "sm" },
+      },
+      icon: { size: "11" },
+      "icon-xs": { size: "7", "& svg:not([class*='size_'])": { size: "3" } },
+      "icon-sm": { size: "9" },
+      "icon-lg": { size: "14" },
+    },
+    width: {
+      auto: {},
+      full: { w: "full" },
+      /** スマホだけ幅いっぱい */
+      fullOnMobile: { w: { base: "full", md: "auto" } },
     },
   },
-);
+  compoundVariants: [
+    // size は variant より後ろに重なるため、link の高さと余白はここで上書きする
+    { variant: "link", css: { h: "auto", px: "0" } },
+    { variant: "quietLink", css: { h: "auto", px: "0", fontSize: "13px" } },
+  ],
+  defaultVariants: {
+    variant: "default",
+    size: "default",
+    width: "auto",
+  },
+});
 
 function Button({
-  className,
   variant = "default",
   size = "default",
+  width = "auto",
   asChild = false,
   ...props
-}: React.ComponentProps<"button"> &
-  VariantProps<typeof buttonVariants> & {
+}: Unstyled<React.ComponentProps<"button">> &
+  RecipeVariantProps<typeof buttonVariants> & {
     asChild?: boolean;
   }) {
-  const Comp = asChild ? Slot.Root : "button";
+  const Comp = asChild ? Slot : "button";
 
   return (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={buttonVariants({ variant, size, width })}
       {...props}
     />
   );
 }
 
-export { Button, buttonVariants };
+export { Button };

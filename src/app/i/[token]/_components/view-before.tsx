@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { formatDateDot, formatTime } from "@/lib/format";
 import type { InvitationForResponse } from "@/lib/queries/invitations";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
+import { css } from "@/styled-system/css";
 import { EventDetailsWide, EventRows, FeeRows } from "./event-details";
 import { InviteBand, InviteBody, InvitePanel, InviteTab } from "./invite-parts";
 import { ProgramSection } from "./program-section";
@@ -80,10 +81,20 @@ export function BeforeView({
         aside={
           <>
             <InvitePanel raised aria-labelledby="answer-panel-title">
-              <div className="flex items-center justify-between gap-3">
+              <div
+                className={css({
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "3",
+                })}
+              >
                 <h2
                   id="answer-panel-title"
-                  className="font-bold text-[17px] lg:text-lg"
+                  className={css({
+                    fontWeight: "bold",
+                    fontSize: { base: "17px", lg: "lg" },
+                  })}
                 >
                   出欠を教えてください
                 </h2>
@@ -91,16 +102,18 @@ export function BeforeView({
                   <InviteTab tone="line">残り {remainingSeats} 席</InviteTab>
                 )}
               </div>
-              <div className="lg:hidden">
+              <div className={css({ display: { lg: "none" } })}>
                 <EventRows event={event} />
               </div>
               <FeeRows event={event} />
-              <Button asChild size="tall" className="w-full">
+              <Button asChild size="tall" width="full">
                 <Link href={answerHref} scroll={false}>
                   出欠を回答する
                 </Link>
               </Button>
-              <p className="text-ink2 text-xs">{changeNote}</p>
+              <p className={css({ color: "ink2", fontSize: "xs" })}>
+                {changeNote}
+              </p>
             </InvitePanel>
             <PaymentGuide event={event} stripeEnabled={stripeEnabled} />
           </>
@@ -135,22 +148,32 @@ export function FullView({
         aside={
           <>
             <InvitePanel raised aria-labelledby="full-panel-title">
-              <div className="flex items-center justify-between gap-3">
-                <h2 id="full-panel-title" className="font-bold text-[17px]">
+              <div
+                className={css({
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "3",
+                })}
+              >
+                <h2
+                  id="full-panel-title"
+                  className={css({ fontWeight: "bold", fontSize: "17px" })}
+                >
                   満席になりました
                 </h2>
                 <InviteTab>残り 0 席</InviteTab>
               </div>
-              <p className="text-[13px] text-ink2">
+              <p className={css({ fontSize: "13px", color: "ink2" })}>
                 いまは出席の回答を受け付けていません。席が空くと、この招待状から回答できるようになります。
               </p>
-              <Button asChild size="tall" variant="outline" className="w-full">
+              <Button asChild size="tall" variant="outline" width="full">
                 <Link href={declineHref} scroll={false}>
                   欠席を伝える
                 </Link>
               </Button>
             </InvitePanel>
-            <div className="lg:hidden">
+            <div className={css({ display: { lg: "none" } })}>
               <EventRows event={event} />
             </div>
           </>

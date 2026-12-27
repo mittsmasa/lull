@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { css } from "@/styled-system/css";
 import { SPLASH_ATTR } from "./splash-gate";
 
 /**
@@ -30,13 +31,28 @@ export function AppSplash() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed inset-0 z-[100] hidden items-center justify-center bg-background [html[data-splash]_&]:flex"
+      className={css({
+        pointerEvents: "none",
+        position: "fixed",
+        inset: "0",
+        zIndex: "100",
+        display: "none",
+        alignItems: "center",
+        justifyContent: "center",
+        bg: "paper",
+        "html[data-splash] &": { display: "flex" },
+      })}
       style={{
         animation: "lull-splash-fade 320ms ease-out 720ms forwards",
       }}
     >
       <span
-        className="font-cond text-[96px] text-wine leading-[0.85] sm:text-[128px]"
+        className={css({
+          textStyle: "cond",
+          fontSize: { base: "96px", sm: "128px" },
+          color: "wine",
+          lineHeight: "0.85",
+        })}
         style={{ animation: "lull-splash-rise 480ms ease-out 40ms both" }}
       >
         Lull

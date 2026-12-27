@@ -1,5 +1,6 @@
 import { TextBone } from "@/components/lull/skeleton";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
+import type { SystemStyleObject } from "@/styled-system/types";
 
 /**
  * M5〜M7 の画面の共通の枠。モバイルは上部バー（イベント名）の下に画面名と主操作を 1 行で、
@@ -7,24 +8,39 @@ import { cn } from "@/lib/utils";
  */
 
 /** 欧文の小見出し（.la-eyebrow） */
-export const eyebrowClass = "font-cond text-[15px] text-wine tracking-[0.04em]";
+export const eyebrowStyle = css.raw({
+  textStyle: "cond",
+  fontSize: "15px",
+  color: "wine",
+  letterSpacing: "0.04em",
+});
 
 /** 作業面（.la-surface）。PC は本文が券の地なので紙の地にする */
-export const surfaceClass = "rounded-[10px] bg-ticket md:bg-paper";
+export const surfaceStyle = css.raw({
+  borderRadius: "10px",
+  bg: { base: "ticket", md: "paper" },
+});
 
 /** 画面の本文の枠（左右の余白と、PC の上下の余白） */
 export function PageBody({
   children,
-  className,
+  css: cssProp,
 }: {
   children: React.ReactNode;
-  className?: string;
+  css?: SystemStyleObject;
 }) {
   return (
     <div
-      className={cn(
-        "flex flex-col gap-3 px-[18px] pb-6 md:gap-[18px] md:px-8 md:py-6",
-        className,
+      className={css(
+        {
+          display: "flex",
+          flexDirection: "column",
+          gap: { base: "3", md: "18px" },
+          px: { base: "18px", md: "8" },
+          pb: "6",
+          py: { md: "6" },
+        },
+        cssProp,
       )}
     >
       {children}
@@ -43,14 +59,42 @@ export function PageHead({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-12 items-center justify-between gap-3 md:items-end">
-      <div className="flex flex-col gap-1">
-        <span className={cn(eyebrowClass, "hidden md:block")}>{eyebrow}</span>
-        <h1 className="font-bold text-[17px] leading-snug md:text-[22px]">
+    <div
+      className={css({
+        display: "flex",
+        minH: "12",
+        alignItems: { base: "center", md: "flex-end" },
+        justifyContent: "space-between",
+        gap: "3",
+      })}
+    >
+      <div
+        className={css({ display: "flex", flexDirection: "column", gap: "1" })}
+      >
+        <span
+          className={css(eyebrowStyle, {
+            display: { base: "none", md: "block" },
+          })}
+        >
+          {eyebrow}
+        </span>
+        <h1
+          className={css({
+            fontWeight: "bold",
+            fontSize: { base: "17px", md: "22px" },
+            lineHeight: "1.375",
+          })}
+        >
           {title}
         </h1>
       </div>
-      {action && <div className="flex items-center gap-3">{action}</div>}
+      {action && (
+        <div
+          className={css({ display: "flex", alignItems: "center", gap: "3" })}
+        >
+          {action}
+        </div>
+      )}
     </div>
   );
 }
@@ -64,26 +108,48 @@ export function PageHeadSkeleton({
   titleWidth,
   action,
 }: {
-  /** 欧文の小見出しの棒の幅（例: `w-20`） */
-  eyebrowWidth: string;
-  /** 画面名の棒の幅（例: `w-24`） */
-  titleWidth: string;
+  /** 欧文の小見出しの棒の幅 */
+  eyebrowWidth: SystemStyleObject;
+  /** 画面名の棒の幅 */
+  titleWidth: SystemStyleObject;
   /** 主操作の骨格 */
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-12 items-center justify-between gap-3 md:items-end">
-      <div className="flex flex-col gap-1">
+    <div
+      className={css({
+        display: "flex",
+        minH: "12",
+        alignItems: { base: "center", md: "flex-end" },
+        justifyContent: "space-between",
+        gap: "3",
+      })}
+    >
+      <div
+        className={css({ display: "flex", flexDirection: "column", gap: "1" })}
+      >
         <TextBone
-          text={cn(eyebrowClass, "hidden md:flex")}
-          className={eyebrowWidth}
+          text={css.raw(eyebrowStyle, {
+            display: { base: "none", md: "flex" },
+          })}
+          css={eyebrowWidth}
         />
         <TextBone
-          text="font-bold text-[17px] leading-snug md:text-[22px]"
-          className={titleWidth}
+          text={css.raw({
+            fontWeight: "bold",
+            fontSize: { base: "17px", md: "22px" },
+            lineHeight: "1.375",
+          })}
+          css={titleWidth}
         />
       </div>
-      {action && <div className="flex items-center gap-3">{action}</div>}
+      {action && (
+        <div
+          className={css({ display: "flex", alignItems: "center", gap: "3" })}
+        >
+          {action}
+        </div>
+      )}
     </div>
   );
 }

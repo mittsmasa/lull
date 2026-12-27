@@ -1,4 +1,5 @@
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
+import type { SystemStyleObject } from "@/styled-system/types";
 
 /**
  * 知らせ。
@@ -9,7 +10,7 @@ export function Notice({
   tone = "alert",
   title,
   children,
-  className,
+  css: cssProp,
   live = false,
 }: {
   tone?: "alert" | "info";
@@ -17,7 +18,7 @@ export function Notice({
   title?: React.ReactNode;
   /** 次に何をするか */
   children?: React.ReactNode;
-  className?: string;
+  css?: SystemStyleObject;
   /** 操作の結果として現れるときは true（読み上げる） */
   live?: boolean;
 }) {
@@ -25,12 +26,21 @@ export function Notice({
     return (
       <div
         role={live ? "status" : undefined}
-        className={cn(
-          "rounded-lg bg-ticket px-3.5 py-3 text-[13px] text-ink2",
-          className,
+        className={css(
+          {
+            borderRadius: "lg",
+            bg: { base: "ticket" },
+            px: "3.5",
+            py: "3",
+            fontSize: "13px",
+            color: "ink2",
+          },
+          cssProp,
         )}
       >
-        {title && <p className="font-bold text-ink">{title}</p>}
+        {title && (
+          <p className={css({ fontWeight: "bold", color: "ink" })}>{title}</p>
+        )}
         {children}
       </div>
     );
@@ -38,19 +48,47 @@ export function Notice({
   return (
     <div
       role={live ? "alert" : undefined}
-      className={cn(
-        "grid grid-cols-[22px_minmax(0,1fr)] gap-x-2 gap-y-1 rounded-lg border-2 border-wine bg-ticket px-3.5 py-3 text-[13px] text-ink",
-        className,
+      className={css(
+        {
+          display: "grid",
+          gridTemplateColumns: "22px minmax(0, 1fr)",
+          gapX: "2",
+          gapY: "1",
+          borderRadius: "lg",
+          borderWidth: "2px",
+          borderColor: "wine",
+          bg: { base: "ticket" },
+          px: "3.5",
+          py: "3",
+          fontSize: "13px",
+          color: "ink",
+        },
+        cssProp,
       )}
     >
       <span
         aria-hidden="true"
-        className="row-span-2 flex size-[22px] items-center justify-center rounded-full bg-wine font-extrabold text-[13px] text-ticket"
+        className={css({
+          gridRow: "span 2 / span 2",
+          display: "flex",
+          size: "22px",
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: "full",
+          bg: "wine",
+          fontWeight: "extrabold",
+          fontSize: "13px",
+          color: "ticket",
+        })}
       >
         !
       </span>
-      {title && <p className="font-bold text-wine">{title}</p>}
-      {children && <div className="col-start-2">{children}</div>}
+      {title && (
+        <p className={css({ fontWeight: "bold", color: "wine" })}>{title}</p>
+      )}
+      {children && (
+        <div className={css({ gridColumnStart: "2" })}>{children}</div>
+      )}
     </div>
   );
 }
@@ -64,10 +102,31 @@ export function FieldError({
   children: React.ReactNode;
 }) {
   return (
-    <p id={id} className="flex items-start gap-1.5 text-[13px] text-wine">
+    <p
+      id={id}
+      className={css({
+        display: "flex",
+        alignItems: "flex-start",
+        gap: "1.5",
+        fontSize: "13px",
+        color: "wine",
+      })}
+    >
       <span
         aria-hidden="true"
-        className="mt-px flex size-[18px] flex-none items-center justify-center rounded-full bg-wine font-extrabold text-[11px] text-ticket"
+        className={css({
+          mt: "1px",
+          display: "flex",
+          size: "18px",
+          flex: "none",
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: "full",
+          bg: "wine",
+          fontWeight: "extrabold",
+          fontSize: "11px",
+          color: "ticket",
+        })}
       >
         !
       </span>

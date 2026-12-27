@@ -12,6 +12,7 @@ import {
 import { receptionRosterScope } from "@/lib/reception";
 import { requireSessionForRender } from "@/lib/session";
 import { isStripeEnabled } from "@/lib/stripe";
+import { css } from "@/styled-system/css";
 import { ReceptionClient } from "./_components/reception-client";
 import { ReceptionClosed } from "./_components/reception-screen";
 
@@ -82,47 +83,171 @@ async function ReceptionContent({
  */
 function ReceptionSkeleton() {
   return (
-    <LoadingRegion subject="受付" className="flex min-h-dvh flex-col bg-paper">
-      <div className="hidden items-center gap-4 px-6 py-3.5 md:flex">
-        <TextBone text="text-[13px]" className="w-20" />
-        <TextBone text="font-cond text-[20px]" className="w-24" />
-        <TextBone className="w-40" />
-        <span className="flex-1" />
-        <TextBone text="text-[13px]" className="w-7" />
-        <TextBone text="text-[22px]" className="w-16" />
-        <TextBone text="text-[12px]" className="w-28" />
+    <LoadingRegion
+      subject="受付"
+      css={css.raw({
+        display: "flex",
+        minH: "100dvh",
+        flexDirection: "column",
+        bg: "paper",
+      })}
+    >
+      <div
+        className={css({
+          display: { base: "none", md: "flex" },
+          alignItems: "center",
+          gap: "4",
+          px: "6",
+          py: "3.5",
+        })}
+      >
+        <TextBone
+          text={css.raw({ fontSize: "13px" })}
+          css={css.raw({ w: "20" })}
+        />
+        <TextBone
+          text={css.raw({ textStyle: "cond", fontSize: "20px" })}
+          css={css.raw({ w: "24" })}
+        />
+        <TextBone css={css.raw({ w: "40" })} />
+        <span className={css({ flex: "1" })} />
+        <TextBone
+          text={css.raw({ fontSize: "13px" })}
+          css={css.raw({ w: "7" })}
+        />
+        <TextBone
+          text={css.raw({ fontSize: "22px" })}
+          css={css.raw({ w: "16" })}
+        />
+        <TextBone
+          text={css.raw({ fontSize: "12px" })}
+          css={css.raw({ w: "28" })}
+        />
       </div>
-      <div className="flex flex-1 flex-col md:grid md:min-h-0 md:grid-cols-[minmax(0,1fr)_440px]">
-        <div className="flex flex-1 flex-col md:gap-3.5 md:px-6 md:pt-2 md:pb-6">
-          <div className="flex min-h-14 items-center gap-2.5 px-[18px] py-3.5 md:hidden">
-            <TextBone text="w-[72px] text-[13px]" className="w-8" />
+      <div
+        className={css({
+          display: { base: "flex", md: "grid" },
+          flex: "1",
+          flexDirection: "column",
+          minH: { md: "0" },
+          gridTemplateColumns: { md: "minmax(0, 1fr) 440px" },
+        })}
+      >
+        <div
+          className={css({
+            display: "flex",
+            flex: "1",
+            flexDirection: "column",
+            gap: { md: "3.5" },
+            px: { md: "6" },
+            pt: { md: "2" },
+            pb: { md: "6" },
+          })}
+        >
+          <div
+            className={css({
+              display: { base: "flex", md: "none" },
+              minH: "14",
+              alignItems: "center",
+              gap: "2.5",
+              px: "18px",
+              py: "3.5",
+            })}
+          >
             <TextBone
-              text="flex-1 justify-center text-[15px]"
-              className="w-8"
+              text={css.raw({ w: "72px", fontSize: "13px" })}
+              css={css.raw({ w: "8" })}
             />
             <TextBone
-              text="w-[72px] justify-end text-[15px]"
-              className="w-10"
+              text={css.raw({
+                flex: "1",
+                justifyContent: "center",
+                fontSize: "15px",
+              })}
+              css={css.raw({ w: "8" })}
+            />
+            <TextBone
+              text={css.raw({
+                w: "72px",
+                justifyContent: "flex-end",
+                fontSize: "15px",
+              })}
+              css={css.raw({ w: "10" })}
             />
           </div>
-          <div className="flex min-h-[320px] flex-1 flex-col items-center justify-center gap-4 bg-ink md:h-[440px] md:flex-none md:rounded-xl">
-            <span className="size-[220px] rounded-[20px] shadow-[inset_0_0_0_3px_var(--l-card)]" />
-            <TextBone text="text-[13px]" className="w-48 bg-paper/25" />
+          <div
+            className={css({
+              display: "flex",
+              minH: "320px",
+              flex: { base: "1", md: "none" },
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "4",
+              bg: "ink",
+              h: { md: "440px" },
+              borderRadius: { md: "xl" },
+            })}
+          >
+            <span
+              className={css({
+                size: "220px",
+                borderRadius: "20px",
+                shadow: "inset 0 0 0 3px var(--l-card)",
+              })}
+            />
+            <TextBone
+              text={css.raw({ fontSize: "13px" })}
+              css={css.raw({ w: "48", bg: "paper/25" })}
+            />
           </div>
-          <div className="hidden items-center gap-2.5 md:flex">
-            <Bone className="h-11 flex-1 rounded-md" />
-            <Bone className="h-11 w-16 rounded-md" />
+          <div
+            className={css({
+              display: { base: "none", md: "flex" },
+              alignItems: "center",
+              gap: "2.5",
+            })}
+          >
+            <Bone css={css.raw({ h: "11", flex: "1", borderRadius: "md" })} />
+            <Bone css={css.raw({ h: "11", w: "16", borderRadius: "md" })} />
           </div>
-          <div className="flex gap-2.5 px-4 pt-2.5 pb-[calc(16px+env(safe-area-inset-bottom))] md:hidden">
-            <Bone className="h-14 flex-1 rounded-md" />
-            <Bone className="h-14 flex-[1.4] rounded-md" />
+          <div
+            className={css({
+              display: { base: "flex", md: "none" },
+              gap: "2.5",
+              px: "4",
+              pt: "2.5",
+              pb: "calc(16px + env(safe-area-inset-bottom))",
+            })}
+          >
+            <Bone css={css.raw({ h: "14", flex: "1", borderRadius: "md" })} />
+            <Bone css={css.raw({ h: "14", flex: "1.4", borderRadius: "md" })} />
           </div>
         </div>
-        <div className="hidden flex-col gap-3 bg-ticket px-8 py-6 md:flex md:rounded-tl-xl">
-          <TextBone text="font-cond text-[15px]" className="w-24" />
-          <div className="flex flex-col text-[13px]">
-            <TextBone className="w-full" />
-            <TextBone className="w-1/3" />
+        <div
+          className={css({
+            display: { base: "none", md: "flex" },
+            flexDirection: "column",
+            gap: "3",
+            bg: "ticket",
+            px: "8",
+            py: "6",
+            borderTopLeftRadius: { md: "xl" },
+          })}
+        >
+          <TextBone
+            text={css.raw({ textStyle: "cond", fontSize: "15px" })}
+            css={css.raw({ w: "24" })}
+          />
+          <div
+            className={css({
+              display: "flex",
+              flexDirection: "column",
+              fontSize: "13px",
+            })}
+          >
+            <TextBone css={css.raw({ w: "full" })} />
+            <TextBone css={css.raw({ w: "33.3333%" })} />
           </div>
         </div>
       </div>

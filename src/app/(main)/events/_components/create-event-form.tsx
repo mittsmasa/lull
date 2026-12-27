@@ -14,9 +14,14 @@ import { Notice } from "@/components/lull/notice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ACTION_UNSENT_MESSAGE, callAction } from "@/lib/call-action";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 
-const eyebrow = "font-cond text-[15px] text-wine tracking-[0.04em]";
+const eyebrow = css.raw({
+  textStyle: "cond",
+  fontSize: "15px",
+  color: "wine",
+  letterSpacing: "0.04em",
+});
 
 /**
  * M2 イベント作成。聞くのは「いつ、どこで、何席」だけ。
@@ -84,30 +89,95 @@ export function CreateEventForm() {
     <form
       ref={formRef}
       action={formAction}
-      className="flex min-h-dvh flex-col md:min-h-0"
+      className={css({
+        display: "flex",
+        minH: { base: "100dvh", md: "0" },
+        flexDirection: "column",
+      })}
     >
       {/* モバイルの上部バー */}
-      <header className="grid min-h-14 grid-cols-[72px_1fr_72px] items-center gap-2.5 px-[18px] py-3.5 md:hidden">
+      <header
+        className={css({
+          display: { base: "grid", md: "none" },
+          minH: "14",
+          gridTemplateColumns: "72px 1fr 72px",
+          alignItems: "center",
+          gap: "2.5",
+          px: "18px",
+          py: "3.5",
+        })}
+      >
         <Link
           href="/events"
-          className="whitespace-nowrap text-[13px] text-ink underline underline-offset-[3px]"
+          className={css({
+            whiteSpace: "nowrap",
+            fontSize: "13px",
+            color: "ink",
+            textDecorationLine: "underline",
+            textUnderlineOffset: "3px",
+          })}
         >
           キャンセル
         </Link>
-        <h1 className="text-center font-bold text-[15px]">発表会を作る</h1>
+        <h1
+          className={css({
+            textAlign: "center",
+            fontWeight: "bold",
+            fontSize: "15px",
+          })}
+        >
+          発表会を作る
+        </h1>
       </header>
 
-      <div className="flex flex-col gap-3.5 px-[18px] md:mx-auto md:w-full md:max-w-[640px] md:gap-4 md:px-0 md:pt-10">
-        <div className="flex items-end justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <span className={eyebrow}>New event</span>
-            <h1 className="hidden font-bold text-[22px] leading-snug md:block">
+      <div
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: { base: "3.5", md: "4" },
+          px: { base: "18px", md: "0" },
+          mx: { md: "auto" },
+          w: { md: "full" },
+          maxW: { md: "640px" },
+          pt: { md: "10" },
+        })}
+      >
+        <div
+          className={css({
+            display: "flex",
+            alignItems: "flex-end",
+            justifyContent: "space-between",
+            gap: "4",
+          })}
+        >
+          <div
+            className={css({
+              display: "flex",
+              flexDirection: "column",
+              gap: "1",
+            })}
+          >
+            <span className={css(eyebrow)}>New event</span>
+            <h1
+              className={css({
+                display: { base: "none", md: "block" },
+                fontWeight: "bold",
+                fontSize: "22px",
+                lineHeight: "1.375",
+              })}
+            >
               発表会を作る
             </h1>
           </div>
           <Link
             href="/events"
-            className="hidden text-[13px] text-ink underline underline-offset-[3px] md:inline"
+            className={css({
+              display: { base: "none", md: "inline" },
+              fontSize: "13px",
+              color: "ink",
+              textDecorationLine: "underline",
+              textUnderlineOffset: "3px",
+            })}
           >
             キャンセル
           </Link>
@@ -129,8 +199,22 @@ export function CreateEventForm() {
           />
         </FormField>
 
-        <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-[2fr_1fr_1fr] md:gap-4">
-          <div className="col-span-2 md:col-span-1">
+        <div
+          className={css({
+            display: "grid",
+            gridTemplateColumns: {
+              base: "repeat(2, minmax(0, 1fr))",
+              md: "2fr 1fr 1fr",
+            },
+            alignItems: "flex-start",
+            gap: { base: "3", md: "4" },
+          })}
+        >
+          <div
+            className={css({
+              gridColumn: { base: "span 2 / span 2", md: "span 1 / span 1" },
+            })}
+          >
             <FormField
               id={ids.date}
               label="開催日"
@@ -142,7 +226,6 @@ export function CreateEventForm() {
                 name="date"
                 required
                 defaultValue={fields?.date}
-                className="font-num"
               />
             </FormField>
           </div>
@@ -157,7 +240,6 @@ export function CreateEventForm() {
               name="startTime"
               required
               defaultValue={fields?.startTime}
-              className="font-num"
             />
           </FormField>
           <FormField id={ids.openTime} label="開場" error={errors.openTime}>
@@ -165,7 +247,6 @@ export function CreateEventForm() {
               type="time"
               name="openTime"
               defaultValue={fields?.openTime}
-              className="font-num"
             />
           </FormField>
         </div>
@@ -192,7 +273,7 @@ export function CreateEventForm() {
           />
         </FormField>
 
-        <div className="md:w-80">
+        <div className={css({ w: { md: "80" } })}>
           <FormField
             id={ids.totalSeats}
             label="座席数"
@@ -206,28 +287,45 @@ export function CreateEventForm() {
               min={1}
               max={9999}
               defaultValue={fields?.totalSeats ?? ""}
-              className="font-num"
             />
           </FormField>
         </div>
       </div>
 
       <div
-        className={cn(
-          "mt-auto flex flex-col gap-3 px-[18px] pt-6 pb-7",
-          "md:mx-auto md:mt-2 md:w-full md:max-w-[640px] md:flex-row-reverse md:items-center md:justify-start md:gap-3.5 md:px-0",
+        className={css(
+          {
+            mt: { base: "auto" },
+            display: "flex",
+            flexDirection: { base: "column" },
+            gap: { base: "3" },
+            px: { base: "18px" },
+            pt: "6",
+            pb: "7",
+          },
+          {
+            mx: { md: "auto" },
+            mt: { md: "2" },
+            w: { md: "full" },
+            maxW: { md: "640px" },
+            flexDirection: { md: "row-reverse" },
+            alignItems: { md: "center" },
+            justifyContent: { md: "flex-start" },
+            gap: { md: "3.5" },
+            px: { md: "0" },
+          },
         )}
       >
         <Button
           type="submit"
-          size="lg"
+          size="formSubmit"
           disabled={isPending}
           aria-busy={isPending}
-          className="w-full md:h-11 md:w-auto md:text-sm"
+          width="fullOnMobile"
         >
           {isPending ? "作成しています…" : "作成する"}
         </Button>
-        <p className="text-ink2 text-xs">
+        <p className={css({ color: "ink2", fontSize: "xs" })}>
           料金と懇親会は、作成後に設定できます。
         </p>
       </div>

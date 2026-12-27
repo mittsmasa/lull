@@ -6,6 +6,8 @@ trustPolicy: no-downgrade
 trustPolicyExcludePrune: true
 allowBuilds:
   esbuild: true
+  # Panda CSS が使う。ビルド済みのバイナリが optional dependency で入るため、スクリプトは走らせない
+  "@parcel/watcher": false
 # vite と vitest の版はここだけに書く。package.json と overrides は catalog: で参照する
 catalog:
   vite: "npm:@voidzero-dev/vite-plus-core@8.4.4001"

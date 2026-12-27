@@ -6,6 +6,7 @@ import {
   formatYenNumber,
 } from "@/lib/format";
 import type { InvitationForResponse } from "@/lib/queries/invitations";
+import { css } from "@/styled-system/css";
 import { InviteRow, InviteTab, MapLink } from "./invite-parts";
 
 export type InviteEvent = InvitationForResponse["event"];
@@ -48,9 +49,11 @@ export function EventRows({
   withMap?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div
+      className={css({ display: "flex", flexDirection: "column", gap: "1" })}
+    >
       <InviteRow label="日時">
-        <span className="font-num">
+        <span className={css({ textStyle: "num" })}>
           {formatMonthDayDot(event.startDatetime)} ・ {openStartJa(event)}
         </span>
       </InviteRow>
@@ -70,11 +73,13 @@ export function EventRows({
 /** パネルの中の会費（回答前に見せる） */
 export function FeeRows({ event }: { event: InviteEvent }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div
+      className={css({ display: "flex", flexDirection: "column", gap: "1" })}
+    >
       <InviteRow label="参加費">
         {event.attendanceFee > 0 ? (
           <>
-            <span className="font-num">
+            <span className={css({ textStyle: "num" })}>
               {formatYenNumber(event.attendanceFee)}
             </span>{" "}
             円 / 人
@@ -101,28 +106,55 @@ export function EventDetailsWide({
   showAfterParty?: boolean;
 }) {
   return (
-    <dl className="hidden flex-wrap gap-x-7 gap-y-3 lg:flex">
+    <dl
+      className={css({
+        display: { base: "none", lg: "flex" },
+        flexWrap: "wrap",
+        gapX: "7",
+        gapY: "3",
+      })}
+    >
       {showDate && (
-        <div className="flex flex-col gap-0.5">
+        <div
+          className={css({
+            display: "flex",
+            flexDirection: "column",
+            gap: "0.5",
+          })}
+        >
           <dt>
             <InviteTab>Date</InviteTab>
           </dt>
-          <dd className="font-num text-base">
+          <dd className={css({ textStyle: "num", fontSize: "base" })}>
             {formatDateDot(event.startDatetime)}
           </dd>
         </div>
       )}
-      <div className="flex flex-col gap-0.5">
+      <div
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: "0.5",
+        })}
+      >
         <dt>
           <InviteTab>Open / Start</InviteTab>
         </dt>
-        <dd className="font-num text-base">{openStartLabel(event)}</dd>
+        <dd className={css({ textStyle: "num", fontSize: "base" })}>
+          {openStartLabel(event)}
+        </dd>
       </div>
-      <div className="flex flex-col gap-0.5">
+      <div
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: "0.5",
+        })}
+      >
         <dt>
           <InviteTab>Place</InviteTab>
         </dt>
-        <dd className="text-[15px]">
+        <dd className={css({ fontSize: "15px" })}>
           {event.venue}
           {event.address && ` ・ ${event.address}`}{" "}
           <MapLink venue={event.venue} address={event.address}>
@@ -131,11 +163,17 @@ export function EventDetailsWide({
         </dd>
       </div>
       {showAfterParty && event.afterPartyEnabled && (
-        <div className="flex flex-col gap-0.5">
+        <div
+          className={css({
+            display: "flex",
+            flexDirection: "column",
+            gap: "0.5",
+          })}
+        >
           <dt>
             <InviteTab>After party</InviteTab>
           </dt>
-          <dd className="text-[15px]">
+          <dd className={css({ fontSize: "15px" })}>
             {[
               event.afterPartyStartTime
                 ? `${event.afterPartyStartTime}〜`

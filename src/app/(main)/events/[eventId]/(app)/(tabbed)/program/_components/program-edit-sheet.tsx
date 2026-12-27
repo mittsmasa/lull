@@ -32,7 +32,7 @@ import type {
   MemberOption,
   ProgramWithPerformers,
 } from "@/lib/queries/programs";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 
 type PieceDraft = { key: string; title: string; composer: string };
 
@@ -210,15 +210,11 @@ export function ProgramEditSheet({
         description="種別を選び、曲目や出演者、予定時刻を入れて保存します"
         onClose={requestClose}
         headerEnd={
-          <Button
-            type="submit"
-            form={formId}
-            size="sm"
-            disabled={isPending}
-            className="md:hidden"
-          >
-            {saveLabel}
-          </Button>
+          <div className={css({ display: { base: "flex", md: "none" } })}>
+            <Button type="submit" form={formId} size="sm" disabled={isPending}>
+              {saveLabel}
+            </Button>
+          </div>
         }
       >
         <form
@@ -227,10 +223,25 @@ export function ProgramEditSheet({
           onSubmit={handleSubmit}
           onChange={touch}
           noValidate
-          className="flex flex-1 flex-col"
+          className={css({
+            display: "flex",
+            flex: "1",
+            flexDirection: "column",
+          })}
         >
-          <fieldset disabled={isPending} className="contents">
-            <div className="flex flex-col gap-3.5 px-[18px] pb-3.5">
+          <fieldset
+            disabled={isPending}
+            className={css({ display: "contents" })}
+          >
+            <div
+              className={css({
+                display: "flex",
+                flexDirection: "column",
+                gap: "3.5",
+                px: "18px",
+                pb: "3.5",
+              })}
+            >
               {formError && (
                 <Notice title="保存できませんでした" live>
                   {formError}
@@ -249,28 +260,73 @@ export function ProgramEditSheet({
               <>
                 <section
                   aria-labelledby={ids.pieces}
-                  className="flex flex-col gap-2.5 border-rule border-t px-[18px] py-3.5"
+                  className={css({
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "2.5",
+                    borderColor: "rule",
+                    borderTopWidth: "1px",
+                    px: "18px",
+                    py: "3.5",
+                  })}
                 >
-                  <h3 id={ids.pieces} className="font-bold text-[13px]">
+                  <h3
+                    id={ids.pieces}
+                    className={css({ fontWeight: "bold", fontSize: "13px" })}
+                  >
                     曲目
-                    <span className="ml-1 font-medium text-wine text-xs">
+                    <span
+                      className={css({
+                        ml: "1",
+                        fontWeight: "medium",
+                        color: "wine",
+                        fontSize: "xs",
+                      })}
+                    >
                       ※1 曲以上
                     </span>
                   </h3>
-                  <ol className="flex flex-col gap-2.5">
+                  <ol
+                    className={css({
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "2.5",
+                    })}
+                  >
                     {pieces.map((piece, index) => (
                       <li
                         key={piece.key}
-                        className="flex flex-col gap-2 rounded-[10px] bg-paper px-3.5 py-3"
+                        className={css({
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "2",
+                          borderRadius: "10px",
+                          bg: "paper",
+                          px: "3.5",
+                          py: "3",
+                        })}
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-ink2 text-xs">
+                        <div
+                          className={css({
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                          })}
+                        >
+                          <span
+                            className={css({ color: "ink2", fontSize: "xs" })}
+                          >
                             {index + 1} 曲目
                           </span>
                           {pieces.length > 1 && (
                             <button
                               type="button"
-                              className="text-ink2 text-xs underline underline-offset-[3px]"
+                              className={css({
+                                color: "ink2",
+                                fontSize: "xs",
+                                textDecorationLine: "underline",
+                                textUnderlineOffset: "3px",
+                              })}
                               onClick={() => {
                                 setPieces((prev) =>
                                   prev.filter((p) => p.key !== piece.key),
@@ -331,7 +387,7 @@ export function ProgramEditSheet({
                   <Button
                     type="button"
                     variant="quiet"
-                    className="w-full"
+                    width="full"
                     onClick={() => {
                       setPieces((prev) => [...prev, newPiece()]);
                       touch();
@@ -343,21 +399,43 @@ export function ProgramEditSheet({
 
                 <section
                   aria-labelledby={ids.performers}
-                  className="flex flex-col gap-2.5 border-rule border-t px-[18px] py-3.5"
+                  className={css({
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "2.5",
+                    borderColor: "rule",
+                    borderTopWidth: "1px",
+                    px: "18px",
+                    py: "3.5",
+                  })}
                 >
-                  <h3 id={ids.performers} className="font-bold text-[13px]">
+                  <h3
+                    id={ids.performers}
+                    className={css({ fontWeight: "bold", fontSize: "13px" })}
+                  >
                     出演者
-                    <span className="ml-1 font-medium text-wine text-xs">
+                    <span
+                      className={css({
+                        ml: "1",
+                        fontWeight: "medium",
+                        color: "wine",
+                        fontSize: "xs",
+                      })}
+                    >
                       ※1 人以上
                     </span>
                   </h3>
                   {members.length === 0 ? (
-                    <p className="text-[13px] text-ink2">
+                    <p className={css({ fontSize: "13px", color: "ink2" })}>
                       選べる出演者がいません。出演者を招くと選べます。
                     </p>
                   ) : (
                     <div
-                      className="flex flex-wrap gap-2"
+                      className={css({
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "2",
+                      })}
                       aria-invalid={errors.performerIds ? true : undefined}
                       aria-describedby={
                         errors.performerIds
@@ -381,15 +459,34 @@ export function ProgramEditSheet({
                               );
                               touch();
                             }}
-                            className={cn(
-                              "inline-flex h-9 items-center rounded-full px-3 text-[13px] [overflow-wrap:anywhere]",
+                            className={css(
+                              {
+                                display: "inline-flex",
+                                h: "9",
+                                alignItems: "center",
+                                borderRadius: "full",
+                                px: "3",
+                                fontSize: "13px",
+                                overflowWrap: "anywhere",
+                              },
                               on
-                                ? "bg-wine-tint font-bold text-wine shadow-[inset_0_0_0_1.5px_var(--l-wine)]"
-                                : "text-ink2 shadow-[inset_0_0_0_1px_var(--l-line)]",
+                                ? {
+                                    bg: "wineTint",
+                                    fontWeight: "bold",
+                                    color: "wine",
+                                    shadow: "inset 0 0 0 1.5px var(--l-wine)",
+                                  }
+                                : {
+                                    color: "ink2",
+                                    shadow: "inset 0 0 0 1px var(--l-line)",
+                                  },
                             )}
                           >
                             {on && (
-                              <span aria-hidden="true" className="mr-1">
+                              <span
+                                aria-hidden="true"
+                                className={css({ mr: "1" })}
+                              >
                                 ✓
                               </span>
                             )}
@@ -407,10 +504,28 @@ export function ProgramEditSheet({
                 </section>
               </>
             ) : (
-              <div className="flex flex-col gap-1 border-rule border-t px-[18px] py-3.5">
-                <Label htmlFor={ids.title} className="gap-1">
+              <div
+                className={css({
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "1",
+                  borderColor: "rule",
+                  borderTopWidth: "1px",
+                  px: "18px",
+                  py: "3.5",
+                })}
+              >
+                <Label htmlFor={ids.title}>
                   タイトル
-                  <span className="font-medium text-wine text-xs">※必須</span>
+                  <span
+                    className={css({
+                      fontWeight: "medium",
+                      color: "wine",
+                      fontSize: "xs",
+                    })}
+                  >
+                    ※必須
+                  </span>
                 </Label>
                 <Input
                   id={ids.title}
@@ -431,14 +546,36 @@ export function ProgramEditSheet({
               </div>
             )}
 
-            <div className="flex flex-col gap-3.5 border-rule border-t px-[18px] py-3.5">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1">
+            <div
+              className={css({
+                display: "flex",
+                flexDirection: "column",
+                gap: "3.5",
+                borderColor: "rule",
+                borderTopWidth: "1px",
+                px: "18px",
+                py: "3.5",
+              })}
+            >
+              <div
+                className={css({
+                  display: "grid",
+                  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                  gap: "3",
+                })}
+              >
+                <div
+                  className={css({
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "1",
+                  })}
+                >
                   <Label htmlFor={ids.time}>予定時刻</Label>
                   <Input
                     id={ids.time}
                     type="time"
-                    className="font-num"
+
                     value={scheduledTime}
                     aria-invalid={errors.scheduledTime ? true : undefined}
                     onChange={(e) => setScheduledTime(e.target.value)}
@@ -447,7 +584,13 @@ export function ProgramEditSheet({
                     <FieldError>{errors.scheduledTime}</FieldError>
                   )}
                 </div>
-                <div className="flex flex-col gap-1">
+                <div
+                  className={css({
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "1",
+                  })}
+                >
                   <Label htmlFor={ids.duration}>所要（分）</Label>
                   <Input
                     id={ids.duration}
@@ -456,7 +599,7 @@ export function ProgramEditSheet({
                     min={1}
                     max={999}
                     placeholder="1〜999"
-                    className="font-num"
+
                     value={duration}
                     aria-invalid={errors.estimatedDuration ? true : undefined}
                     onChange={(e) => setDuration(e.target.value)}
@@ -466,7 +609,13 @@ export function ProgramEditSheet({
                   )}
                 </div>
               </div>
-              <div className="flex flex-col gap-1">
+              <div
+                className={css({
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "1",
+                })}
+              >
                 <Label htmlFor={ids.note}>備考</Label>
                 <Textarea
                   id={ids.note}
@@ -484,13 +633,24 @@ export function ProgramEditSheet({
                 {errors.note && <FieldError>{errors.note}</FieldError>}
               </div>
               {type !== "performance" && (
-                <p className="text-ink2 text-xs">
+                <p className={css({ color: "ink2", fontSize: "xs" })}>
                   演奏以外は曲目と出演者を持ちません。演奏から切り替えると、入力済みの曲目と出演者は保存時に外れます。
                 </p>
               )}
             </div>
 
-            <div className="mt-auto flex items-center justify-between gap-3 px-[18px] pt-2 pb-7">
+            <div
+              className={css({
+                mt: "auto",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "3",
+                px: "18px",
+                pt: "2",
+                pb: "7",
+              })}
+            >
               {program ? (
                 <Button
                   type="button"
@@ -502,9 +662,9 @@ export function ProgramEditSheet({
               ) : (
                 <span />
               )}
-              <Button type="submit" className="hidden md:inline-flex">
-                {saveLabel}
-              </Button>
+              <div className={css({ display: { base: "none", md: "flex" } })}>
+                <Button type="submit">{saveLabel}</Button>
+              </div>
             </div>
           </fieldset>
         </form>
@@ -540,12 +700,35 @@ function TypeSegment({
 }) {
   const name = useId();
   return (
-    <fieldset className="m-0 grid min-w-0 auto-cols-fr grid-flow-col overflow-hidden rounded-md border-0 p-0 text-[13px] shadow-[inset_0_0_0_1.5px_var(--l-line)]">
-      <legend className="sr-only">種別</legend>
+    <fieldset
+      className={css({
+        m: "0",
+        display: "grid",
+        minW: "0",
+        gridAutoColumns: "minmax(0, 1fr)",
+        gridAutoFlow: "column",
+        overflow: "hidden",
+        borderRadius: "md",
+        borderWidth: "0",
+        p: "0",
+        fontSize: "13px",
+        shadow: "inset 0 0 0 1.5px var(--l-line)",
+      })}
+    >
+      <legend className={css({ srOnly: true })}>種別</legend>
       {PROGRAM_TYPES.map((t) => (
         <label
           key={t}
-          className="flex min-h-10 cursor-pointer items-center justify-center text-ink2 has-[:checked]:bg-wine has-[:checked]:font-bold has-[:checked]:text-ticket has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-inset"
+          className={css({
+            display: "flex",
+            minH: "10",
+            cursor: "pointer",
+            alignItems: "center",
+            justifyContent: "center",
+            color: "ink2",
+            _hasChecked: { bg: "wine", fontWeight: "bold", color: "ticket" },
+            _hasFocusVisible: { ring: "inside" },
+          })}
         >
           <input
             type="radio"
@@ -553,7 +736,7 @@ function TypeSegment({
             value={t}
             checked={t === value}
             onChange={() => onChange(t)}
-            className="sr-only"
+            className={css({ srOnly: true })}
           />
           {PROGRAM_TYPE_LABELS[t]}
         </label>

@@ -476,7 +476,7 @@ pending ──→ accepted
 
 ## 6. 技術スタック
 
-- **フロントエンド**: Next.js 16 + React 19 + Tailwind CSS 4 + shadcn/ui（new-york スタイル）
+- **フロントエンド**: Next.js 16 + React 19 + Panda CSS。UI 部品は自作
 - **API**: Hono（認証ルート `/api/auth/*` と `/api/health` のみ）。データ変更操作は Server Actions で実装する
 - **認証**: Better Auth (Google OAuth)
 - **DB**: SQLite（本番は Turso、`@libsql/client`）+ Drizzle ORM

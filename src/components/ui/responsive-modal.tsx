@@ -7,8 +7,6 @@ import {
   DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -17,20 +15,12 @@ import {
   SheetClose,
   SheetContent,
   SheetDescription,
-  SheetFooter,
-  SheetHeader,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { cn } from "@/lib/utils";
 
 type ResponsiveModalSize = "sm" | "md";
-
-const desktopSizeClass: Record<ResponsiveModalSize, string> = {
-  sm: "sm:max-w-md",
-  md: "",
-};
 
 type ResponsiveModalContextValue = {
   isDesktop: boolean;
@@ -66,92 +56,43 @@ function ResponsiveModal({
   );
 }
 
-type WithoutClassName<T> = Omit<T, "className">;
-
 function ResponsiveModalTrigger(
-  props: WithoutClassName<React.ComponentProps<typeof DialogTrigger>>,
+  props: React.ComponentProps<typeof DialogTrigger>,
 ) {
   const { isDesktop } = useResponsiveModalContext();
   const Trigger = isDesktop ? DialogTrigger : SheetTrigger;
   return <Trigger {...props} />;
 }
 
-function ResponsiveModalClose(
-  props: WithoutClassName<React.ComponentProps<typeof DialogClose>>,
-) {
+function ResponsiveModalClose(props: React.ComponentProps<typeof DialogClose>) {
   const { isDesktop } = useResponsiveModalContext();
   const Close = isDesktop ? DialogClose : SheetClose;
   return <Close {...props} />;
 }
 
-function ResponsiveModalContent({
-  onOpenAutoFocus,
-  children,
-  ...props
-}: WithoutClassName<React.ComponentProps<typeof DialogContent>>) {
+/** 入力欄に飛ばず、題名から読み上げるよう、最初のフォーカスはダイアログ自身に置く */
+function ResponsiveModalContent(
+  props: Omit<
+    React.ComponentProps<typeof DialogContent>,
+    "initialFocus" | "size"
+  >,
+) {
   const { isDesktop, size } = useResponsiveModalContext();
-  const handleOpenAutoFocus = (event: Event) => {
-    if (onOpenAutoFocus) {
-      onOpenAutoFocus(event);
-    } else {
-      event.preventDefault();
-    }
-  };
-
-  if (isDesktop) {
-    return (
-      <DialogContent
-        className={cn("max-h-[85dvh] overflow-y-auto", desktopSizeClass[size])}
-        onOpenAutoFocus={handleOpenAutoFocus}
-        {...props}
-      >
-        {children}
-      </DialogContent>
-    );
-  }
-
-  return (
-    <SheetContent
-      side="bottom"
-      className="max-h-[85dvh] overflow-y-auto rounded-t-lg p-6"
-      onOpenAutoFocus={handleOpenAutoFocus}
-      {...props}
-    >
-      {children}
-    </SheetContent>
+  return isDesktop ? (
+    <DialogContent initialFocus="self" size={size} {...props} />
+  ) : (
+    <SheetContent initialFocus="self" variant="bottom" {...props} />
   );
 }
 
-function ResponsiveModalHeader(
-  props: WithoutClassName<React.ComponentProps<"div">>,
-) {
-  const { isDesktop } = useResponsiveModalContext();
-  if (isDesktop) {
-    return <DialogHeader {...props} />;
-  }
-  return <SheetHeader className="p-0" {...props} />;
-}
-
-function ResponsiveModalFooter(
-  props: WithoutClassName<React.ComponentProps<"div">>,
-) {
-  const { isDesktop } = useResponsiveModalContext();
-  if (isDesktop) {
-    return <DialogFooter {...props} />;
-  }
-  return <SheetFooter className="mt-auto p-0" {...props} />;
-}
-
-function ResponsiveModalTitle(
-  props: WithoutClassName<React.ComponentProps<typeof DialogTitle>>,
-) {
+function ResponsiveModalTitle(props: React.ComponentProps<typeof DialogTitle>) {
   const { isDesktop } = useResponsiveModalContext();
   const Title = isDesktop ? DialogTitle : SheetTitle;
   return <Title {...props} />;
 }
 
 function ResponsiveModalDescription(
-  props: WithoutClassName<React.ComponentProps<typeof DialogDescription>>,
+  props: React.ComponentProps<typeof DialogDescription>,
 ) {
   const { isDesktop } = useResponsiveModalContext();
   const Description = isDesktop ? DialogDescription : SheetDescription;
@@ -163,8 +104,6 @@ export {
   ResponsiveModalClose,
   ResponsiveModalContent,
   ResponsiveModalDescription,
-  ResponsiveModalFooter,
-  ResponsiveModalHeader,
   ResponsiveModalTitle,
   ResponsiveModalTrigger,
 };

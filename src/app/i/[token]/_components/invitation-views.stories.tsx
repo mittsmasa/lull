@@ -6,6 +6,7 @@ import {
 import type { Receipt } from "@/lib/payment";
 import type { InvitationForResponse } from "@/lib/queries/invitations";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
+import { css } from "@/styled-system/css";
 import { InviteShell } from "./invite-parts";
 import { PaymentPanelView } from "./payment-panel-view";
 import type { PaymentPhase } from "./payment-phase";
@@ -298,7 +299,7 @@ export const PaymentUnconfirmed: Story = {
   ),
   decorators: [
     (S) => (
-      <div className="p-[22px]">
+      <div className={css({ p: "22px" })}>
         <S />
       </div>
     ),
@@ -316,7 +317,7 @@ export const PaymentCompleted: Story = {
   ),
   decorators: [
     (S) => (
-      <div className="p-[22px]">
+      <div className={css({ p: "22px" })}>
         <S />
       </div>
     ),
@@ -342,7 +343,7 @@ export const PaymentError: Story = {
   ),
   decorators: [
     (S) => (
-      <div className="p-[22px]">
+      <div className={css({ p: "22px" })}>
         <S />
       </div>
     ),

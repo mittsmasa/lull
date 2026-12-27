@@ -1,17 +1,26 @@
-import { cn } from "@/lib/utils";
+import { css, cx } from "@/styled-system/css";
+import type { SystemStyleObject } from "@/styled-system/types";
 
 /**
  * 骨格の 1 本。文字や部品が入る場所を、罫の色の角丸の棒で示す。
- * 大きさと角の丸みは `className` で決める（例: `h-4 w-1/2`、`h-[46px] w-full rounded-md`）。
- * 骨格は置く場所ごとに形が違うので、ここだけは className で寸法を受け取る。
+ * 大きさと角の丸みは `css` で決める（例: `css.raw({ h: "46px", w: "full" })`）。
+ * 骨格は置く場所ごとに形が違うので、寸法を外から受け取る。
  */
-export function Bone({ className }: { className?: string }) {
+export function Bone({ css: cssProp }: { css?: SystemStyleObject }) {
   return (
     <span
       aria-hidden
-      className={cn(
-        "block h-4 rounded bg-rule motion-safe:animate-pulse",
-        className,
+      className={css(
+        {
+          display: { base: "block" },
+          h: "4",
+          borderRadius: "sm",
+          bg: "rule",
+          _motionSafe: {
+            animation: "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+          },
+        },
+        cssProp,
       )}
     />
   );
@@ -24,44 +33,50 @@ export function Bone({ className }: { className?: string }) {
  */
 export function LoadingRegion({
   subject,
-  className,
+  css: cssProp,
   children,
 }: {
   /** 読み込んでいるもの。「招待」「設定」など */
   subject: string;
-  /** 実物と同じ並びにするための枠の className */
-  className?: string;
+  /** 実物と同じ並びにするための枠のスタイル */
+  css?: SystemStyleObject;
   children: React.ReactNode;
 }) {
   return (
     <div
       role="status"
       aria-busy="true"
-      className={cn("lull-skeleton-in", className)}
+      className={cx("lull-skeleton-in", css(cssProp))}
     >
-      <span className="sr-only">{subject}を読み込んでいます</span>
+      <span className={css({ srOnly: true })}>{subject}を読み込んでいます</span>
       {children}
     </div>
   );
 }
 
 /**
- * 1 行の文字の骨格。実物の文字と同じ大きさと行の高さの class を `text` に渡すと、
+ * 1 行の文字の骨格。実物の文字と同じ大きさと行の高さを `text` に渡すと、
  * 行の箱は実物と同じ高さ（1lh）になり、棒は字の高さ（0.8em）で縦の中央に置かれる。
- * 幅は `className` で決める（例: `<TextBone text="text-[15px]" className="w-24" />`）。
+ * 幅は `css` で決める。
  */
 export function TextBone({
   text,
-  className,
+  css: cssProp,
 }: {
-  /** 実物の文字の大きさと行の高さ（例: `text-xs`、`font-bold text-lg leading-snug`） */
-  text?: string;
+  /** 実物の文字の大きさと行の高さ（例: `css.raw({ fontSize: "xs" })`） */
+  text?: SystemStyleObject;
   /** 棒の幅など */
-  className?: string;
+  css?: SystemStyleObject;
 }) {
   return (
-    <span aria-hidden className={cn("flex h-lh items-center", text)}>
-      <Bone className={cn("h-[0.8em]", className)} />
+    <span
+      aria-hidden
+      className={css(
+        { display: { base: "flex" }, h: "1lh", alignItems: "center" },
+        text,
+      )}
+    >
+      <Bone css={css.raw({ h: "0.8em" }, cssProp)} />
     </span>
   );
 }

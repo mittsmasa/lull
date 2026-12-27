@@ -10,9 +10,9 @@ import {
 } from "@/lib/queries/events";
 import { getInvitationsByEventId } from "@/lib/queries/invitations";
 import { requireSessionForRender } from "@/lib/session";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 import { EventHome } from "../../_components/event-home";
-import { eyebrowClass, surfaceClass } from "../../_components/page-parts";
+import { eyebrowStyle, surfaceStyle } from "../../_components/page-parts";
 
 /** M3 ホーム（段階ごと） */
 export default function EventHomePage(props: PageProps<"/events/[eventId]">) {
@@ -80,10 +80,10 @@ async function EventHomeContent({
 
 /** 段階の帯の丸の幅（済みの段階は ✓ の分だけ広い） */
 const STAGE_WIDTHS = [
-  { stage: "draft", w: "w-[71px]" },
-  { stage: "published", w: "w-14" },
-  { stage: "ongoing", w: "w-14" },
-  { stage: "finished", w: "w-11" },
+  { stage: "draft", w: css.raw({ w: "71px" }) },
+  { stage: "published", w: css.raw({ w: "14" }) },
+  { stage: "ongoing", w: css.raw({ w: "14" }) },
+  { stage: "finished", w: css.raw({ w: "11" }) },
 ];
 
 /**
@@ -95,74 +95,258 @@ function HomeSkeleton() {
   return (
     <LoadingRegion
       subject="ホーム"
-      className="flex flex-col gap-3 pb-6 md:gap-[18px] md:px-8 md:py-6"
+      css={css.raw({
+        display: "flex",
+        flexDirection: "column",
+        gap: { base: "3", md: "18px" },
+        pb: "6",
+        px: { md: "8" },
+        py: { md: "6" },
+      })}
     >
-      <div className="flex flex-col gap-3 px-[18px] md:px-0">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-1 text-xs md:text-[13px]">
+      <div
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: "3",
+          px: { base: "18px", md: "0" },
+        })}
+      >
+        <div
+          className={css({
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "3",
+          })}
+        >
+          <div
+            className={css({
+              display: "flex",
+              alignItems: "center",
+              gap: "1",
+              fontSize: { base: "xs", md: "13px" },
+            })}
+          >
             {STAGE_WIDTHS.map(({ stage, w }, i) => (
-              <span key={stage} className="flex items-center gap-1">
+              <span
+                key={stage}
+                className={css({
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "1",
+                })}
+              >
                 {i > 0 && (
-                  <i aria-hidden className="block h-px w-2.5 bg-line" />
+                  <i
+                    aria-hidden
+                    className={css({
+                      display: "block",
+                      h: "1px",
+                      w: "2.5",
+                      bg: "line",
+                    })}
+                  />
                 )}
-                <Bone className={`h-[calc(1lh+6px)] rounded-full ${w}`} />
+                <Bone
+                  css={css.raw(
+                    { h: "calc(1lh + 6px)", borderRadius: "full" },
+                    w,
+                  )}
+                />
               </span>
             ))}
           </div>
-          <div className="hidden items-center gap-2.5 md:flex">
-            <Bone className="h-11 w-[120px] rounded-md" />
-            <Bone className="h-11 w-[120px] rounded-md" />
+          <div
+            className={css({
+              display: { base: "none", md: "flex" },
+              alignItems: "center",
+              gap: "2.5",
+            })}
+          >
+            <Bone css={css.raw({ h: "11", w: "120px", borderRadius: "md" })} />
+            <Bone css={css.raw({ h: "11", w: "120px", borderRadius: "md" })} />
           </div>
         </div>
-        <div className="flex items-center justify-between gap-3 rounded-[10px] bg-ticket px-3.5 py-3 md:bg-paper md:px-5 md:py-4">
-          <div className="flex min-w-0 flex-1 flex-col">
-            <TextBone text="text-[13px]" className="w-20" />
-            <TextBone text="text-[15px] md:text-lg" className="w-40 md:w-48" />
-            <TextBone text="hidden text-[13px] md:flex" className="w-80" />
+        <div
+          className={css({
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "3",
+            borderRadius: "10px",
+            bg: { base: "ticket", md: "paper" },
+            px: { base: "3.5", md: "5" },
+            py: { base: "3", md: "4" },
+          })}
+        >
+          <div
+            className={css({
+              display: "flex",
+              minW: "0",
+              flex: "1",
+              flexDirection: "column",
+            })}
+          >
+            <TextBone
+              text={css.raw({ fontSize: "13px" })}
+              css={css.raw({ w: "20" })}
+            />
+            <TextBone
+              text={css.raw({ fontSize: { base: "15px", md: "lg" } })}
+              css={css.raw({ w: { base: "40", md: "48" } })}
+            />
+            <TextBone
+              text={css.raw({
+                display: { base: "none", md: "flex" },
+                fontSize: "13px",
+              })}
+              css={css.raw({ w: "80" })}
+            />
           </div>
-          <Bone className="h-9 w-[90px] flex-none rounded-md md:h-11 md:w-[106px]" />
+          <Bone
+            css={css.raw({
+              h: { base: "9", md: "11" },
+              w: { base: "90px", md: "106px" },
+              flex: "none",
+              borderRadius: "md",
+            })}
+          />
         </div>
-        <div className="flex flex-col gap-2.5 md:hidden">
-          <Bone className="h-11 w-full rounded-md" />
-          <Bone className="h-11 w-full rounded-md" />
+        <div
+          className={css({
+            display: { base: "flex", md: "none" },
+            flexDirection: "column",
+            gap: "2.5",
+          })}
+        >
+          <Bone css={css.raw({ h: "11", w: "full", borderRadius: "md" })} />
+          <Bone css={css.raw({ h: "11", w: "full", borderRadius: "md" })} />
         </div>
       </div>
-      <div className="flex flex-col gap-2.5 px-[18px] md:gap-[18px] md:px-0">
-        <div className="grid gap-2.5 md:grid-cols-3 md:gap-3">
-          <div className={cn(surfaceClass, "flex flex-col gap-1 p-4")}>
-            <TextBone text={eyebrowClass} className="w-16" />
-            <TextBone text="text-[26px] leading-tight" className="w-24" />
-            <TextBone text="text-xs" className="w-40" />
-          </div>
-          <div className={cn(surfaceClass, "flex flex-col gap-1.5 p-4")}>
-            <TextBone text={eyebrowClass} className="w-14" />
-            <TextBone text="text-[22px] md:text-[26px]" className="w-28" />
-            <Bone className="h-2 w-full" />
-            <TextBone text="text-xs" className="w-36" />
-          </div>
-          <div className={cn(surfaceClass, "flex flex-col gap-1 p-4")}>
-            <TextBone text={eyebrowClass} className="w-16" />
+      <div
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: { base: "2.5", md: "18px" },
+          px: { base: "18px", md: "0" },
+        })}
+      >
+        <div
+          className={css({
+            display: "grid",
+            gap: { base: "2.5", md: "3" },
+            gridTemplateColumns: { md: "repeat(3, minmax(0, 1fr))" },
+          })}
+        >
+          <div
+            className={css(surfaceStyle, {
+              display: "flex",
+              flexDirection: "column",
+              gap: "1",
+              p: "4",
+            })}
+          >
+            <TextBone text={eyebrowStyle} css={css.raw({ w: "16" })} />
             <TextBone
-              text="text-lg md:text-[26px] md:leading-tight"
-              className="w-40 md:w-16"
+              text={css.raw({ fontSize: "26px", lineHeight: "1.25" })}
+              css={css.raw({ w: "24" })}
             />
-            <TextBone text="hidden text-xs md:flex" className="w-28" />
-            <Bone className="h-[22px] w-20 rounded-full" />
+            <TextBone
+              text={css.raw({ fontSize: "xs" })}
+              css={css.raw({ w: "40" })}
+            />
+          </div>
+          <div
+            className={css(surfaceStyle, {
+              display: "flex",
+              flexDirection: "column",
+              gap: "1.5",
+              p: "4",
+            })}
+          >
+            <TextBone text={eyebrowStyle} css={css.raw({ w: "14" })} />
+            <TextBone
+              text={css.raw({ fontSize: { base: "22px", md: "26px" } })}
+              css={css.raw({ w: "28" })}
+            />
+            <Bone css={css.raw({ h: "2", w: "full" })} />
+            <TextBone
+              text={css.raw({ fontSize: "xs" })}
+              css={css.raw({ w: "36" })}
+            />
+          </div>
+          <div
+            className={css(surfaceStyle, {
+              display: "flex",
+              flexDirection: "column",
+              gap: "1",
+              p: "4",
+            })}
+          >
+            <TextBone text={eyebrowStyle} css={css.raw({ w: "16" })} />
+            <TextBone
+              text={css.raw({
+                fontSize: { base: "lg", md: "26px" },
+                lineHeight: { md: "1.25" },
+              })}
+              css={css.raw({ w: { base: "40", md: "16" } })}
+            />
+            <TextBone
+              text={css.raw({
+                display: { base: "none", md: "flex" },
+                fontSize: "xs",
+              })}
+              css={css.raw({ w: "28" })}
+            />
+            <Bone css={css.raw({ h: "22px", w: "20", borderRadius: "full" })} />
           </div>
         </div>
-        <div className="hidden flex-col gap-2 md:flex">
-          <TextBone text={cn(eyebrowClass, "text-lg")} className="w-36" />
-          <div className="flex flex-col text-[13px]">
-            {["w-24", "w-20", "w-16", "w-28"].map((w, i) => (
+        <div
+          className={css({
+            display: { base: "none", md: "flex" },
+            flexDirection: "column",
+            gap: "2",
+          })}
+        >
+          <TextBone
+            text={css.raw(eyebrowStyle, { fontSize: "lg" })}
+            css={css.raw({ w: "36" })}
+          />
+          <div
+            className={css({
+              display: "flex",
+              flexDirection: "column",
+              fontSize: "13px",
+            })}
+          >
+            {[
+              { key: "a", w: css.raw({ w: "24" }) },
+              { key: "b", w: css.raw({ w: "20" }) },
+              { key: "c", w: css.raw({ w: "16" }) },
+              { key: "d", w: css.raw({ w: "28" }) },
+            ].map(({ key, w }, i) => (
               <div
-                key={w}
-                className="grid grid-cols-[32%_14%_17%_minmax(0,1fr)_auto] items-center border-rule border-b px-2 py-[11px]"
+                key={key}
+                className={css({
+                  display: "grid",
+                  gridTemplateColumns: "32% 14% 17% minmax(0, 1fr) auto",
+                  alignItems: "center",
+                  borderColor: "rule",
+                  borderBottomWidth: "1px",
+                  px: "2",
+                  py: "11px",
+                })}
               >
-                <TextBone className={w} />
-                <Bone className="h-[22px] w-10 rounded-full" />
-                <TextBone className={i % 2 === 0 ? "w-14" : "w-0"} />
-                <TextBone className="w-28" />
-                <TextBone className="w-8" />
+                <TextBone css={w} />
+                <Bone
+                  css={css.raw({ h: "22px", w: "10", borderRadius: "full" })}
+                />
+                <TextBone
+                  css={css.raw(i % 2 === 0 ? { w: "14" } : { w: "0" })}
+                />
+                <TextBone css={css.raw({ w: "28" })} />
+                <TextBone css={css.raw({ w: "8" })} />
               </div>
             ))}
           </div>

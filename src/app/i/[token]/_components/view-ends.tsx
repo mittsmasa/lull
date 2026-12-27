@@ -1,6 +1,7 @@
 import { HandArt } from "@/components/lull/hand-art";
 import { Notice } from "@/components/lull/notice";
 import { formatDateDotPadded, formatDateJa } from "@/lib/format";
+import { css } from "@/styled-system/css";
 import { InviteBand, InviteTab } from "./invite-parts";
 
 /**
@@ -12,14 +13,32 @@ type EndsEvent = { name: string; startDatetime: string };
 
 function EndsBody({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-2.5 px-[22px] pt-6 lg:max-w-[560px] lg:px-16 lg:pt-14">
+    <div
+      className={css({
+        display: "flex",
+        flexDirection: "column",
+        gap: "2.5",
+        px: { base: "22px", lg: "16" },
+        pt: { base: "6", lg: "14" },
+        maxW: { lg: "560px" },
+      })}
+    >
       {children}
     </div>
   );
 }
 
 function EndsTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="font-bold text-lg lg:text-xl">{children}</h2>;
+  return (
+    <h2
+      className={css({
+        fontWeight: "bold",
+        fontSize: { base: "lg", lg: "xl" },
+      })}
+    >
+      {children}
+    </h2>
+  );
 }
 
 /** 下書き: 公開されれば同じ URL で回答できる */
@@ -36,7 +55,7 @@ export function PreparingView({ event }: { event: EndsEvent }) {
       <EndsBody>
         <HandArt art="moon" stars tone="wine" width={88} />
         <EndsTitle>招待状を準備しています</EndsTitle>
-        <p className="text-[13px] text-ink2">
+        <p className={css({ fontSize: "13px", color: "ink2" })}>
           公開されると、この URL
           のまま出欠を回答できるようになります。少し時間をおいて開き直してください。
         </p>
@@ -59,7 +78,7 @@ export function ExpiredView({ event }: { event: EndsEvent }) {
       <EndsBody>
         <HandArt art="moon" size="large" tone="wine" width={104} />
         <EndsTitle>招待リンクの期限が切れました</EndsTitle>
-        <p className="text-[13px] text-ink2">
+        <p className={css({ fontSize: "13px", color: "ink2" })}>
           この発表会は {formatDateJa(event.startDatetime)} に終わりました。
         </p>
       </EndsBody>
@@ -98,10 +117,26 @@ function BareNotice({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 px-6 pt-14 lg:max-w-[560px] lg:px-16 lg:pt-24">
+    <div
+      className={css({
+        display: "flex",
+        flexDirection: "column",
+        gap: "3",
+        px: { base: "6", lg: "16" },
+        pt: { base: "14", lg: "24" },
+        maxW: { lg: "560px" },
+      })}
+    >
       <InviteTab tone="mute">{tab}</InviteTab>
-      <h1 className="font-bold text-lg lg:text-xl">{title}</h1>
-      <p className="text-[13px] text-ink2">{children}</p>
+      <h1
+        className={css({
+          fontWeight: "bold",
+          fontSize: { base: "lg", lg: "xl" },
+        })}
+      >
+        {title}
+      </h1>
+      <p className={css({ fontSize: "13px", color: "ink2" })}>{children}</p>
     </div>
   );
 }

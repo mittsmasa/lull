@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { css } from "@/styled-system/css";
 import { signOutAndReload } from "./sign-out";
 
 /**
@@ -31,10 +32,10 @@ export function AccountMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" aria-label="メニュー">
-          <DotsThree weight="bold" className="size-6" />
+          <DotsThree weight="bold" className={css({ size: "6" })} />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
+      <DropdownMenuContent align="end" width="compact">
         {links.map((link) => (
           <DropdownMenuItem key={link.href} asChild>
             <Link href={link.href} transitionTypes={link.transitionTypes}>

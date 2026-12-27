@@ -15,6 +15,7 @@ import {
   ResponsiveModalTrigger,
 } from "@/components/ui/responsive-modal";
 import { ACTION_UNSENT_MESSAGE, callAction } from "@/lib/call-action";
+import { css } from "@/styled-system/css";
 
 /**
  * 設定の一番下に離して置く削除（下書き・終了のときだけ）。
@@ -30,12 +31,23 @@ export function DeleteEventSection({
   return (
     <section
       aria-labelledby="delete-event-heading"
-      className="flex flex-col items-start gap-2.5 rounded-[10px] p-4 shadow-[inset_0_0_0_1.5px_var(--l-wine)]"
+      className={css({
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "flex-start",
+        gap: "2.5",
+        borderRadius: "10px",
+        p: "4",
+        shadow: "inset 0 0 0 1.5px var(--l-wine)",
+      })}
     >
-      <h2 id="delete-event-heading" className="font-bold text-base text-wine">
+      <h2
+        id="delete-event-heading"
+        className={css({ fontWeight: "bold", fontSize: "base", color: "wine" })}
+      >
         発表会を削除
       </h2>
-      <p className="text-ink2 text-xs">
+      <p className={css({ color: "ink2", fontSize: "xs" })}>
         下書きか終了のときだけ削除できます。招待、回答、受領の記録もすべて消えます。
       </p>
       <DeleteEventDialog eventId={eventId} eventName={eventName} />
@@ -96,7 +108,11 @@ function DeleteEventDialog({
       </ResponsiveModalTrigger>
       <ResponsiveModalContent>
         <form
-          className="flex flex-col gap-3.5"
+          className={css({
+            display: "flex",
+            flexDirection: "column",
+            gap: "3.5",
+          })}
           onSubmit={(event) => {
             event.preventDefault();
             handleDelete();
@@ -104,12 +120,26 @@ function DeleteEventDialog({
         >
           <span
             aria-hidden="true"
-            className="font-cond text-[15px] text-wine tracking-[0.04em]"
+            className={css({
+              textStyle: "cond",
+              fontSize: "15px",
+              color: "wine",
+              letterSpacing: "0.04em",
+            })}
           >
             Delete
           </span>
           <ResponsiveModalTitle asChild>
-            <h2 className="font-bold text-ink text-lg">発表会を削除する</h2>
+            <h2
+              className={css({
+                fontWeight: "bold",
+                color: "ink",
+                fontSize: "lg",
+                lineHeight: { md: "1.375" },
+              })}
+            >
+              発表会を削除する
+            </h2>
           </ResponsiveModalTitle>
           <ResponsiveModalDescription asChild>
             <div>
@@ -138,7 +168,14 @@ function DeleteEventDialog({
               {error}
             </Notice>
           )}
-          <div className="flex flex-col gap-2.5 md:flex-row-reverse md:justify-start">
+          <div
+            className={css({
+              display: "flex",
+              flexDirection: { base: "column", md: "row-reverse" },
+              gap: "2.5",
+              justifyContent: { md: "flex-start" },
+            })}
+          >
             <Button
               type="submit"
               variant="destructive"

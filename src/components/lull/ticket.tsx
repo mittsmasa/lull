@@ -1,4 +1,5 @@
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
+import type { SystemStyleObject } from "@/styled-system/types";
 
 /**
  * 半券。切り取り線（TicketCut）で上下に分ける。
@@ -7,9 +8,10 @@ import { cn } from "@/lib/utils";
 export function Ticket({
   tilt = false,
   raised = false,
-  className,
+  css: cssProp,
   ...props
 }: React.ComponentProps<"div"> & {
+  css?: SystemStyleObject;
   tilt?: boolean;
   /** 紙から少し浮かせる影（招待状側） */
   raised?: boolean;
@@ -17,11 +19,16 @@ export function Ticket({
   return (
     <div
       data-slot="ticket"
-      className={cn(
-        "relative overflow-hidden rounded-md bg-ticket",
-        raised && "shadow-[0_2px_0_rgba(43,34,32,0.12)]",
-        tilt && "-rotate-[1.5deg] motion-reduce:rotate-0",
-        className,
+      className={css(
+        {
+          position: "relative",
+          overflow: "hidden",
+          borderRadius: "md",
+          bg: "ticket",
+        },
+        raised && { shadow: { base: "0 2px 0 rgba(43,34,32,0.12)" } },
+        tilt && { rotate: "-1.5deg", _motionReduce: { rotate: "none" } },
+        cssProp,
       )}
       {...props}
     />
@@ -33,26 +40,57 @@ export function Ticket({
  * 半円の色は置かれた面の色（既定は紙）に合わせる。
  */
 export function TicketCut({
-  className,
+  css: cssProp,
   hole = "paper",
 }: {
-  className?: string;
+  css?: SystemStyleObject;
   /** 半券が置かれた面の色 */
   hole?: "paper" | "wine";
 }) {
-  const holeClass =
+  const holeStyle =
     hole === "wine"
-      ? "before:bg-wine after:bg-wine"
-      : "before:bg-paper after:bg-paper";
+      ? css.raw({
+          _before: { content: '""', bg: "wine" },
+          _after: { content: '""', bg: "wine" },
+        })
+      : css.raw({
+          _before: { content: '""', bg: "paper" },
+          _after: { content: '""', bg: "paper" },
+        });
   return (
     <div
       aria-hidden="true"
-      className={cn(
-        "relative mx-3.5 h-0 border-t-2 border-dashed border-rule",
-        "before:absolute before:-top-3 before:-left-[25px] before:size-[22px] before:rounded-full",
-        "after:absolute after:-top-3 after:-right-[25px] after:size-[22px] after:rounded-full",
-        holeClass,
-        className,
+      className={css(
+        {
+          position: "relative",
+          mx: "3.5",
+          h: "0",
+          borderTopWidth: "2px",
+          borderStyle: "dashed",
+          borderColor: "rule",
+        },
+        {
+          _before: {
+            content: '""',
+            position: "absolute",
+            top: "-3",
+            left: "-25px",
+            size: "22px",
+            borderRadius: "full",
+          },
+        },
+        {
+          _after: {
+            content: '""',
+            position: "absolute",
+            top: "-3",
+            right: "-25px",
+            size: "22px",
+            borderRadius: "full",
+          },
+        },
+        holeStyle,
+        cssProp,
       )}
     />
   );
@@ -69,29 +107,47 @@ export function TicketField({
   label,
   variant = "plain",
   children,
-  className,
+  css: cssProp,
 }: {
   label: string;
   variant?: "plain" | "pass";
   children: React.ReactNode;
-  className?: string;
+  css?: SystemStyleObject;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1", className)}>
+    <div
+      className={css(
+        { display: "flex", minW: "0", flexDirection: "column", gap: "1" },
+        cssProp,
+      )}
+    >
       <span
-        className={cn(
-          "font-num text-[10px] uppercase tracking-[0.08em]",
-          variant === "plain" && "text-ink2",
-          variant === "pass" &&
-            "inline-flex h-5 items-center self-start whitespace-nowrap bg-wine px-2 text-ticket",
+        className={css(
+          {
+            textStyle: "num",
+            fontSize: "10px",
+            textTransform: "uppercase",
+            letterSpacing: "0.08em",
+          },
+          variant === "plain" && { color: "ink2" },
+          variant === "pass" && {
+            display: "inline-flex",
+            h: "5",
+            alignItems: "center",
+            alignSelf: "flex-start",
+            whiteSpace: "nowrap",
+            bg: "wine",
+            px: "2",
+            color: "ticket",
+          },
         )}
       >
         {label}
       </span>
       <span
-        className={cn(
-          "min-w-0 [overflow-wrap:anywhere]",
-          variant === "plain" && "font-bold text-ink",
+        className={css(
+          { minW: "0", overflowWrap: "anywhere" },
+          variant === "plain" && { fontWeight: "bold", color: "ink" },
         )}
       >
         {children}

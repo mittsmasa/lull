@@ -11,6 +11,7 @@ import { selectEventCardFigure } from "@/lib/event-home";
 import { eventPath } from "@/lib/event-routes";
 import { statusLabels, statusVariants } from "@/lib/event-status";
 import { formatDateDot, formatTime } from "@/lib/format";
+import { css } from "@/styled-system/css";
 
 export type EventListItem = {
   id: string;
@@ -24,7 +25,11 @@ export type EventListItem = {
   checkedInCount: number;
 };
 
-const eyebrow = "font-cond text-[15px] tracking-[0.04em]";
+const eyebrow = css.raw({
+  textStyle: "cond",
+  fontSize: "15px",
+  letterSpacing: "0.04em",
+});
 
 /**
  * イベント一覧（M1）。これからの発表会を上に、終わったものは下に畳む。
@@ -38,12 +43,17 @@ export function EventList({ events }: { events: EventListItem[] }) {
   const past = events.filter((e) => e.status === "finished");
 
   return (
-    <div className="flex flex-col gap-3">
+    <div
+      className={css({ display: "flex", flexDirection: "column", gap: "3" })}
+    >
       {upcoming.length > 0 && (
-        <section aria-labelledby="events-upcoming" className="contents">
+        <section
+          aria-labelledby="events-upcoming"
+          className={css({ display: "contents" })}
+        >
           <h2
             id="events-upcoming"
-            className={`${eyebrow} text-wine md:text-ink2`}
+            className={css(eyebrow, { color: { base: "wine", md: "ink2" } })}
           >
             Upcoming
           </h2>
@@ -53,22 +63,29 @@ export function EventList({ events }: { events: EventListItem[] }) {
       {past.length > 0 && (
         <section
           aria-labelledby="events-past"
-          className="mt-2 flex flex-col gap-3"
+          className={css({
+            mt: "2",
+            display: "flex",
+            flexDirection: "column",
+            gap: "3",
+          })}
         >
-          <h2 id="events-past" className={`${eyebrow} text-ink2`}>
-            Past ・ <span className="font-num">{past.length}</span>
+          <h2 id="events-past" className={css(eyebrow, { color: "ink2" })}>
+            Past ・{" "}
+            <span className={css({ textStyle: "num" })}>{past.length}</span>
           </h2>
           {showPast && <EventGrid events={past} />}
-          <Button
-            variant="link"
-            className="h-auto self-start px-0 text-[13px] text-ink2"
-            aria-expanded={showPast}
-            onClick={() => setShowPast((v) => !v)}
-          >
-            {showPast
-              ? "終わった発表会を隠す"
-              : `終わった発表会（${past.length}）を表示`}
-          </Button>
+          <div className={css({ display: "flex", alignSelf: "flex-start" })}>
+            <Button
+              variant="quietLink"
+              aria-expanded={showPast}
+              onClick={() => setShowPast((v) => !v)}
+            >
+              {showPast
+                ? "終わった発表会を隠す"
+                : `終わった発表会（${past.length}）を表示`}
+            </Button>
+          </div>
         </section>
       )}
     </div>
@@ -77,7 +94,13 @@ export function EventList({ events }: { events: EventListItem[] }) {
 
 function EventGrid({ events }: { events: EventListItem[] }) {
   return (
-    <ul className="grid gap-2.5 md:grid-cols-2 md:gap-4">
+    <ul
+      className={css({
+        display: "grid",
+        gap: { base: "2.5", md: "4" },
+        gridTemplateColumns: { md: "repeat(2, minmax(0, 1fr))" },
+      })}
+    >
       {events.map((event) => (
         <li key={event.id}>
           <EventCard event={event} />
@@ -93,9 +116,26 @@ function EventCard({ event }: { event: EventListItem }) {
     <Link
       href={eventPath(event.id)}
       transitionTypes={[NAV_FORWARD]}
-      className="flex h-full flex-col gap-2.5 rounded-[10px] bg-ticket p-4 transition-shadow hover:shadow-[inset_0_0_0_1.5px_var(--l-line)] md:bg-paper"
+      className={css({
+        display: "flex",
+        h: "full",
+        flexDirection: "column",
+        gap: "2.5",
+        borderRadius: "10px",
+        bg: { base: "ticket", md: "paper" },
+        p: "4",
+        transition: "shadow",
+        _hover: { shadow: "inset 0 0 0 1.5px var(--l-line)" },
+      })}
     >
-      <div className="flex items-center justify-between gap-2.5">
+      <div
+        className={css({
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "2.5",
+        })}
+      >
         <Badge variant={statusVariants[event.status]}>
           {statusLabels[event.status]}
         </Badge>
@@ -103,15 +143,35 @@ function EventCard({ event }: { event: EventListItem }) {
           {event.role === "organizer" ? "主催" : "出演"}
         </Badge>
       </div>
-      <span className="font-bold text-base leading-snug [overflow-wrap:anywhere]">
+      <span
+        className={css({
+          fontWeight: "bold",
+          fontSize: "base",
+          lineHeight: "1.375",
+          overflowWrap: "anywhere",
+        })}
+      >
         {event.name}
       </span>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-ink2 text-xs">
-        <span className="font-num">
+      <div
+        className={css({
+          mt: "auto",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gapX: "3",
+          gapY: "1",
+          color: "ink2",
+          fontSize: "xs",
+        })}
+      >
+        <span className={css({ textStyle: "num" })}>
           {formatDateDot(event.startDatetime)} {formatTime(event.startDatetime)}
         </span>
         <span>
-          {figure.label} <span className="font-num">{figure.value}</span>{" "}
+          {figure.label}{" "}
+          <span className={css({ textStyle: "num" })}>{figure.value}</span>{" "}
           {figure.unit}
         </span>
       </div>
@@ -128,17 +188,40 @@ function EventCard({ event }: { event: EventListItem }) {
 
 function NoEvents() {
   return (
-    <div className="flex flex-col items-start gap-2.5 pt-12 pb-7">
-      <span className={`${eyebrow} text-wine`}>No events yet</span>
-      <p className="font-bold text-xl leading-snug">
+    <div
+      className={css({
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "flex-start",
+        gap: "2.5",
+        pt: "12",
+        pb: "7",
+      })}
+    >
+      <span className={css(eyebrow, { color: "wine" })}>No events yet</span>
+      <p
+        className={css({
+          fontWeight: "bold",
+          fontSize: "xl",
+          lineHeight: "1.375",
+        })}
+      >
         参加している発表会はありません
       </p>
-      <p className="text-[13px] text-ink2">
+      <p className={css({ fontSize: "13px", color: "ink2" })}>
         主催するなら、ここから作成できます。出演するなら、主催者から届く参加リンクを開いてください。
       </p>
-      <Button asChild className="mt-2 w-full md:w-auto">
-        <Link href="/events/new">発表会を作る</Link>
-      </Button>
+      <div
+        className={css({
+          mt: "2",
+          display: "flex",
+          w: { base: "full", md: "auto" },
+        })}
+      >
+        <Button asChild width="full">
+          <Link href="/events/new">発表会を作る</Link>
+        </Button>
+      </div>
     </div>
   );
 }

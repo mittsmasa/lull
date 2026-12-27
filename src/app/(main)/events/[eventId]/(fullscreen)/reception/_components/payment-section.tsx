@@ -9,7 +9,8 @@ import {
   type PayQrState,
   payErrorHint,
 } from "@/lib/reception";
-import { linkClass } from "./reception-parts";
+import { css } from "@/styled-system/css";
+import { linkStyle } from "./reception-parts";
 
 /**
  * グループ表示の「お支払い」（.la-surface.is-tight）。
@@ -59,29 +60,61 @@ export function PaymentSection({
   return (
     <section
       aria-label="お支払い"
-      className="flex flex-col gap-2.5 rounded-[10px] bg-ticket px-3.5 py-3 md:shadow-[0_0_0_1px_var(--l-rule)]"
+      className={css({
+        display: "flex",
+        flexDirection: "column",
+        gap: "2.5",
+        borderRadius: "10px",
+        bg: "ticket",
+        px: "3.5",
+        py: "3",
+        shadow: { md: "0 0 0 1px var(--l-rule)" },
+      })}
     >
-      <div className="flex items-center justify-between gap-2.5">
-        <h3 className="font-bold text-[14px]">お支払い</h3>
+      <div
+        className={css({
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "2.5",
+        })}
+      >
+        <h3 className={css({ fontWeight: "bold", fontSize: "14px" })}>
+          お支払い
+        </h3>
         {status}
       </div>
-      <dl className="flex flex-col gap-0.5 text-[12px] text-ink2">
-        <div className="flex flex-wrap gap-x-1.5">
+      <dl
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: "0.5",
+          fontSize: "12px",
+          color: "ink2",
+        })}
+      >
+        <div
+          className={css({ display: "flex", flexWrap: "wrap", gapX: "1.5" })}
+        >
           <dt>請求</dt>
           <dd>
-            <span className="text-ink">
-              <span className="font-num">{formatYenNumber(billing.total)}</span>{" "}
+            <span className={css({ color: "ink" })}>
+              <span className={css({ textStyle: "num" })}>
+                {formatYenNumber(billing.total)}
+              </span>{" "}
               円
             </span>
             {breakdown.length > 0 && `（${breakdown.join(" + ")}）`}
           </dd>
         </div>
         {paid && (
-          <div className="flex flex-wrap gap-x-1.5">
+          <div
+            className={css({ display: "flex", flexWrap: "wrap", gapX: "1.5" })}
+          >
             <dt>受領</dt>
             <dd>
-              <span className="text-ink">
-                <span className="font-num">
+              <span className={css({ color: "ink" })}>
+                <span className={css({ textStyle: "num" })}>
                   {formatYenNumber(received.paidAmount)}
                 </span>{" "}
                 円
@@ -93,11 +126,11 @@ export function PaymentSection({
       </dl>
 
       {fullyPaid ? (
-        <p className="text-[12px] text-ink2">
+        <p className={css({ fontSize: "12px", color: "ink2" })}>
           受領の取り消しは、招待の画面の「入金済みを解除」からできます。
         </p>
       ) : !canReceive ? (
-        <p className="text-[12px] text-ink2">
+        <p className={css({ fontSize: "12px", color: "ink2" })}>
           発表会は終了したため、会費は受け取れません。
         </p>
       ) : confirming ? (
@@ -118,42 +151,55 @@ export function PaymentSection({
             </Notice>
           )}
           {canUseCheckout ? (
-            <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
-              <Button
-                variant="outline"
-                className="w-full md:flex-1"
-                disabled={pending || qr.mode === "creating"}
-                aria-busy={qr.mode === "creating"}
-                onClick={onShowQr}
-              >
-                {qr.mode === "creating"
-                  ? "決済 QR を準備しています…"
-                  : qr.mode === "error"
-                    ? "もう一度 決済 QR を出す"
-                    : paid
-                      ? "差額の決済 QR を出す"
-                      : "決済 QR を出す"}
-              </Button>
+            <div
+              className={css({
+                display: "flex",
+                flexDirection: { base: "column", md: "row" },
+                gap: { base: "2", md: "3" },
+                alignItems: { md: "center" },
+              })}
+            >
+              <div className={css({ display: "flex", flex: { md: "1" } })}>
+                <Button
+                  variant="outline"
+                  width="full"
+                  disabled={pending || qr.mode === "creating"}
+                  aria-busy={qr.mode === "creating"}
+                  onClick={onShowQr}
+                >
+                  {qr.mode === "creating"
+                    ? "決済 QR を準備しています…"
+                    : qr.mode === "error"
+                      ? "もう一度 決済 QR を出す"
+                      : paid
+                        ? "差額の決済 QR を出す"
+                        : "決済 QR を出す"}
+                </Button>
+              </div>
               <button
                 type="button"
                 disabled={pending}
                 onClick={() => setConfirming(true)}
-                className={`${linkClass} self-start md:self-auto`}
+                className={css(linkStyle, {
+                  alignSelf: { base: "flex-start", md: "auto" },
+                })}
               >
-                <span className="md:hidden">決済 QR が使えないとき: </span>
+                <span className={css({ display: { md: "none" } })}>
+                  決済 QR が使えないとき:{" "}
+                </span>
                 電子決済で受領を記録
               </button>
             </div>
           ) : (
             <>
-              <p className="text-[12px] text-ink2">
+              <p className={css({ fontSize: "12px", color: "ink2" })}>
                 {stripeEnabled
                   ? `決済 QR は ${formatYenJa(STRIPE_MIN_AMOUNT_JPY)}以上のときに使えます。`
                   : "この会では決済 QR を使えません。"}
               </p>
               <Button
                 variant="outline"
-                className="w-full"
+                width="full"
                 disabled={pending}
                 onClick={() => setConfirming(true)}
               >
@@ -184,12 +230,22 @@ export function ReceiveElectronicConfirm({
   onCancel: () => void;
 }) {
   return (
-    <div className="flex flex-col gap-2 rounded-lg bg-paper px-3 py-2.5">
-      <p className="text-[13px]">
-        <span className="font-num">{formatYenJa(amount)}</span>
+    <div
+      className={css({
+        display: "flex",
+        flexDirection: "column",
+        gap: "2",
+        borderRadius: "lg",
+        bg: "paper",
+        px: "3",
+        py: "2.5",
+      })}
+    >
+      <p className={css({ fontSize: "13px" })}>
+        <span className={css({ textStyle: "num" })}>{formatYenJa(amount)}</span>
         を電子決済で受け取った記録にします。受付では取り消せません。
       </p>
-      <div className="flex gap-2">
+      <div className={css({ display: "flex", gap: "2" })}>
         <Button size="sm" disabled={pending} onClick={onConfirm}>
           記録する
         </Button>

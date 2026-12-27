@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
+import { css } from "@/styled-system/css";
 import { GuestInvitationTicket } from "./guest-invitation-ticket";
 
 /** G5 トップの「この端末で開いた招待状」 */
@@ -16,7 +17,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="w-[334px] bg-paper p-4">
+      <div className={css({ w: "334px", bg: "paper", p: "4" })}>
         <Story />
       </div>
     ),

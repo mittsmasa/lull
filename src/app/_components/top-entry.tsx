@@ -16,6 +16,7 @@ import {
   resolveGuestSummary,
 } from "@/lib/guest-summary";
 import { client } from "@/lib/rpc";
+import { css } from "@/styled-system/css";
 
 const FEATURES = [
   { label: "招待", text: "ゲストにリンクを送り、出欠と人数を集める" },
@@ -70,7 +71,14 @@ export function TopEntry({ callbackURL }: { callbackURL: string }) {
   const summary = useGuestInvitationSummary(token);
 
   return (
-    <div className="flex flex-1 flex-col gap-[18px] lg:flex-none">
+    <div
+      className={css({
+        display: "flex",
+        flex: { base: "1", lg: "none" },
+        flexDirection: "column",
+        gap: "18px",
+      })}
+    >
       {token && summary ? (
         <GuestInvitationTicket
           token={token}
@@ -78,28 +86,70 @@ export function TopEntry({ callbackURL }: { callbackURL: string }) {
           onDismiss={() => forgetGuestToken(token)}
         />
       ) : (
-        <ul className="flex flex-col gap-1.5 lg:hidden">
+        <ul
+          className={css({
+            display: { base: "flex", lg: "none" },
+            flexDirection: "column",
+            gap: "1.5",
+          })}
+        >
           {FEATURES.map((f) => (
-            <li key={f.label} className="flex items-center gap-2.5">
-              <span className="shrink-0 rounded-full bg-wine px-2.5 py-0.5 font-bold text-ticket text-xs">
+            <li
+              key={f.label}
+              className={css({
+                display: "flex",
+                alignItems: "center",
+                gap: "2.5",
+              })}
+            >
+              <span
+                className={css({
+                  flexShrink: "0",
+                  borderRadius: "full",
+                  bg: "wine",
+                  px: "2.5",
+                  py: "0.5",
+                  fontWeight: "bold",
+                  color: "ticket",
+                  fontSize: "xs",
+                })}
+              >
                 {f.label}
               </span>
-              <span className="text-[13px] text-ink2">{f.text}</span>
+              <span className={css({ fontSize: "13px", color: "ink2" })}>
+                {f.text}
+              </span>
             </li>
           ))}
         </ul>
       )}
       <section
         aria-labelledby="sign-in-title"
-        className="mt-auto flex flex-col gap-2 lg:mt-0 lg:gap-3.5 lg:rounded-[10px] lg:bg-ticket lg:p-7"
+        className={css({
+          mt: { base: "auto", lg: "0" },
+          display: "flex",
+          flexDirection: "column",
+          gap: { base: "2", lg: "3.5" },
+          borderRadius: { lg: "10px" },
+          bg: { lg: "ticket" },
+          p: { lg: "7" },
+        })}
       >
         <h2
           id="sign-in-title"
-          className={
+          className={css(
             token
-              ? "text-ink2 text-xs lg:font-bold lg:text-ink lg:text-lg"
-              : "sr-only lg:not-sr-only lg:font-bold lg:text-lg"
-          }
+              ? {
+                  color: { base: "ink2", lg: "ink" },
+                  fontSize: { base: "xs", lg: "lg" },
+                  fontWeight: { lg: "bold" },
+                }
+              : {
+                  srOnly: { base: true, lg: false },
+                  fontWeight: { lg: "bold" },
+                  fontSize: { lg: "lg" },
+                },
+          )}
         >
           主催者・出演者の方
         </h2>
@@ -107,7 +157,7 @@ export function TopEntry({ callbackURL }: { callbackURL: string }) {
           callbackURL={callbackURL}
           variant={token ? "outline" : "default"}
         />
-        <p className="text-ink2 text-xs">
+        <p className={css({ color: "ink2", fontSize: "xs" })}>
           招待状を受け取ったゲストの方はログイン不要です。届いたリンクから開いてください。
         </p>
       </section>

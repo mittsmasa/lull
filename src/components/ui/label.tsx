@@ -1,20 +1,53 @@
-"use client";
-
-import { Label as LabelPrimitive } from "radix-ui";
 import type * as React from "react";
-import { cn } from "@/lib/utils";
+import type { Unstyled } from "@/components/ui/types";
+import { cva } from "@/styled-system/css";
+import type { RecipeVariantProps } from "@/styled-system/types";
+
+const labelVariants = cva({
+  base: { userSelect: "none" },
+  variants: {
+    variant: {
+      default: {
+        display: "flex",
+        alignItems: "center",
+        gap: "1",
+        fontSize: "13px",
+        fontWeight: "bold",
+        lineHeight: "1",
+      },
+      /** FormField の枠の中 */
+      field: {
+        display: "flex",
+        alignItems: "center",
+        gap: "1",
+        fontSize: "13px",
+        fontWeight: "bold",
+        lineHeight: "1.5",
+      },
+      /** スイッチの横に添える、控えめなラベル */
+      quiet: {
+        display: "flex",
+        alignItems: "center",
+        fontSize: "13px",
+        color: "ink2",
+        fontWeight: "normal",
+      },
+      /** 画面には出さず、読み上げだけに使う */
+      hidden: { srOnly: true },
+    },
+  },
+  defaultVariants: { variant: "default" },
+});
 
 function Label({
-  className,
+  variant,
   ...props
-}: React.ComponentProps<typeof LabelPrimitive.Root>) {
+}: Unstyled<React.ComponentProps<"label">> &
+  RecipeVariantProps<typeof labelVariants>) {
   return (
-    <LabelPrimitive.Root
+    <label
       data-slot="label"
-      className={cn(
-        "flex items-center gap-2 text-[13px] leading-none font-bold select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
-        className,
-      )}
+      className={labelVariants({ variant })}
       {...props}
     />
   );

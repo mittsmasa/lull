@@ -4,14 +4,14 @@ import { Ticket, TicketCut, TicketField } from "@/components/lull/ticket";
 import { formatDateDotPadded, formatMonthDayDot } from "@/lib/format";
 import type { InvitationForResponse } from "@/lib/queries/invitations";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 import { EventDetailsWide, openStartLabel } from "./event-details";
 import { admitCount, answerSummary, partyLabel } from "./guest-party";
 import {
   dottedTop,
   InviteBand,
   InviteBody,
-  inviteLinkClass,
+  inviteLinkStyle,
 } from "./invite-parts";
 import { ProgramSection } from "./program-section";
 
@@ -38,34 +38,78 @@ export function AdmissionPass({
   const { event } = invitation;
   return (
     <Ticket tilt raised aria-label="入場パス">
-      <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 px-4 py-3.5">
-        <TicketField variant="pass" label="Guest" className="col-span-2">
-          <span className="font-bold text-[15px] lg:text-base">
+      <div
+        className={css({
+          display: "grid",
+          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+          gapX: "3",
+          gapY: "2.5",
+          px: "4",
+          py: "3.5",
+        })}
+      >
+        <TicketField
+          variant="pass"
+          label="Guest"
+          css={css.raw({ gridColumn: "span 2 / span 2" })}
+        >
+          <span
+            className={css({
+              fontWeight: "bold",
+              fontSize: { base: "15px", lg: "base" },
+            })}
+          >
             {partyLabel(invitation)}
           </span>
         </TicketField>
         <TicketField variant="pass" label="Date">
-          <span className="font-num text-sm">
+          <span className={css({ textStyle: "num", fontSize: "sm" })}>
             {formatMonthDayDot(event.startDatetime)}
           </span>
         </TicketField>
         <TicketField variant="pass" label="Open / Start">
-          <span className="font-num text-sm">{openStartLabel(event)}</span>
+          <span className={css({ textStyle: "num", fontSize: "sm" })}>
+            {openStartLabel(event)}
+          </span>
         </TicketField>
-        <TicketField variant="pass" label="Place" className="col-span-2">
-          <span className="text-[13px]">{event.venue}</span>
+        <TicketField
+          variant="pass"
+          label="Place"
+          css={css.raw({ gridColumn: "span 2 / span 2" })}
+        >
+          <span className={css({ fontSize: "13px" })}>{event.venue}</span>
         </TicketField>
       </div>
       <TicketCut />
-      <div className="flex items-center gap-3.5 px-4 py-3.5">
+      <div
+        className={css({
+          display: "flex",
+          alignItems: "center",
+          gap: "3.5",
+          px: "4",
+          py: "3.5",
+        })}
+      >
         <QrCode path={qrPath} size={92} alt="入場用の QR コード" />
-        <span className="flex flex-col gap-1">
-          <span className="font-cond text-[26px] text-wine lg:text-[28px]">
+        <span
+          className={css({
+            display: "flex",
+            flexDirection: "column",
+            gap: "1",
+          })}
+        >
+          <span
+            className={css({
+              textStyle: "cond",
+              fontSize: { base: "26px", lg: "28px" },
+              color: "wine",
+            })}
+          >
             Admit {admitCount(invitation)}
           </span>
-          <span className="text-xs leading-[1.6]">
+          <span className={css({ fontSize: "xs", lineHeight: "1.6" })}>
             当日、受付でお見せください。
-            <span className="hidden lg:inline">
+            <span className={css({ display: { base: "none", lg: "inline" } })}>
               <br />
               スマホで開いても同じパスです。
             </span>
@@ -88,24 +132,48 @@ export function AnswerSummary({
   return (
     <section
       aria-labelledby="your-answer-title"
-      className={cn(
-        dottedTop,
-        "flex flex-col gap-1.5 lg:gap-2 lg:rounded-lg lg:border-0 lg:bg-ticket lg:p-[18px]",
-      )}
+      className={css(dottedTop, {
+        display: "flex",
+        flexDirection: "column",
+        gap: { base: "1.5", lg: "2" },
+        borderRadius: { lg: "lg" },
+        borderWidth: { lg: "0" },
+        bg: { lg: "ticket" },
+        p: { lg: "18px" },
+      })}
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="your-answer-title" className="font-bold">
+      <div
+        className={css({
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "3",
+        })}
+      >
+        <h2 id="your-answer-title" className={css({ fontWeight: "bold" })}>
           あなたの回答
         </h2>
         {answerHref && (
-          <Link href={answerHref} scroll={false} className={inviteLinkClass}>
+          <Link
+            href={answerHref}
+            scroll={false}
+            className={css(inviteLinkStyle)}
+          >
             変更する
           </Link>
         )}
       </div>
-      <p className="text-[13px] text-ink2">{answerSummary(invitation)}</p>
+      <p className={css({ fontSize: "13px", color: "ink2" })}>
+        {answerSummary(invitation)}
+      </p>
       {invitation.guestEmail && (
-        <p className="hidden text-ink2 text-xs lg:block">
+        <p
+          className={css({
+            display: { base: "none", lg: "block" },
+            color: "ink2",
+            fontSize: "xs",
+          })}
+        >
           確認メールを {invitation.guestEmail} に送りました。
         </p>
       )}

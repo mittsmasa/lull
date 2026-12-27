@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { PageTransition } from "@/components/lull/transitions";
+import { css } from "@/styled-system/css";
 import { SideNavFallback } from "../_components/event-nav";
 import { NavPart } from "../_components/nav-part";
 
@@ -15,13 +16,32 @@ export default function EventAppLayout({
 }: LayoutProps<"/events/[eventId]">) {
   return (
     <PageTransition>
-      <div className="min-h-dvh md:flex">
-        <div className="sticky top-0 hidden h-dvh w-[232px] flex-none overflow-y-auto bg-paper md:block">
+      <div className={css({ minH: "100dvh", display: { md: "flex" } })}>
+        <div
+          className={css({
+            position: "sticky",
+            top: "0",
+            display: { base: "none", md: "block" },
+            h: "100dvh",
+            w: "232px",
+            flex: "none",
+            overflowY: "auto",
+            bg: "paper",
+          })}
+        >
           <Suspense fallback={<SideNavFallback />}>
             <NavPart params={params} part="side" />
           </Suspense>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col md:bg-ticket">
+        <div
+          className={css({
+            display: "flex",
+            minW: "0",
+            flex: "1",
+            flexDirection: "column",
+            bg: { md: "ticket" },
+          })}
+        >
           {children}
         </div>
       </div>

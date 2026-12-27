@@ -20,7 +20,7 @@ import {
   guestInvitationCopiedMessage,
 } from "@/lib/invitation-copy";
 import { buildShareUrl } from "@/lib/share-url";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 
 const HINT =
   "あなたの一覧で見分けるための名前です。回答があれば、回答者の名前に置き換わります。";
@@ -94,22 +94,34 @@ export function IssueInvitationForm({
 
   if (layout === "inline") {
     return (
-      <form onSubmit={handleSubmit} className="flex flex-col items-end gap-1">
-        <div className="flex items-center gap-3">
-          <Label htmlFor={inputId} className="sr-only">
+      <form
+        onSubmit={handleSubmit}
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "flex-end",
+          gap: "1",
+        })}
+      >
+        <div
+          className={css({ display: "flex", alignItems: "center", gap: "3" })}
+        >
+          <Label htmlFor={inputId} variant="hidden">
             宛名（任意）
           </Label>
-          <Input
-            id={inputId}
-            name="guestName"
-            maxLength={100}
-            autoComplete="off"
-            placeholder="宛名（任意）"
-            className="w-60"
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? errorId : undefined}
-            title={HINT}
-          />
+          <div className={css({ display: "flex", w: "60" })}>
+            <Input
+              id={inputId}
+              name="guestName"
+              maxLength={100}
+              autoComplete="off"
+              placeholder="宛名（任意）"
+
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? errorId : undefined}
+              title={HINT}
+            />
+          </div>
           <Button type="submit" disabled={isPending}>
             {isPending ? "作っています…" : "リンクを作ってコピー"}
           </Button>
@@ -120,8 +132,13 @@ export function IssueInvitationForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
-      <div className="flex flex-col gap-1">
+    <form
+      onSubmit={handleSubmit}
+      className={css({ display: "flex", flexDirection: "column", gap: "3.5" })}
+    >
+      <div
+        className={css({ display: "flex", flexDirection: "column", gap: "1" })}
+      >
         <Label htmlFor={inputId}>宛名（任意）</Label>
         <Input
           id={inputId}
@@ -130,14 +147,16 @@ export function IssueInvitationForm({
           autoComplete="off"
           placeholder="例: 田中さん"
           aria-invalid={error ? true : undefined}
-          aria-describedby={cn(hintId, error && errorId)}
+          aria-describedby={[hintId, error && errorId]
+            .filter(Boolean)
+            .join(" ")}
         />
         {error && <FieldError id={errorId}>{error}</FieldError>}
-        <p id={hintId} className="text-ink2 text-xs">
+        <p id={hintId} className={css({ color: "ink2", fontSize: "xs" })}>
           {HINT}
         </p>
       </div>
-      <Button type="submit" size="lg" disabled={isPending} className="w-full">
+      <Button type="submit" size="lg" disabled={isPending} width="full">
         {isPending ? "作っています…" : "リンクを作ってコピー"}
       </Button>
     </form>
@@ -157,18 +176,38 @@ export function IssueInvitationDialog({
   return (
     <ResponsiveModal open={open} onOpenChange={onOpenChange} size="sm">
       <ResponsiveModalContent>
-        <div className="flex flex-col gap-3.5">
+        <div
+          className={css({
+            display: "flex",
+            flexDirection: "column",
+            gap: "3.5",
+          })}
+        >
           <span
             aria-hidden="true"
-            className="font-cond text-[15px] text-wine tracking-[0.04em]"
+            className={css({
+              textStyle: "cond",
+              fontSize: "15px",
+              color: "wine",
+              letterSpacing: "0.04em",
+            })}
           >
             New invitation
           </span>
           <ResponsiveModalTitle asChild>
-            <h2 className="font-bold text-ink text-xl">招待を作る</h2>
+            <h2
+              className={css({
+                fontWeight: "bold",
+                color: "ink",
+                fontSize: "xl",
+                lineHeight: { md: "1.375" },
+              })}
+            >
+              招待を作る
+            </h2>
           </ResponsiveModalTitle>
           <ResponsiveModalDescription asChild>
-            <p className="sr-only">
+            <p className={css({ srOnly: true })}>
               宛名を入れてリンクを作ると、招待文がコピーされます
             </p>
           </ResponsiveModalDescription>
@@ -179,7 +218,7 @@ export function IssueInvitationDialog({
           />
           <Button
             variant="quiet"
-            className="w-full"
+            width="full"
             onClick={() => onOpenChange(false)}
           >
             キャンセル

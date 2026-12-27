@@ -1,5 +1,6 @@
 import { useId } from "react";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
+import type { SystemStyleObject } from "@/styled-system/types";
 
 /**
  * 招待状側の手描きの線画。管理画面・受付では使わない。
@@ -51,7 +52,7 @@ export type HandArtProps = {
   /** 線の太さ（viewBox 単位） */
   strokeWidth?: number;
   width: number;
-  className?: string;
+  css?: SystemStyleObject;
 } & (
   | ({ art: "cheers" } & CheersParts)
   | { art: "piano"; pedal?: boolean; lid?: boolean }
@@ -116,10 +117,10 @@ export function HandArt(props: HandArtProps) {
       width={props.width}
       height={Math.round((props.width * vh) / vw)}
       viewBox={`0 0 ${vw} ${vh}`}
-      className={cn(
-        "pointer-events-none fill-none",
-        props.tone === "wine" ? "stroke-wine" : "stroke-ticket",
-        props.className,
+      className={css(
+        { pointerEvents: "none", fill: "none" },
+        props.tone === "wine" ? { stroke: "wine" } : { stroke: "ticket" },
+        props.css,
       )}
       strokeWidth={props.strokeWidth ?? 1.8}
       strokeLinecap="round"

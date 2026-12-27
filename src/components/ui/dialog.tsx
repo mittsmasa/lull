@@ -1,143 +1,131 @@
 "use client";
 
 import { X } from "@phosphor-icons/react";
-import { Dialog as DialogPrimitive } from "radix-ui";
 import type * as React from "react";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import {
+  ModalClose,
+  ModalContent,
+  type ModalContentProps,
+  ModalDescription,
+  ModalRoot,
+  type ModalTextProps,
+  ModalTitle,
+  ModalTrigger,
+} from "@/components/ui/modal";
+import type { Unstyled } from "@/components/ui/types";
+import { css } from "@/styled-system/css";
 
-function Dialog({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
-}
-
-function DialogTrigger({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
-  return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
-}
-
-function DialogPortal({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Portal>) {
-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
-}
-
-function DialogClose({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Close>) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
-}
-
-function DialogOverlay({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
-  return (
-    <DialogPrimitive.Overlay
-      data-slot="dialog-overlay"
-      className={cn(
-        "fixed inset-0 z-50 bg-ink/40 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
+const Dialog = ModalRoot;
+const DialogTrigger = ModalTrigger;
+const DialogClose = ModalClose;
 
 function DialogContent({
-  className,
-  children,
-  showCloseButton = true,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content> & {
-  showCloseButton?: boolean;
-}) {
-  return (
-    <DialogPortal data-slot="dialog-portal">
-      <DialogOverlay />
-      <DialogPrimitive.Content
-        data-slot="dialog-content"
-        className={cn(
-          "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl bg-ticket p-[22px] shadow-[0_12px_32px_rgba(43,34,32,0.18)] duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
-          className,
-        )}
-        {...props}
-      >
-        {children}
-        {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot="dialog-close"
-            className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
-          >
-            <X />
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
-        )}
-      </DialogPrimitive.Content>
-    </DialogPortal>
-  );
-}
-
-function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="dialog-header"
-      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
-      {...props}
-    />
-  );
-}
-
-function DialogFooter({
-  className,
-  showCloseButton = false,
+  size = "md",
   children,
   ...props
-}: React.ComponentProps<"div"> & {
-  showCloseButton?: boolean;
+}: ModalContentProps & {
+  size?: "sm" | "md";
+  initialFocus?: "first" | "self";
 }) {
   return (
-    <div
-      data-slot="dialog-footer"
-      className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
-        className,
+    <ModalContent
+      slot="dialog"
+      css={css.raw(
+        {
+          top: "50%",
+          left: "50%",
+          display: "grid",
+          w: "full",
+          maxH: "85dvh",
+          maxW: { base: "calc(100% - 2rem)" },
+          overflowY: "auto",
+          gap: "4",
+          borderRadius: "xl",
+          bg: "ticket",
+          p: "22px",
+          shadow: "0 12px 32px rgba(43,34,32,0.18)",
+          _closed: { animation: "popOut 200ms ease forwards" },
+          _open: { animation: "popIn 200ms ease" },
+          translate: "-50% -50%",
+        },
+        size === "sm" ? { maxW: { sm: "28rem" } } : { maxW: { sm: "32rem" } },
       )}
       {...props}
     >
       {children}
-      {showCloseButton && (
-        <DialogPrimitive.Close asChild>
-          <Button variant="outline">Close</Button>
-        </DialogPrimitive.Close>
-      )}
-    </div>
+      <ModalClose asChild>
+        <button
+          type="button"
+          data-slot="dialog-close"
+          className={css({
+            position: "absolute",
+            top: "4",
+            right: "4",
+            borderRadius: "xs",
+            opacity: "0.7",
+            transition: "opacity",
+            _hover: { opacity: "1" },
+            _focus: { outline: "none", ring: "gapWhite" },
+            "& svg": { pointerEvents: "none", size: "4", flexShrink: "0" },
+          })}
+        >
+          <X />
+          <span className={css({ srOnly: true })}>Close</span>
+        </button>
+      </ModalClose>
+    </ModalContent>
   );
 }
 
-function DialogTitle({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Title>) {
+function DialogHeader(props: Unstyled<React.ComponentProps<"div">>) {
   return (
-    <DialogPrimitive.Title
-      data-slot="dialog-title"
-      className={cn("text-base leading-snug font-bold", className)}
+    <div
+      data-slot="dialog-header"
+      className={css({
+        display: "flex",
+        flexDirection: "column",
+        gap: "2",
+        textAlign: { base: "center", sm: "left" },
+      })}
       {...props}
     />
   );
 }
 
-function DialogDescription({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Description>) {
+function DialogFooter(props: Unstyled<React.ComponentProps<"div">>) {
   return (
-    <DialogPrimitive.Description
+    <div
+      data-slot="dialog-footer"
+      className={css({
+        display: "flex",
+        flexDirection: { base: "column-reverse", sm: "row" },
+        gap: "2",
+        justifyContent: { sm: "flex-end" },
+      })}
+      {...props}
+    />
+  );
+}
+
+function DialogTitle(props: ModalTextProps) {
+  return (
+    <ModalTitle
+      data-slot="dialog-title"
+      css={css.raw({
+        fontSize: "base",
+        lineHeight: "1.375",
+        fontWeight: "bold",
+      })}
+      {...props}
+    />
+  );
+}
+
+function DialogDescription(props: ModalTextProps) {
+  return (
+    <ModalDescription
       data-slot="dialog-description"
-      className={cn("text-[13px] text-ink2", className)}
+      css={css.raw({ fontSize: "13px", color: "ink2" })}
       {...props}
     />
   );
@@ -150,8 +138,6 @@ export {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogOverlay,
-  DialogPortal,
   DialogTitle,
   DialogTrigger,
 };

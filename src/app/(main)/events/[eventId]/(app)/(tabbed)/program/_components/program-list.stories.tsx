@@ -1,6 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import {
+  expect,
+  fireEvent,
+  fn,
+  userEvent,
+  waitFor,
+  within,
+} from "storybook/test";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
+import { css } from "@/styled-system/css";
 import { ProgramList } from "./program-list";
 
 /** M6 プログラムの一覧。モバイルは 3 列、PC は 6 列の表。予定時刻・所要が未定の行は印を付ける */
@@ -16,7 +24,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="max-w-[960px] bg-paper p-4">
+      <div className={css({ maxW: "960px", bg: "paper", p: "4" })}>
         <Story />
       </div>
     ),
@@ -133,5 +141,106 @@ export const ReadOnly: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.queryAllByRole("button")).toHaveLength(0);
+  },
+};
+
+const titlesOf = (list: HTMLElement) =>
+  within(list)
+    .getAllByRole("button", { name: /を並べ替える/ })
+    .map((handle) =>
+      handle.getAttribute("aria-label")?.split("」")[0].slice(1),
+    );
+
+const nextFrame = () =>
+  new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+
+/** つまみを押さえて、対象の行の中央まで少しずつ動かす。離すのは呼び出し側 */
+const dragOnto = async (handle: HTMLElement, target: HTMLElement) => {
+  const from = handle.getBoundingClientRect();
+  const clientX = from.left + from.width / 2;
+  const startY = from.top + from.height / 2;
+  const to = target.getBoundingClientRect();
+  const endY = to.top + to.height / 2;
+  const at = (clientY: number, buttons = 1) => ({
+    clientX,
+    clientY,
+    buttons,
+    button: 0,
+    pointerId: 1,
+    pointerType: "mouse",
+    isPrimary: true,
+  });
+  fireEvent.pointerDown(handle, at(startY));
+  await nextFrame();
+  for (let step = 1; step <= 12; step += 1) {
+    fireEvent.pointerMove(handle, at(startY + ((endY - startY) * step) / 12));
+    await nextFrame();
+  }
+  return at(endY, 0);
+};
+
+/** 並べ替えの操作。保存は離したときに 1 回だけ */
+export const DragReorders: Story = {
+  args: { programs, allPrograms: programs },
+  parameters: { vrt: { skip: true } },
+  play: async ({ canvasElement, args }) => {
+    const list = within(canvasElement).getByRole("list");
+    const rows = within(list).getAllByRole("listitem");
+    const [handle] = within(list).getAllByRole("button", {
+      name: /ごあいさつ.*を並べ替える/,
+    });
+    const end = await dragOnto(handle, rows[1]);
+    await waitFor(() =>
+      expect(titlesOf(list).slice(0, 2)).toEqual([
+        "子犬のワルツ",
+        "ごあいさつ",
+      ]),
+    );
+    await expect(args.onReorder).not.toHaveBeenCalled();
+    fireEvent.pointerUp(handle, end);
+    await waitFor(() => expect(args.onReorder).toHaveBeenCalledOnce());
+    await expect(args.onReorder).toHaveBeenCalledWith(["p2", "p1", "p3", "p4"]);
+  },
+};
+
+export const ArrowKeysReorder: Story = {
+  args: { programs, allPrograms: programs },
+  parameters: { vrt: { skip: true } },
+  play: async ({ canvasElement, args }) => {
+    const list = within(canvasElement).getByRole("list");
+    const handle = within(list).getByRole("button", {
+      name: /ごあいさつ.*を並べ替える/,
+    });
+    handle.focus();
+    // 先頭では上に動かない
+    await userEvent.keyboard("{ArrowUp}");
+    await expect(args.onReorder).not.toHaveBeenCalled();
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(titlesOf(list)[1]).toBe("ごあいさつ");
+    await expect(args.onReorder).toHaveBeenCalledWith(["p2", "p1", "p3", "p4"]);
+    await expect(handle).toHaveFocus();
+  },
+};
+
+/** 電話の着信などで中断されたら、元の並びに戻して保存しない */
+export const CancelledDragRestores: Story = {
+  args: { programs, allPrograms: programs },
+  parameters: { vrt: { skip: true } },
+  play: async ({ canvasElement, args }) => {
+    const list = within(canvasElement).getByRole("list");
+    const before = titlesOf(list);
+    const handle = within(list).getByRole("button", {
+      name: /ごあいさつ.*を並べ替える/,
+    });
+    const end = await dragOnto(
+      handle,
+      within(list).getAllByRole("listitem")[2],
+    );
+    await waitFor(() => expect(titlesOf(list)).not.toEqual(before));
+    fireEvent.pointerCancel(handle, end);
+    await waitFor(() => expect(titlesOf(list)).toEqual(before));
+    await expect(args.onReorder).not.toHaveBeenCalled();
   },
 };
