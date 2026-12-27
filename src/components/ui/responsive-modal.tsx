@@ -7,8 +7,6 @@ import {
   DialogClose,
   DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
@@ -17,8 +15,6 @@ import {
   SheetClose,
   SheetContent,
   SheetDescription,
-  SheetFooter,
-  SheetHeader,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
@@ -84,62 +80,30 @@ function ResponsiveModalClose(
   return <Close {...props} />;
 }
 
-function ResponsiveModalContent({
-  onOpenAutoFocus,
-  children,
-  ...props
-}: WithoutClassName<React.ComponentProps<typeof DialogContent>>) {
+/** 入力欄に飛ばず、題名から読み上げるよう、最初のフォーカスはダイアログ自身に置く */
+function ResponsiveModalContent(
+  props: WithoutClassName<
+    Omit<React.ComponentProps<typeof DialogContent>, "initialFocus">
+  >,
+) {
   const { isDesktop, size } = useResponsiveModalContext();
-  const handleOpenAutoFocus = (event: Event) => {
-    if (onOpenAutoFocus) {
-      onOpenAutoFocus(event);
-    } else {
-      event.preventDefault();
-    }
-  };
-
   if (isDesktop) {
     return (
       <DialogContent
+        initialFocus="self"
         className={cn("max-h-[85dvh] overflow-y-auto", desktopSizeClass[size])}
-        onOpenAutoFocus={handleOpenAutoFocus}
         {...props}
-      >
-        {children}
-      </DialogContent>
+      />
     );
   }
-
   return (
     <SheetContent
+      initialFocus="self"
       side="bottom"
       className="max-h-[85dvh] overflow-y-auto rounded-t-lg p-6"
-      onOpenAutoFocus={handleOpenAutoFocus}
       {...props}
-    >
-      {children}
-    </SheetContent>
+    />
   );
-}
-
-function ResponsiveModalHeader(
-  props: WithoutClassName<React.ComponentProps<"div">>,
-) {
-  const { isDesktop } = useResponsiveModalContext();
-  if (isDesktop) {
-    return <DialogHeader {...props} />;
-  }
-  return <SheetHeader className="p-0" {...props} />;
-}
-
-function ResponsiveModalFooter(
-  props: WithoutClassName<React.ComponentProps<"div">>,
-) {
-  const { isDesktop } = useResponsiveModalContext();
-  if (isDesktop) {
-    return <DialogFooter {...props} />;
-  }
-  return <SheetFooter className="mt-auto p-0" {...props} />;
 }
 
 function ResponsiveModalTitle(
@@ -163,8 +127,6 @@ export {
   ResponsiveModalClose,
   ResponsiveModalContent,
   ResponsiveModalDescription,
-  ResponsiveModalFooter,
-  ResponsiveModalHeader,
   ResponsiveModalTitle,
   ResponsiveModalTrigger,
 };

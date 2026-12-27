@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
+import { toast } from "sonner";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import {
   AlertDialog,
@@ -9,7 +10,6 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "./alert-dialog";
 import { Button } from "./button";
 import {
@@ -27,6 +27,7 @@ import {
   ResponsiveModalTrigger,
 } from "./responsive-modal";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "./sheet";
+import { Toaster } from "./sonner";
 
 /**
  * Dialog・Sheet・AlertDialog の開閉、フォーカス、閉じる要求。
@@ -124,7 +125,7 @@ export const RefusedCloseStaysOpen: Story = {
   },
 };
 
-/** URL で開く画面は open のまま外される。そのときもスクロールを戻す */
+/** URL で開く画面は open のまま外される。そのときもフォーカスとスクロールを戻す */
 export const UnmountRestores: Story = {
   render: function Render() {
     const [shown, setShown] = useState(false);
@@ -159,31 +160,41 @@ export const UnmountRestores: Story = {
     await userEvent.click(screen.getByRole("button", { name: "外す" }));
     await gone("dialog");
     await expect(locked()).toBe(false);
+    await waitFor(() => expect(trigger).toHaveFocus());
   },
 };
 
-const Confirm = ({ keepOpen = false }: { keepOpen?: boolean }) => (
-  <AlertDialog onOpenChange={onOpenChange}>
-    <AlertDialogTrigger asChild>
-      <Button>消す</Button>
-    </AlertDialogTrigger>
-    <AlertDialogContent>
-      <AlertDialogTitle>確認</AlertDialogTitle>
-      <AlertDialogDescription>戻せません</AlertDialogDescription>
-      <AlertDialogFooter>
-        <AlertDialogCancel>やめる</AlertDialogCancel>
-        <AlertDialogAction
-          onClick={(event) => {
-            onAction();
-            if (keepOpen) event.preventDefault();
-          }}
-        >
-          実行
-        </AlertDialogAction>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
-);
+const Confirm = ({ keepOpen = false }: { keepOpen?: boolean }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>消す</Button>
+      <AlertDialog
+        open={open}
+        onOpenChange={(next) => {
+          onOpenChange(next);
+          setOpen(next);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogTitle>確認</AlertDialogTitle>
+          <AlertDialogDescription>戻せません</AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel>やめる</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(event) => {
+                onAction();
+                if (keepOpen) event.preventDefault();
+              }}
+            >
+              実行
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+};
 
 export const AlertDialogChoices: Story = {
   render: () => <Confirm />,
@@ -231,7 +242,8 @@ export const PreventedActionStaysOpen: Story = {
   },
 };
 
-export const ResponsiveModalCloses: Story = {
+/** 入力欄にすぐ飛ばず、ダイアログ自身から読み上げる */
+export const ResponsiveModalFocusAndClose: Story = {
   render: () => (
     <ResponsiveModal onOpenChange={onOpenChange}>
       <ResponsiveModalTrigger asChild>
@@ -251,12 +263,95 @@ export const ResponsiveModalCloses: Story = {
   play: async () => {
     const trigger = screen.getByRole("button", { name: "招く" });
     await userEvent.click(trigger);
-    await screen.findByRole("dialog", { name: "招待" });
+    const dialog = await screen.findByRole("dialog", { name: "招待" });
+    await waitFor(() => expect(dialog).toHaveFocus());
     await expect(
       screen.getByRole("heading", { level: 2, name: "招待" }),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
     await gone("dialog");
     await waitFor(() => expect(trigger).toHaveFocus());
+  },
+};
+
+const underToast = fn();
+const undo = fn();
+
+/** モーダルを開いていないとき、トーストの置き場は下の画面の操作を妨げない */
+export const ToasterLetsClicksThrough: Story = {
+  render: () => (
+    <>
+      <button
+        type="button"
+        onClick={underToast}
+        style={{ position: "fixed", inset: 0 }}
+      >
+        下の画面
+      </button>
+      <Toaster position="bottom-right" />
+    </>
+  ),
+  play: async () => {
+    underToast.mockClear();
+    undo.mockClear();
+    toast("消しました", { action: { label: "取り消す", onClick: undo } });
+    const action = await screen.findByRole("button", { name: "取り消す" });
+    const under = screen.getByRole("button", { name: "下の画面" });
+    const topmost = (x: number, y: number) => document.elementFromPoint(x, y);
+    await waitFor(() => {
+      const rect = action.getBoundingClientRect();
+      return expect(
+        topmost(rect.x + rect.width / 2, rect.y + rect.height / 2),
+      ).toBe(action);
+    });
+    await expect(topmost(20, 20)).toBe(under);
+    await userEvent.click(under);
+    await expect(underToast).toHaveBeenCalledOnce();
+    await userEvent.click(action);
+    await expect(undo).toHaveBeenCalledOnce();
+    toast.dismiss();
+  },
+};
+
+/** 確認を重ねて開いても、トーストはいちばん手前に見え、時間が来たら消える */
+export const ToastOverModal: Story = {
+  parameters: { layout: "fullscreen", vrt: { skip: false } },
+  render: function Render() {
+    const [open, setOpen] = useState(false);
+    return (
+      <div style={{ height: 600 }}>
+        <Sheet open>
+          <SheetContent showCloseButton={false}>
+            <SheetTitle>編集</SheetTitle>
+            <SheetDescription>説明</SheetDescription>
+            <button type="button" onClick={() => setOpen(true)}>
+              閉じる
+            </button>
+          </SheetContent>
+        </Sheet>
+        <AlertDialog open={open}>
+          <AlertDialogContent>
+            <AlertDialogTitle>確認</AlertDialogTitle>
+            <AlertDialogDescription>説明</AlertDialogDescription>
+            <AlertDialogCancel>やめる</AlertDialogCancel>
+          </AlertDialogContent>
+        </AlertDialog>
+        <Toaster position="top-center" />
+      </div>
+    );
+  },
+  play: async () => {
+    const short = toast("短い知らせ", { duration: 300 });
+    await screen.findByText("短い知らせ");
+    await waitFor(
+      () => expect(screen.queryByText("短い知らせ")).not.toBeInTheDocument(),
+      { timeout: 3000 },
+    );
+    toast.dismiss(short);
+    toast("手前に見える知らせ", { duration: Number.POSITIVE_INFINITY });
+    await screen.findByText("手前に見える知らせ");
+    await userEvent.click(screen.getByRole("button", { name: "閉じる" }));
+    const confirm = await screen.findByRole("alertdialog");
+    await waitFor(() => expect(confirm).toBeVisible());
   },
 };
