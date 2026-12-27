@@ -23,13 +23,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "./empty-state";
@@ -183,36 +176,6 @@ export const Fields: Story = {
           }
         />
       </div>
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="kit-select">並び順</Label>
-        <Select defaultValue="replied">
-          <SelectTrigger id="kit-select" className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="replied">回答が新しい順</SelectItem>
-            <SelectItem value="name">名前順</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-    </div>
-  ),
-};
-
-/** 開いた Select の一覧 */
-export const SelectOpen: Story = {
-  render: () => (
-    <div className="w-[320px]">
-      <Select defaultValue="replied" defaultOpen>
-        <SelectTrigger aria-label="並び順" className="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="replied">回答が新しい順</SelectItem>
-          <SelectItem value="name">名前順</SelectItem>
-          <SelectItem value="issuer">発行者順</SelectItem>
-        </SelectContent>
-      </Select>
     </div>
   ),
 };
