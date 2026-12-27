@@ -71,7 +71,10 @@ export function TextBone({
   return (
     <span
       aria-hidden
-      className={css({ display: "flex", h: "1lh", alignItems: "center" }, text)}
+      className={css(
+        { display: { base: "flex" }, h: "1lh", alignItems: "center" },
+        text,
+      )}
     >
       <Bone css={css.raw({ h: "0.8em" }, cssProp)} />
     </span>
