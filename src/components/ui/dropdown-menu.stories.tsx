@@ -69,9 +69,10 @@ export const Keyboard: Story = {
   ),
   play: async () => {
     // 項目のリンクで story の画面が移らないよう、部品が処理し終えたあとで止める
-    window.addEventListener("click", (event) => event.preventDefault(), {
-      once: true,
-    });
+    const stay = (event: MouseEvent) => {
+      if (event.target instanceof HTMLAnchorElement) event.preventDefault();
+    };
+    window.addEventListener("click", stay);
     const trigger = screen.getByRole("button", { name: "操作" });
     const item = (name: string) => screen.getByRole("menuitem", { name });
     await expect(trigger).toHaveAttribute("aria-haspopup", "menu");
@@ -100,6 +101,7 @@ export const Keyboard: Story = {
 
     await userEvent.keyboard("{Enter}");
     await expect(onLink).toHaveBeenCalledOnce();
+    window.removeEventListener("click", stay);
     await closed();
     await waitFor(() => expect(trigger).toHaveFocus());
 
