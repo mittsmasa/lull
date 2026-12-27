@@ -96,20 +96,22 @@ export function IssueInvitationForm({
     return (
       <form onSubmit={handleSubmit} className="flex flex-col items-end gap-1">
         <div className="flex items-center gap-3">
-          <Label htmlFor={inputId} className="sr-only">
+          <Label htmlFor={inputId} variant="hidden">
             宛名（任意）
           </Label>
-          <Input
-            id={inputId}
-            name="guestName"
-            maxLength={100}
-            autoComplete="off"
-            placeholder="宛名（任意）"
-            className="w-60"
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? errorId : undefined}
-            title={HINT}
-          />
+          <div className="flex w-60">
+            <Input
+              id={inputId}
+              name="guestName"
+              maxLength={100}
+              autoComplete="off"
+              placeholder="宛名（任意）"
+
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? errorId : undefined}
+              title={HINT}
+            />
+          </div>
           <Button type="submit" disabled={isPending}>
             {isPending ? "作っています…" : "リンクを作ってコピー"}
           </Button>
@@ -137,7 +139,7 @@ export function IssueInvitationForm({
           {HINT}
         </p>
       </div>
-      <Button type="submit" size="lg" disabled={isPending} className="w-full">
+      <Button type="submit" size="lg" disabled={isPending} width="full">
         {isPending ? "作っています…" : "リンクを作ってコピー"}
       </Button>
     </form>
@@ -165,7 +167,9 @@ export function IssueInvitationDialog({
             New invitation
           </span>
           <ResponsiveModalTitle asChild>
-            <h2 className="font-bold text-ink text-xl">招待を作る</h2>
+            <h2 className="font-bold text-ink text-xl md:leading-snug">
+              招待を作る
+            </h2>
           </ResponsiveModalTitle>
           <ResponsiveModalDescription asChild>
             <p className="sr-only">
@@ -179,7 +183,7 @@ export function IssueInvitationDialog({
           />
           <Button
             variant="quiet"
-            className="w-full"
+            width="full"
             onClick={() => onOpenChange(false)}
           >
             キャンセル

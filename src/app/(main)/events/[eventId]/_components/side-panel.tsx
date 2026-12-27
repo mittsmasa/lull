@@ -33,11 +33,7 @@ export function SidePanel({
 }) {
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent
-        side="right"
-        showCloseButton={false}
-        className="w-full gap-0 overflow-y-auto border-0 bg-ticket p-0 shadow-[-1px_0_0_var(--l-rule)] sm:max-w-[480px]"
-      >
+      <SheetContent variant="panel">
         <div className="sticky top-0 z-[1] grid min-h-14 grid-cols-[72px_1fr_72px] items-center gap-2.5 bg-ticket px-[18px] py-2.5 md:flex">
           <button
             type="button"
@@ -46,14 +42,18 @@ export function SidePanel({
           >
             {closeLabel}
           </button>
-          <SheetTitle className="text-center font-bold text-[15px] text-ink md:order-1 md:text-left [overflow-wrap:anywhere]">
-            {title}
+          <SheetTitle asChild>
+            <h2 className="text-center font-bold text-[15px] text-ink md:order-1 md:text-left [overflow-wrap:anywhere]">
+              {title}
+            </h2>
           </SheetTitle>
           {headerEnd && (
             <div className="flex justify-end md:order-2">{headerEnd}</div>
           )}
         </div>
-        <SheetDescription className="sr-only">{description}</SheetDescription>
+        <SheetDescription asChild>
+          <p className="sr-only">{description}</p>
+        </SheetDescription>
         {children}
       </SheetContent>
     </Sheet>

@@ -41,18 +41,21 @@ export function FollowupList({
       <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
         <span className={eyebrow}>Not checked in ・ {notCheckedInCount}</span>
         <div className="flex items-center gap-2.5">
-          <Input
-            type="text"
-            enterKeyHint="search"
-            value={query}
-            onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="名前で探す（記録済みも含む）"
-            aria-label="名前で探す（記録済みも含む）"
-            className="flex-1 md:w-[260px] md:flex-none"
-          />
-          <Button variant="outline" onClick={onScan} className="max-md:hidden">
-            QR で記録
-          </Button>
+          <div className="flex min-w-0 flex-1 md:w-[260px] md:flex-none">
+            <Input
+              type="text"
+              enterKeyHint="search"
+              value={query}
+              onChange={(e) => onQueryChange(e.target.value)}
+              placeholder="名前で探す（記録済みも含む）"
+              aria-label="名前で探す（記録済みも含む）"
+            />
+          </div>
+          <div className="flex max-md:hidden">
+            <Button variant="outline" onClick={onScan}>
+              QR で記録
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -114,16 +117,18 @@ export function FollowupList({
                     </button>
                   </span>
                 ) : (
-                  <Button
-                    size="sm"
-                    className="flex-none justify-self-end"
-                    disabled={pending}
-                    aria-busy={pending}
-                    aria-label={`${p.name}の来場を記録`}
-                    onClick={() => onCheckIn(p)}
-                  >
-                    {pending ? "記録しています…" : "来場を記録"}
-                  </Button>
+                  <div className="flex flex-none justify-self-end">
+                    <Button
+                      size="sm"
+
+                      disabled={pending}
+                      aria-busy={pending}
+                      aria-label={`${p.name}の来場を記録`}
+                      onClick={() => onCheckIn(p)}
+                    >
+                      {pending ? "記録しています…" : "来場を記録"}
+                    </Button>
+                  </div>
                 )}
               </li>
             );

@@ -120,11 +120,7 @@ export function ProgramView({ event, programs, members, role }: Props) {
               />
             )}
             {canModify && (
-              <Button
-                size="sm"
-                className="md:h-11 md:px-[18px] md:text-sm"
-                onClick={() => openEdit("new")}
-              >
+              <Button size="pageAction" onClick={() => openEdit("new")}>
                 演目を追加
               </Button>
             )}
@@ -240,7 +236,7 @@ function ShowProgramToggle({
   const [, startTransition] = useTransition();
   return (
     <div className={cn("flex items-center gap-2.5", className)}>
-      <Label htmlFor={id} className="font-normal text-[13px] text-ink2">
+      <Label htmlFor={id} variant="quiet">
         招待状に表示
       </Label>
       <Switch

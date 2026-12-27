@@ -35,7 +35,7 @@ export function FormField({
       .join(" ") || undefined;
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <Label htmlFor={id} className="gap-1 leading-normal">
+      <Label htmlFor={id} variant="field">
         {label}
         {required && (
           <span className="font-medium text-wine text-xs">※必須</span>

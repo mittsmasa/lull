@@ -29,15 +29,16 @@ export function GuestInvitationTicket({
     >
       <div className="flex items-center justify-between gap-2">
         <p className="text-[13px] text-ink2">この端末で開いた招待状</p>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="-my-2.5 -mr-3 h-11"
-          aria-label="この招待状をトップから外す"
-          onClick={onDismiss}
-        >
-          外す
-        </Button>
+        <div className="-my-2.5 -mr-3 flex">
+          <Button
+            variant="ghost"
+            size="touch"
+            aria-label="この招待状をトップから外す"
+            onClick={onDismiss}
+          >
+            外す
+          </Button>
+        </div>
       </div>
       <Ticket tilt raised>
         <div
@@ -82,7 +83,7 @@ export function GuestInvitationTicket({
         </div>
         <TicketCut />
         <div className="px-4 py-3.5">
-          <Button asChild size="tall" className="w-full">
+          <Button asChild size="tall" width="full">
             <Link href={`/i/${token}`}>招待状を開く</Link>
           </Button>
         </div>

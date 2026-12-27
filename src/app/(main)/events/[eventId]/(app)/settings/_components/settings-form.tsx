@@ -203,7 +203,6 @@ export function SettingsForm({
                   name="date"
                   required
                   defaultValue={event.startDatetime.split("T")[0]}
-                  className="font-num"
                 />
               </FormField>
             </div>
@@ -218,7 +217,6 @@ export function SettingsForm({
                 name="startTime"
                 required
                 defaultValue={time(event.startDatetime)}
-                className="font-num"
               />
             </FormField>
             <FormField id={ids.openTime} label="開場" error={errors.openTime}>
@@ -226,7 +224,6 @@ export function SettingsForm({
                 type="time"
                 name="openTime"
                 defaultValue={time(event.openDatetime)}
-                className="font-num"
               />
             </FormField>
           </div>
@@ -264,7 +261,6 @@ export function SettingsForm({
                 min={1}
                 max={9999}
                 defaultValue={event.totalSeats ?? ""}
-                className="font-num"
               />
             </FormField>
           </div>
@@ -285,7 +281,6 @@ export function SettingsForm({
                 min={0}
                 max={1000000}
                 defaultValue={event.attendanceFee}
-                className="font-num"
               />
             </FormField>
           </div>
@@ -297,7 +292,7 @@ export function SettingsForm({
             <>
               {/* Switch はオフのとき値を送らないため、設定対象であることを併送する */}
               <input type="hidden" name="afterPartyEnabledPresent" value="1" />
-              <Label htmlFor={ids.afterPartyEnabled} className="sr-only">
+              <Label htmlFor={ids.afterPartyEnabled} variant="hidden">
                 懇親会を開く
               </Label>
               <Switch
@@ -328,7 +323,6 @@ export function SettingsForm({
                     min={0}
                     max={1000000}
                     defaultValue={event.afterPartyFee}
-                    className="font-num"
                   />
                 </FormField>
               </div>
@@ -342,7 +336,6 @@ export function SettingsForm({
                     type="time"
                     name="afterPartyStartTime"
                     defaultValue={event.afterPartyStartTime ?? ""}
-                    className="font-num"
                   />
                 </FormField>
                 <FormField

@@ -210,15 +210,11 @@ export function ProgramEditSheet({
         description="種別を選び、曲目や出演者、予定時刻を入れて保存します"
         onClose={requestClose}
         headerEnd={
-          <Button
-            type="submit"
-            form={formId}
-            size="sm"
-            disabled={isPending}
-            className="md:hidden"
-          >
-            {saveLabel}
-          </Button>
+          <div className="flex md:hidden">
+            <Button type="submit" form={formId} size="sm" disabled={isPending}>
+              {saveLabel}
+            </Button>
+          </div>
         }
       >
         <form
@@ -331,7 +327,7 @@ export function ProgramEditSheet({
                   <Button
                     type="button"
                     variant="quiet"
-                    className="w-full"
+                    width="full"
                     onClick={() => {
                       setPieces((prev) => [...prev, newPiece()]);
                       touch();
@@ -408,7 +404,7 @@ export function ProgramEditSheet({
               </>
             ) : (
               <div className="flex flex-col gap-1 border-rule border-t px-[18px] py-3.5">
-                <Label htmlFor={ids.title} className="gap-1">
+                <Label htmlFor={ids.title}>
                   タイトル
                   <span className="font-medium text-wine text-xs">※必須</span>
                 </Label>
@@ -438,7 +434,7 @@ export function ProgramEditSheet({
                   <Input
                     id={ids.time}
                     type="time"
-                    className="font-num"
+
                     value={scheduledTime}
                     aria-invalid={errors.scheduledTime ? true : undefined}
                     onChange={(e) => setScheduledTime(e.target.value)}
@@ -456,7 +452,7 @@ export function ProgramEditSheet({
                     min={1}
                     max={999}
                     placeholder="1〜999"
-                    className="font-num"
+
                     value={duration}
                     aria-invalid={errors.estimatedDuration ? true : undefined}
                     onChange={(e) => setDuration(e.target.value)}
@@ -502,9 +498,9 @@ export function ProgramEditSheet({
               ) : (
                 <span />
               )}
-              <Button type="submit" className="hidden md:inline-flex">
-                {saveLabel}
-              </Button>
+              <div className="hidden md:flex">
+                <Button type="submit">{saveLabel}</Button>
+              </div>
             </div>
           </fieldset>
         </form>

@@ -12,6 +12,7 @@ import {
   ModalTitle,
   ModalTrigger,
 } from "@/components/ui/modal";
+import type { Unstyled } from "@/components/ui/types";
 import { cn } from "@/lib/utils";
 
 const Dialog = ModalRoot;
@@ -19,16 +20,19 @@ const DialogTrigger = ModalTrigger;
 const DialogClose = ModalClose;
 
 function DialogContent({
-  className,
+  size = "md",
   children,
   ...props
-}: ModalContentProps & { initialFocus?: "first" | "self" }) {
+}: ModalContentProps & {
+  size?: "sm" | "md";
+  initialFocus?: "first" | "self";
+}) {
   return (
     <ModalContent
       slot="dialog"
       className={cn(
-        "top-[50%] left-[50%] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl bg-ticket p-[22px] shadow-[0_12px_32px_rgba(43,34,32,0.18)] duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
-        className,
+        "top-[50%] left-[50%] grid w-full max-h-[85dvh] max-w-[calc(100%-2rem)] overflow-y-auto translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl bg-ticket p-[22px] shadow-[0_12px_32px_rgba(43,34,32,0.18)] duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+        size === "sm" ? "sm:max-w-md" : "sm:max-w-lg",
       )}
       {...props}
     >
@@ -44,44 +48,41 @@ function DialogContent({
   );
 }
 
-function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+function DialogHeader(props: Unstyled<React.ComponentProps<"div">>) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
+      className="flex flex-col gap-2 text-center sm:text-left"
       {...props}
     />
   );
 }
 
-function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
+function DialogFooter(props: Unstyled<React.ComponentProps<"div">>) {
   return (
     <div
       data-slot="dialog-footer"
-      className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
-        className,
-      )}
+      className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
       {...props}
     />
   );
 }
 
-function DialogTitle({ className, ...props }: ModalTextProps) {
+function DialogTitle(props: ModalTextProps) {
   return (
     <ModalTitle
       data-slot="dialog-title"
-      className={cn("text-base leading-snug font-bold", className)}
+      className="text-base leading-snug font-bold"
       {...props}
     />
   );
 }
 
-function DialogDescription({ className, ...props }: ModalTextProps) {
+function DialogDescription(props: ModalTextProps) {
   return (
     <ModalDescription
       data-slot="dialog-description"
-      className={cn("text-[13px] text-ink2", className)}
+      className="text-[13px] text-ink2"
       {...props}
     />
   );

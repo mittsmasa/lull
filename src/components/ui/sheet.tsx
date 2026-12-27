@@ -1,6 +1,7 @@
 "use client";
 
 import { X } from "@phosphor-icons/react";
+import { cva } from "class-variance-authority";
 import {
   ModalClose,
   ModalContent,
@@ -11,38 +12,52 @@ import {
   ModalTitle,
   ModalTrigger,
 } from "@/components/ui/modal";
-import { cn } from "@/lib/utils";
 
 const Sheet = ModalRoot;
 const SheetTrigger = ModalTrigger;
 const SheetClose = ModalClose;
 
+const fromRight =
+  "inset-y-0 right-0 h-full w-full overflow-y-auto shadow-[-1px_0_0_var(--l-rule)] data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right";
+const fromBottom =
+  "inset-x-0 bottom-0 h-auto shadow-lg data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom";
+
+const sheetVariants = cva(
+  "flex flex-col transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-500",
+  {
+    variants: {
+      variant: {
+        /** 管理画面の右のパネル。スマホは全画面 */
+        panel: `${fromRight} bg-ticket sm:max-w-[480px]`,
+        /** ゲスト向け画面の右のパネル。スマホは全画面 */
+        guestPanel: `${fromRight} bg-paper sm:max-w-[470px]`,
+        /** 管理画面の下から出るシート。閉じるボタンが付く */
+        bottom: `${fromBottom} max-h-[85dvh] gap-4 overflow-y-auto rounded-t-lg bg-ticket p-6`,
+        /** ゲスト向け画面の下から出るシート */
+        guestBottom: `${fromBottom} gap-3 rounded-t-[18px] bg-paper px-[22px] pt-[22px] pb-[max(22px,env(safe-area-inset-bottom))]`,
+      },
+    },
+  },
+);
+
+type SheetVariant = "panel" | "guestPanel" | "bottom" | "guestBottom";
+
 function SheetContent({
-  className,
   children,
-  side = "right",
-  showCloseButton = true,
+  variant,
   ...props
 }: ModalContentProps & {
-  side?: "right" | "bottom";
-  showCloseButton?: boolean;
+  variant: SheetVariant;
   initialFocus?: "first" | "self";
 }) {
   return (
     <ModalContent
       slot="sheet"
-      className={cn(
-        "flex flex-col gap-4 bg-ticket shadow-lg transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-500",
-        side === "right" &&
-          "inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
-        side === "bottom" &&
-          "inset-x-0 bottom-0 h-auto rounded-t-[18px] data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
-        className,
-      )}
+      className={sheetVariants({ variant })}
       {...props}
     >
       {children}
-      {showCloseButton && (
+      {variant === "bottom" && (
         <ModalClose className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden">
           <X weight="light" className="size-4" />
           <span className="sr-only">Close</span>
@@ -52,21 +67,21 @@ function SheetContent({
   );
 }
 
-function SheetTitle({ className, ...props }: ModalTextProps) {
+function SheetTitle(props: ModalTextProps) {
   return (
     <ModalTitle
       data-slot="sheet-title"
-      className={cn("font-bold text-foreground", className)}
+      className="font-bold text-foreground"
       {...props}
     />
   );
 }
 
-function SheetDescription({ className, ...props }: ModalTextProps) {
+function SheetDescription(props: ModalTextProps) {
   return (
     <ModalDescription
       data-slot="sheet-description"
-      className={cn("text-[13px] text-ink2", className)}
+      className="text-[13px] text-ink2"
       {...props}
     />
   );

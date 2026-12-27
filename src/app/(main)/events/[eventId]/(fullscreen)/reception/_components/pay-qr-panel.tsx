@@ -54,7 +54,7 @@ export function PayQrPanel({
           <Notice title="入金をまだ確認できていません" live>
             ゲストの画面で支払いが終わっているか見せてもらってください。終わっていれば数分で反映されます。
           </Notice>
-          <Button size="lg" className="w-full" onClick={onRecheck}>
+          <Button size="lg" width="full" onClick={onRecheck}>
             もう一度確認
           </Button>
           {confirming ? (
@@ -70,14 +70,14 @@ export function PayQrPanel({
           ) : (
             <Button
               variant="outline"
-              className="w-full"
+              width="full"
               disabled={pending}
               onClick={() => setConfirming(true)}
             >
               電子決済で受領を記録
             </Button>
           )}
-          <Button variant="quiet" className="w-full" onClick={onBack}>
+          <Button variant="quiet" width="full" onClick={onBack}>
             あとで（未払いのまま戻る）
           </Button>
         </div>

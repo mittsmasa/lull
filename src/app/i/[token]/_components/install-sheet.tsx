@@ -37,18 +37,16 @@ function InstallSheetContent({
 }) {
   const isIos = useIsIos();
   return (
-    <SheetContent
-      side="bottom"
-      showCloseButton={false}
-      className="gap-3 border-0 bg-paper p-[22px] pb-[max(22px,env(safe-area-inset-bottom))]"
-    >
+    <SheetContent variant="guestBottom">
       <HandArt art="moon" stars tone="wine" width={72} />
-      <SheetTitle className="text-ink text-lg">
-        ホーム画面に追加しておきましょう
+      <SheetTitle asChild>
+        <h2 className="font-bold text-ink text-lg">
+          ホーム画面に追加しておきましょう
+        </h2>
       </SheetTitle>
       <SheetDescription>当日、入場パスをすぐに開けます。</SheetDescription>
       {hasNativeInstall ? (
-        <Button size="tall" className="w-full" onClick={onInstall}>
+        <Button size="tall" width="full" onClick={onInstall}>
           ホーム画面に追加
         </Button>
       ) : isIos ? (
@@ -67,12 +65,7 @@ function InstallSheetContent({
           ブラウザのメニューから「ホーム画面に追加」を選んでください。
         </p>
       )}
-      <Button
-        size="tall"
-        variant="outline"
-        className="w-full"
-        onClick={onLater}
-      >
+      <Button size="tall" variant="outline" width="full" onClick={onLater}>
         あとで
       </Button>
     </SheetContent>

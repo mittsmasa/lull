@@ -121,7 +121,7 @@ export function StageTransitionButton({
       }}
     >
       <ResponsiveModalTrigger asChild>
-        <Button variant={copy.variant} className={cn(block && "w-full")}>
+        <Button variant={copy.variant} width={block ? "full" : "auto"}>
           {transitionLabels[to]}
         </Button>
       </ResponsiveModalTrigger>
@@ -135,7 +135,7 @@ export function StageTransitionButton({
             {copy.eyebrow}
           </span>
           <ResponsiveModalTitle asChild>
-            <h2 className="font-bold text-ink text-xl md:text-lg">
+            <h2 className="font-bold text-ink text-xl md:text-lg md:leading-snug">
               {copy.title}
             </h2>
           </ResponsiveModalTitle>
@@ -149,16 +149,16 @@ export function StageTransitionButton({
           )}
           <div className="flex flex-col gap-2.5 md:flex-row-reverse md:justify-start">
             <Button
-              size="lg"
+              size="formSubmit"
               onClick={handleConfirm}
               disabled={isPending}
               aria-busy={isPending}
-              className="w-full md:h-11 md:w-auto md:text-sm"
+              width="fullOnMobile"
             >
               {isPending ? "変更しています…" : copy.confirm}
             </Button>
             <ResponsiveModalClose asChild>
-              <Button variant="quiet" className="w-full md:w-auto">
+              <Button variant="quiet" width="fullOnMobile">
                 キャンセル
               </Button>
             </ResponsiveModalClose>

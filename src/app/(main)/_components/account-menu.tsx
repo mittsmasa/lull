@@ -34,7 +34,7 @@ export function AccountMenu({
           <DotsThree weight="bold" className="size-6" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-44">
+      <DropdownMenuContent align="end" width="compact">
         {links.map((link) => (
           <DropdownMenuItem key={link.href} asChild>
             <Link href={link.href} transitionTypes={link.transitionTypes}>

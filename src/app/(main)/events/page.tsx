@@ -20,12 +20,16 @@ export default function EventsPage() {
             <h1 className="flex-1 font-cond text-[28px] text-wine tracking-[0.04em] md:text-[40px]">
               Lull<span className="sr-only"> イベント一覧</span>
             </h1>
-            <Button asChild size="sm" className="md:hidden">
-              <Link href="/events/new">作る</Link>
-            </Button>
-            <Button asChild className="hidden md:inline-flex">
-              <Link href="/events/new">発表会を作る</Link>
-            </Button>
+            <div className="flex md:hidden">
+              <Button asChild size="sm">
+                <Link href="/events/new">作る</Link>
+              </Button>
+            </div>
+            <div className="hidden md:flex">
+              <Button asChild>
+                <Link href="/events/new">発表会を作る</Link>
+              </Button>
+            </div>
             <AccountMenu />
           </header>
           <PageReveal fallback={<EventListSkeleton />}>

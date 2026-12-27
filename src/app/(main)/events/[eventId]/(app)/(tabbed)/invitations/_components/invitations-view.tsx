@@ -128,16 +128,11 @@ export function InvitationsView({
                   <IssueInvitationForm eventId={eventId} layout="inline" />
                 </div>
               )}
-              <Button
-                size="sm"
-                className={cn(
-                  "md:h-11 md:px-[18px] md:text-sm",
-                  !isOrganizer && "md:hidden",
-                )}
-                onClick={openIssue}
-              >
-                招待を作る
-              </Button>
+              <div className={cn("flex", !isOrganizer && "md:hidden")}>
+                <Button size="pageAction" onClick={openIssue}>
+                  招待を作る
+                </Button>
+              </div>
             </>
           )
         }
@@ -310,7 +305,7 @@ function FilterBar({
             setQ(e.target.value);
             setSearchParams({ q: e.target.value.trim() || null });
           }}
-          className="pl-9"
+          withIcon
         />
       </div>
     </div>
@@ -341,7 +336,7 @@ function IssuerMenu({
           <CaretDown aria-hidden="true" className="size-3" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="max-w-[280px]">
+      <DropdownMenuContent align="start" width="fluid">
         <DropdownMenuRadioGroup
           value={issuer ?? ""}
           onValueChange={(value) => setSearchParams({ issuer: value || null })}
@@ -449,14 +444,16 @@ function CopyLinkButton({ invitation }: { invitation: InvitationItem }) {
     }
   };
   return (
-    <Button
-      size="sm"
-      variant="outline"
-      className="relative z-[1]"
-      onClick={() => void handleCopy()}
-    >
-      リンクをコピー
-    </Button>
+    <div className="relative z-[1] flex">
+      <Button
+        size="sm"
+        variant="outline"
+
+        onClick={() => void handleCopy()}
+      >
+        リンクをコピー
+      </Button>
+    </div>
   );
 }
 

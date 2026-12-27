@@ -59,16 +59,17 @@ export function EventList({ events }: { events: EventListItem[] }) {
             Past ・ <span className="font-num">{past.length}</span>
           </h2>
           {showPast && <EventGrid events={past} />}
-          <Button
-            variant="link"
-            className="h-auto self-start px-0 text-[13px] text-ink2"
-            aria-expanded={showPast}
-            onClick={() => setShowPast((v) => !v)}
-          >
-            {showPast
-              ? "終わった発表会を隠す"
-              : `終わった発表会（${past.length}）を表示`}
-          </Button>
+          <div className="flex self-start">
+            <Button
+              variant="quietLink"
+              aria-expanded={showPast}
+              onClick={() => setShowPast((v) => !v)}
+            >
+              {showPast
+                ? "終わった発表会を隠す"
+                : `終わった発表会（${past.length}）を表示`}
+            </Button>
+          </div>
         </section>
       )}
     </div>
@@ -136,9 +137,11 @@ function NoEvents() {
       <p className="text-[13px] text-ink2">
         主催するなら、ここから作成できます。出演するなら、主催者から届く参加リンクを開いてください。
       </p>
-      <Button asChild className="mt-2 w-full md:w-auto">
-        <Link href="/events/new">発表会を作る</Link>
-      </Button>
+      <div className="mt-2 flex w-full md:w-auto">
+        <Button asChild width="full">
+          <Link href="/events/new">発表会を作る</Link>
+        </Button>
+      </div>
     </div>
   );
 }

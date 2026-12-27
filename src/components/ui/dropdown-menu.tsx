@@ -12,6 +12,7 @@ import {
 import type * as React from "react";
 import { createPortal } from "react-dom";
 import { Slot } from "@/components/ui/slot";
+import type { Unstyled } from "@/components/ui/types";
 import { useMounted } from "@/hooks/use-mounted";
 import { usePresence } from "@/hooks/use-presence";
 import { lockScroll } from "@/lib/scroll-lock";
@@ -95,13 +96,11 @@ function DropdownMenuTrigger({
 
 type Align = "start" | "center" | "end";
 
+/** トリガーとメニューの間 */
+const gap = 4;
+
 /** トリガーの下に置く。入りきらず、上のほうが広ければ上に出す。左右は画面の中へずらす */
-function placeMenu(
-  menu: HTMLElement,
-  trigger: HTMLElement,
-  align: Align,
-  gap: number,
-) {
+function placeMenu(menu: HTMLElement, trigger: HTMLElement, align: Align) {
   const anchor = trigger.getBoundingClientRect();
   const viewportWidth = document.documentElement.clientWidth;
   const viewportHeight = window.innerHeight;
@@ -135,8 +134,20 @@ function placeMenu(
   menu.style.transformOrigin = `${originX}px ${side === "bottom" ? "0" : "100%"}`;
 }
 
+const menuWidth = {
+  /** 中身の幅。短い項目だけでも 176px は取る */
+  compact: "min-w-44",
+  /** 中身の幅。長くても 280px まで */
+  fluid: "min-w-[8rem] max-w-[280px]",
+  /** 280px。項目に説明が付くとき */
+  wide: "w-[280px]",
+};
+
 function DropdownMenuContent(
-  props: React.ComponentProps<"div"> & { align?: Align; sideOffset?: number },
+  props: Unstyled<React.ComponentProps<"div">> & {
+    align?: Align;
+    width?: keyof typeof menuWidth;
+  },
 ) {
   const { open } = useMenu();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -160,9 +171,8 @@ const textOf = (element: HTMLElement) =>
 
 function MenuPanel({
   menuRef,
-  className,
   align = "center",
-  sideOffset = 4,
+  width = "compact",
   children,
   ...props
 }: React.ComponentProps<typeof DropdownMenuContent> & {
@@ -179,7 +189,7 @@ function MenuPanel({
     if (!layer || !menu || !trigger) return;
     // iOS 16 以前は popover が無い。そのときは z-index の重なりで出す
     if ("showPopover" in layer) layer.showPopover();
-    const place = () => placeMenu(menu, trigger, align, sideOffset);
+    const place = () => placeMenu(menu, trigger, align);
     place();
     const first = initialFocus === "first" ? itemsOf(menu)[0] : undefined;
     (first ?? menu).focus({ preventScroll: true });
@@ -189,7 +199,7 @@ function MenuPanel({
       window.removeEventListener("resize", place);
       unlock();
     };
-  }, [align, sideOffset, initialFocus, menuRef, triggerRef]);
+  }, [align, initialFocus, menuRef, triggerRef]);
 
   /** 続けて打った文字の先頭一致。同じ文字のくり返しは、その文字で始まる次の項目へ送る */
   const findByTyping = (key: string, items: HTMLElement[], index: number) => {
@@ -269,8 +279,8 @@ function MenuPanel({
         data-slot="dropdown-menu-content"
         data-state={open ? "open" : "closed"}
         className={cn(
-          "fixed min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-md bg-ticket p-1 shadow-[inset_0_0_0_1px_var(--l-rule),0_6px_18px_rgba(43,34,32,0.16)] outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
-          className,
+          "fixed overflow-x-hidden overflow-y-auto rounded-md bg-ticket p-1 shadow-[inset_0_0_0_1px_var(--l-rule),0_6px_18px_rgba(43,34,32,0.16)] outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          menuWidth[width],
         )}
         onKeyDown={onKeyDown}
         onPointerLeave={(event) => {
@@ -286,7 +296,10 @@ function MenuPanel({
   );
 }
 
-type MenuItemProps = Omit<React.HTMLAttributes<HTMLElement>, "onSelect"> & {
+type MenuItemProps = Omit<
+  Unstyled<React.HTMLAttributes<HTMLElement>>,
+  "onSelect"
+> & {
   asChild?: boolean;
   disabled?: boolean;
   /** 選ばれて、メニューが閉じるときに呼ぶ */
@@ -299,7 +312,7 @@ function MenuItemBase({
   onSelect,
   className,
   ...props
-}: MenuItemProps) {
+}: MenuItemProps & { className: string }) {
   const { open, closeMenu } = useMenu();
   const Comp = asChild ? Slot : "div";
   return (
@@ -326,12 +339,12 @@ function MenuItemBase({
   );
 }
 
-function DropdownMenuItem({ className, ...props }: MenuItemProps) {
+function DropdownMenuItem(props: MenuItemProps) {
   return (
     <MenuItemBase
       role="menuitem"
       data-slot="dropdown-menu-item"
-      className={cn("px-2", className)}
+      className="px-2"
       {...props}
     />
   );

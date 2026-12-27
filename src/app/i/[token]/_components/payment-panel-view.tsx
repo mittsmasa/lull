@@ -84,7 +84,7 @@ export function PaymentPanelView({
           type="button"
           size="tall"
           variant="outline"
-          className="w-full"
+          width="full"
           onClick={onReload}
         >
           再読み込み
@@ -195,26 +195,28 @@ export function PaymentPanelView({
               円
             </span>
             {state.online ? (
-              <Button
-                type="button"
-                size="tall"
-                variant={tone === "dayof" ? "outline" : "default"}
-                className="lg:w-full"
-                disabled={starting}
-                onClick={onPay}
-              >
-                {starting ? (
-                  "決済画面を開いています…"
-                ) : (
-                  // ボタンは flex で子の間に隙間が入るため、文言を 1 つの span にまとめる
-                  <span>
-                    <span className="hidden lg:inline">
-                      {formatYenJa(state.due)}を
+              <div className="flex">
+                <Button
+                  type="button"
+                  size="tall"
+                  variant={tone === "dayof" ? "outline" : "default"}
+                  width="full"
+                  disabled={starting}
+                  onClick={onPay}
+                >
+                  {starting ? (
+                    "決済画面を開いています…"
+                  ) : (
+                    // ボタンは flex で子の間に隙間が入るため、文言を 1 つの span にまとめる
+                    <span>
+                      <span className="hidden lg:inline">
+                        {formatYenJa(state.due)}を
+                      </span>
+                      カードで支払う
                     </span>
-                    カードで支払う
-                  </span>
-                )}
-              </Button>
+                  )}
+                </Button>
+              </div>
             ) : (
               <span className="text-[13px] text-ink2 lg:block">
                 当日、受付でお支払いください

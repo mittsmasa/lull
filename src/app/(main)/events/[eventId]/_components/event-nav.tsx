@@ -72,9 +72,11 @@ export function SideNav({ nav }: { nav: EventNavData }) {
           {" ・ "}
           {nav.role === "organizer" ? "主催" : "出演"}
         </p>
-        <Badge variant={statusVariants[nav.status]} className="mt-1">
-          {statusLabels[nav.status]}
-        </Badge>
+        <div className="mt-1 flex">
+          <Badge variant={statusVariants[nav.status]}>
+            {statusLabels[nav.status]}
+          </Badge>
+        </div>
       </div>
 
       {EVENT_TABS.map((tab) => {

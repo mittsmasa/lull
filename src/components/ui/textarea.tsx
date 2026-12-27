@@ -1,7 +1,8 @@
 import type * as React from "react";
+import type { Unstyled } from "@/components/ui/types";
 import { cn } from "@/lib/utils";
 
-function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+function Textarea(props: Unstyled<React.ComponentProps<"textarea">>) {
   return (
     <textarea
       data-slot="textarea"
@@ -11,7 +12,6 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
         "focus-visible:border-wine focus-visible:ring-2 focus-visible:ring-wine/25",
         "read-only:border-dashed read-only:bg-transparent read-only:text-ink2 disabled:cursor-not-allowed disabled:opacity-50",
         "aria-invalid:border-2 aria-invalid:border-wine",
-        className,
       )}
       {...props}
     />

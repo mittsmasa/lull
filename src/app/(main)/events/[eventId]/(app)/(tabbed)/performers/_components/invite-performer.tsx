@@ -94,7 +94,7 @@ export function InvitePerformerForm({
 
   const field = (
     <div className="flex min-w-0 flex-1 flex-col gap-1">
-      <Label htmlFor={inputId} className="gap-1">
+      <Label htmlFor={inputId}>
         相手の表示名
         <span className="font-medium text-wine text-xs">※必須</span>
       </Label>
@@ -127,7 +127,7 @@ export function InvitePerformerForm({
           type="submit"
           disabled={isPending}
           size={layout === "sheet" ? "lg" : "default"}
-          className={cn(layout === "sheet" && "w-full")}
+          width={layout === "sheet" ? "full" : "auto"}
         >
           {isPending ? "作っています…" : "リンクを作ってコピー"}
         </Button>
@@ -161,7 +161,9 @@ export function InvitePerformerDialog({
             New performer
           </span>
           <ResponsiveModalTitle asChild>
-            <h2 className="font-bold text-ink text-xl">出演者を招く</h2>
+            <h2 className="font-bold text-ink text-xl md:leading-snug">
+              出演者を招く
+            </h2>
           </ResponsiveModalTitle>
           <ResponsiveModalDescription asChild>
             <p className="sr-only">
@@ -175,7 +177,7 @@ export function InvitePerformerDialog({
           />
           <Button
             variant="quiet"
-            className="w-full"
+            width="full"
             onClick={() => onOpenChange(false)}
           >
             キャンセル

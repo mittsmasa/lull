@@ -73,6 +73,7 @@ export function JoinFormView({
         ref={inputRef}
         id="displayName"
         type="text"
+        size="tall"
         value={displayName}
         onChange={(e) => onDisplayNameChange(e.target.value)}
         maxLength={50}
@@ -84,7 +85,6 @@ export function JoinFormView({
             .filter(Boolean)
             .join(" ") || undefined
         }
-        className="h-[46px]"
       />
       {nameError && <FieldError id={NAME_ERROR_ID}>{nameError}</FieldError>}
       {!signedIn && (
@@ -109,7 +109,7 @@ export function JoinFormView({
     <Button
       type="submit"
       size="tall"
-      className="w-full"
+      width="full"
       disabled={busy}
       aria-busy={busy || undefined}
     >

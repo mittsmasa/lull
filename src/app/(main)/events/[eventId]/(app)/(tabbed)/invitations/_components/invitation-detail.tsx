@@ -156,14 +156,16 @@ export function InvitationDetailSheet({
           {meta.join(" ・ ")}
         </p>
         {can.copy && (
-          <Button
-            size="sm"
-            variant="outline"
-            className="hidden self-start md:inline-flex"
-            onClick={() => void handleCopy()}
-          >
-            リンクをコピー
-          </Button>
+          <div className="hidden self-start md:flex">
+            <Button
+              size="sm"
+              variant="outline"
+
+              onClick={() => void handleCopy()}
+            >
+              リンクをコピー
+            </Button>
+          </div>
         )}
       </div>
 
@@ -393,7 +395,7 @@ function MoneySection({
         ) : (
           <Button
             variant="outline"
-            className="w-full"
+            width="full"
             onClick={() => setConfirmingMark(true)}
           >
             入金を記録（振込など）
@@ -473,14 +475,16 @@ function DetailActions({
     >
       <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap">
         {can.copy && (
-          <Button variant="quiet" className="w-full md:hidden" onClick={onCopy}>
-            リンクをコピー
-          </Button>
+          <div className="flex md:hidden">
+            <Button variant="quiet" width="full" onClick={onCopy}>
+              リンクをコピー
+            </Button>
+          </div>
         )}
         {can.proxy && attendance === "accepted" && (
           <Button
             variant="quiet"
-            className="w-full md:w-auto"
+            width="fullOnMobile"
             onClick={() => setDialog("decline")}
           >
             欠席に変更（代理）
@@ -489,7 +493,7 @@ function DetailActions({
         {can.proxy && attendance === "declined" && (
           <Button
             variant="quiet"
-            className="w-full md:w-auto"
+            width="fullOnMobile"
             onClick={() => setDialog("accept")}
           >
             出席に変更（代理）
@@ -498,7 +502,7 @@ function DetailActions({
         {can.invalidate && (
           <Button
             variant="destructive"
-            className="w-full md:w-auto"
+            width="fullOnMobile"
             onClick={() => setDialog("invalidate")}
           >
             無効にする
@@ -507,7 +511,7 @@ function DetailActions({
         {can.remove && (
           <Button
             variant="destructive"
-            className="w-full md:w-auto"
+            width="fullOnMobile"
             onClick={() => setDialog("delete")}
           >
             削除

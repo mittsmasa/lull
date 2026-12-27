@@ -59,12 +59,7 @@ export function DeclinedView({
                 </p>
               ) : (
                 <>
-                  <Button
-                    asChild
-                    size="tall"
-                    variant="outline"
-                    className="w-full"
-                  >
+                  <Button asChild size="tall" variant="outline" width="full">
                     <Link href={answerHref} scroll={false}>
                       出席に変更する
                     </Link>

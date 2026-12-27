@@ -21,7 +21,7 @@ export function SignInButton({
       onClick={() => signIn(callbackURL ?? "/events")}
       size="lg"
       variant={variant}
-      className="w-full"
+      width="full"
       disabled={redirecting}
       aria-busy={redirecting || undefined}
     >

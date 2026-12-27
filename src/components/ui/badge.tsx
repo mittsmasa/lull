@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
-import { cn } from "@/lib/utils";
+import type { Unstyled } from "@/components/ui/types";
 
 /**
  * 状態ラベル（.la-status）。色だけで区別しないよう、塗り・線・打ち消し線・「!」を使い分ける
@@ -32,15 +32,15 @@ const badgeVariants = cva(
 );
 
 function Badge({
-  className,
   variant = "yes",
   ...props
-}: React.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
+}: Unstyled<React.ComponentProps<"span">> &
+  VariantProps<typeof badgeVariants>) {
   return (
     <span
       data-slot="badge"
       data-variant={variant}
-      className={cn(badgeVariants({ variant }), className)}
+      className={badgeVariants({ variant })}
       {...props}
     />
   );

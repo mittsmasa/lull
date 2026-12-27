@@ -285,7 +285,7 @@ function OpenReception({
         <BottomActions>
           <Button
             variant="outline"
-            className="w-full"
+            width="full"
             onClick={() => dispatch({ type: "openCamera" })}
           >
             QR で記録
@@ -334,29 +334,30 @@ function OpenReception({
           onOpen={(id) => openGroup(id)}
         />
         <div className="hidden items-center gap-2.5 md:flex">
-          <Input
-            type="text"
-            enterKeyHint="search"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              // 変換中に検索の画面へ切り替えると入力欄が替わって変換が切れるので、確定を待つ
-              if (
-                !(e.nativeEvent as InputEvent).isComposing &&
-                e.target.value.trim() !== ""
-              ) {
-                dispatch({ type: "openSearch" });
-              }
-            }}
-            onCompositionEnd={(e) => {
-              if (e.currentTarget.value.trim() !== "") {
-                dispatch({ type: "openSearch" });
-              }
-            }}
-            placeholder="名前で探す（QR を出せない人）"
-            aria-label="名前で探す（QR を出せない人）"
-            className="flex-1"
-          />
+          <div className="flex min-w-0 flex-1">
+            <Input
+              type="text"
+              enterKeyHint="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                // 変換中に検索の画面へ切り替えると入力欄が替わって変換が切れるので、確定を待つ
+                if (
+                  !(e.nativeEvent as InputEvent).isComposing &&
+                  e.target.value.trim() !== ""
+                ) {
+                  dispatch({ type: "openSearch" });
+                }
+              }}
+              onCompositionEnd={(e) => {
+                if (e.currentTarget.value.trim() !== "") {
+                  dispatch({ type: "openSearch" });
+                }
+              }}
+              placeholder="名前で探す（QR を出せない人）"
+              aria-label="名前で探す（QR を出せない人）"
+            />
+          </div>
           <Button
             variant="outline"
             onClick={() => dispatch({ type: "openSearch" })}
@@ -373,17 +374,21 @@ function OpenReception({
           )}
         </div>
         <BottomActions>
-          <Button
-            variant="outline"
-            size="lg"
-            className="flex-1"
-            onClick={() => dispatch({ type: "openSearch" })}
-          >
-            名前で探す
-          </Button>
-          <Button size="lg" className="flex-[1.4]" onClick={restartCamera}>
-            スキャン
-          </Button>
+          <div className="flex flex-1">
+            <Button
+              variant="outline"
+              size="lg"
+              width="full"
+              onClick={() => dispatch({ type: "openSearch" })}
+            >
+              名前で探す
+            </Button>
+          </div>
+          <div className="flex flex-[1.4]">
+            <Button size="lg" width="full" onClick={restartCamera}>
+              スキャン
+            </Button>
+          </div>
         </BottomActions>
       </>
     );
@@ -492,7 +497,7 @@ function GroupGone({
         <Notice live title="この招待は一覧から外れました">
           無効にされたか、削除された可能性があります。次の人の受付に進んでください。
         </Notice>
-        <Button size="lg" className="w-full" onClick={onNext}>
+        <Button size="lg" width="full" onClick={onNext}>
           次の人
         </Button>
       </div>
@@ -613,7 +618,7 @@ function GroupPanel({
         {group.remaining >= 2 && (
           <Button
             size="lg"
-            className="w-full"
+            width="full"
             disabled={bulkPending}
             aria-busy={bulkPending}
             onClick={onBulkCheckIn}
@@ -635,17 +640,16 @@ function GroupPanel({
       </div>
       <div className="mt-auto">
         <BottomActions>
-          <Button
-            variant="outline"
-            size="lg"
-            className="flex-1"
-            onClick={onSearch}
-          >
-            名前で探す
-          </Button>
-          <Button size="lg" className="flex-[1.4]" onClick={onNext}>
-            スキャン
-          </Button>
+          <div className="flex flex-1">
+            <Button variant="outline" size="lg" width="full" onClick={onSearch}>
+              名前で探す
+            </Button>
+          </div>
+          <div className="flex flex-[1.4]">
+            <Button size="lg" width="full" onClick={onNext}>
+              スキャン
+            </Button>
+          </div>
         </BottomActions>
       </div>
     </div>

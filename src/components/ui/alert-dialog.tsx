@@ -12,73 +12,58 @@ import {
   ModalTitle,
   useModalCloseClick,
 } from "@/components/ui/modal";
-import { cn } from "@/lib/utils";
+import type { Unstyled } from "@/components/ui/types";
 
 const AlertDialog = ModalRoot;
 
 /** 確認。外側を押しても閉じず、最初のフォーカスはキャンセルに置く */
-function AlertDialogContent({ className, ...props }: ModalContentProps) {
+function AlertDialogContent(props: ModalContentProps) {
   return (
     <ModalContent
       slot="alert-dialog"
       role="alertdialog"
       dismissible={false}
-      className={cn(
-        "top-[50%] left-[50%] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl bg-ticket p-6 shadow-[0_12px_32px_rgba(43,34,32,0.18)] duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
-        className,
-      )}
+      className="top-[50%] left-[50%] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl bg-ticket p-6 shadow-[0_12px_32px_rgba(43,34,32,0.18)] duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg"
       {...props}
     />
   );
 }
 
-function AlertDialogHeader({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+function AlertDialogHeader(props: Unstyled<React.ComponentProps<"div">>) {
   return (
     <div
       data-slot="alert-dialog-header"
-      className={cn(
-        "grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center sm:place-items-start sm:text-left",
-        className,
-      )}
+      className="grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center sm:place-items-start sm:text-left"
       {...props}
     />
   );
 }
 
-function AlertDialogFooter({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+function AlertDialogFooter(props: Unstyled<React.ComponentProps<"div">>) {
   return (
     <div
       data-slot="alert-dialog-footer"
-      className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
-        className,
-      )}
+      className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
       {...props}
     />
   );
 }
 
-function AlertDialogTitle({ className, ...props }: ModalTextProps) {
+function AlertDialogTitle(props: ModalTextProps) {
   return (
     <ModalTitle
       data-slot="alert-dialog-title"
-      className={cn("text-base font-bold", className)}
+      className="text-base font-bold"
       {...props}
     />
   );
 }
 
-function AlertDialogDescription({ className, ...props }: ModalTextProps) {
+function AlertDialogDescription(props: ModalTextProps) {
   return (
     <ModalDescription
       data-slot="alert-dialog-description"
-      className={cn("text-[13px] text-ink2", className)}
+      className="text-[13px] text-ink2"
       {...props}
     />
   );

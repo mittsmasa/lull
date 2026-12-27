@@ -201,9 +201,11 @@ export function JoinUnavailable({
         <h1 className="font-bold text-lg">{title}</h1>
       )}
       <p className="text-[13px] text-ink2">{children}</p>
-      <Button asChild variant="outline" size="tall" className="self-start">
-        <Link href="/">トップへ</Link>
-      </Button>
+      <div className="flex self-start">
+        <Button asChild variant="outline" size="tall">
+          <Link href="/">トップへ</Link>
+        </Button>
+      </div>
     </section>
   );
 }

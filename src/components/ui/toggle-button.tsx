@@ -1,10 +1,11 @@
 "use client";
 
 import type * as React from "react";
+import type { Unstyled } from "@/components/ui/types";
 import { useControllableState } from "@/hooks/use-controllable-state";
 
 export type ToggleProps = Omit<
-  React.ComponentProps<"button">,
+  Unstyled<React.ComponentProps<"button">>,
   "type" | "role" | "value" | "onChange" | "children"
 > & {
   checked?: boolean;
@@ -27,6 +28,7 @@ export function ToggleButton({
   children,
   ...props
 }: ToggleProps & {
+  className: string;
   role: "checkbox" | "switch";
   children: (checked: boolean) => React.ReactNode;
 }) {

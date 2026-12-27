@@ -100,14 +100,10 @@ export function AnswerSheet(props: AnswerSheetProps) {
   return (
     <>
       <Sheet open onOpenChange={(open) => !open && requestClose()}>
-        <SheetContent
-          side="right"
-          showCloseButton={false}
-          className="w-full gap-0 overflow-y-auto border-0 bg-paper p-0 shadow-[-1px_0_0_var(--l-rule)] sm:max-w-[470px]"
-        >
+        <SheetContent variant="guestPanel">
           <div className="sticky top-0 z-[1] flex items-center gap-2.5 border-rule border-b-[1.5px] border-dotted bg-paper px-[22px] py-4">
-            <SheetTitle className="flex-1 text-base text-ink">
-              {title}
+            <SheetTitle asChild>
+              <h2 className="flex-1 font-bold text-base text-ink">{title}</h2>
             </SheetTitle>
             <button
               type="button"
@@ -117,10 +113,12 @@ export function AnswerSheet(props: AnswerSheetProps) {
               閉じる
             </button>
           </div>
-          <SheetDescription className="sr-only">
-            {isUpdate
-              ? "出欠と同伴者、懇親会の参加を変更します"
-              : "出欠と同伴者、懇親会の参加を回答します"}
+          <SheetDescription asChild>
+            <p className="sr-only">
+              {isUpdate
+                ? "出欠と同伴者、懇親会の参加を変更します"
+                : "出欠と同伴者、懇親会の参加を回答します"}
+            </p>
           </SheetDescription>
           <AnswerForm
             {...props}
@@ -386,7 +384,7 @@ function AnswerForm({
               </label>
               <Input
                 id={fieldId("guestName")}
-                className="h-[46px]"
+                size="tall"
                 value={guestName}
                 maxLength={100}
                 autoComplete="name"
@@ -417,7 +415,7 @@ function AnswerForm({
               <Input
                 id={fieldId("guestEmail")}
                 type="email"
-                className="h-[46px]"
+                size="tall"
                 value={guestEmail}
                 autoComplete="email"
                 readOnly={isUpdate}
@@ -487,16 +485,18 @@ function AnswerForm({
                 </div>
               ) : (
                 <div key={c.key} className="flex items-center gap-2.5">
-                  <Input
-                    className="h-[46px] flex-1"
-                    value={c.name}
-                    maxLength={100}
-                    placeholder="お名前"
-                    aria-label={`同伴者 ${index + 1} のお名前`}
-                    onChange={(e) =>
-                      updateCompanion(c.key, { name: e.target.value })
-                    }
-                  />
+                  <div className="flex min-w-0 flex-1">
+                    <Input
+                      size="tall"
+                      value={c.name}
+                      maxLength={100}
+                      placeholder="お名前"
+                      aria-label={`同伴者 ${index + 1} のお名前`}
+                      onChange={(e) =>
+                        updateCompanion(c.key, { name: e.target.value })
+                      }
+                    />
+                  </div>
                   {event.afterPartyEnabled && (
                     <AfterPartyCheck
                       id={fieldId(`${c.key}-after-party`)}
@@ -520,15 +520,17 @@ function AnswerForm({
               ),
             )}
             {active.length < MAX_COMPANIONS && (
-              <Button
-                type="button"
-                variant="outline"
-                size="tall"
-                className="w-full lg:w-auto lg:self-start"
-                onClick={addCompanion}
-              >
-                同伴者を追加（あと {MAX_COMPANIONS - active.length} 名）
-              </Button>
+              <div className="flex lg:self-start">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="tall"
+                  width="full"
+                  onClick={addCompanion}
+                >
+                  同伴者を追加（あと {MAX_COMPANIONS - active.length} 名）
+                </Button>
+              </div>
             )}
             {fieldErrors.companions && (
               <FieldError>同伴者のお名前を確かめてください。</FieldError>
@@ -576,7 +578,7 @@ function AnswerForm({
           <Button
             type="button"
             size="tall"
-            className="w-full"
+            width="full"
             onClick={() => {
               setAttendance("declined");
               setSeatFull(false);
@@ -588,7 +590,7 @@ function AnswerForm({
           <Button
             type="submit"
             size="tall"
-            className="w-full"
+            width="full"
             disabled={isPending || isReduction}
           >
             {submitLabel}
@@ -657,7 +659,7 @@ function AfterPartyCheck({
         checked={checked}
         disabled={disabled}
         onCheckedChange={(v) => onChange(v === true)}
-        className="size-6"
+        size="sm"
       />
       <label htmlFor={id} className="text-ink2 text-xs" aria-hidden="true">
         懇親会

@@ -102,9 +102,11 @@ export function EventHome({
         {event.status === "ongoing" && next.link ? (
           <>
             {/* 当日はホームから受付へ 1 押しで入れることを最優先にする */}
-            <Button asChild size="lg" className="w-full md:hidden">
-              <Link href={next.link.href}>{next.link.label}</Link>
-            </Button>
+            <div className="flex md:hidden">
+              <Button asChild size="lg" width="full">
+                <Link href={next.link.href}>{next.link.label}</Link>
+              </Button>
+            </div>
             <NextActionCard next={next} className="hidden md:flex" />
           </>
         ) : (
@@ -219,7 +221,7 @@ function NextActionCard({
         <Button
           asChild
           variant={next.link.tone === "primary" ? "default" : "outline"}
-          className="h-9 flex-none px-3 text-[13px] md:h-11 md:px-[18px] md:text-sm"
+          size="pageAction"
         >
           <Link href={next.link.href}>{next.link.label}</Link>
         </Button>

@@ -42,16 +42,17 @@ export function NameSearch({
   return (
     <div className="flex flex-1 flex-col md:gap-3.5">
       <div className="flex min-h-14 items-center gap-2.5 px-[18px] py-3.5 md:p-0">
-        <Input
-          type="text"
-          enterKeyHint="search"
-          value={query}
-          autoFocus
-          onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="名前で探す（同伴者の名前でも）"
-          aria-label="出席者の名前"
-          className="flex-1"
-        />
+        <div className="flex min-w-0 flex-1">
+          <Input
+            type="text"
+            enterKeyHint="search"
+            value={query}
+            autoFocus
+            onChange={(e) => onQueryChange(e.target.value)}
+            placeholder="名前で探す（同伴者の名前でも）"
+            aria-label="出席者の名前"
+          />
+        </div>
         <button
           type="button"
           onClick={onCancel}
@@ -59,9 +60,11 @@ export function NameSearch({
         >
           キャンセル
         </button>
-        <Button variant="outline" onClick={onCancel} className="max-md:hidden">
-          カメラに戻る
-        </Button>
+        <div className="flex max-md:hidden">
+          <Button variant="outline" onClick={onCancel}>
+            カメラに戻る
+          </Button>
+        </div>
       </div>
 
       {blocked?.blockCode && (
@@ -136,9 +139,11 @@ function HitRow({ hit, onClick }: { hit: SearchHit; onClick: () => void }) {
             : groupTitle(item.guestName, item.companions.length)}
         </span>
         {blockCode ? (
-          <Badge variant={blockLabel[blockCode].variant} className="md:hidden">
-            {blockLabel[blockCode].text}
-          </Badge>
+          <span className="flex flex-none md:hidden">
+            <Badge variant={blockLabel[blockCode].variant}>
+              {blockLabel[blockCode].text}
+            </Badge>
+          </span>
         ) : (
           <span className="flex-none font-num text-[12px] text-ink2 md:order-3 md:text-right">
             来場 {hit.arrived} / {hit.total}
@@ -151,12 +156,11 @@ function HitRow({ hit, onClick }: { hit: SearchHit; onClick: () => void }) {
         </span>
         <span className="flex flex-none justify-end md:order-4">
           {blockCode ? (
-            <Badge
-              variant={blockLabel[blockCode].variant}
-              className="max-md:hidden"
-            >
-              {blockLabel[blockCode].text}
-            </Badge>
+            <span className="flex max-md:hidden">
+              <Badge variant={blockLabel[blockCode].variant}>
+                {blockLabel[blockCode].text}
+              </Badge>
+            </span>
           ) : (
             hit.unpaid && <Badge variant="alert">未払い</Badge>
           )}

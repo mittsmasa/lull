@@ -119,21 +119,23 @@ export function PaymentSection({
           )}
           {canUseCheckout ? (
             <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
-              <Button
-                variant="outline"
-                className="w-full md:flex-1"
-                disabled={pending || qr.mode === "creating"}
-                aria-busy={qr.mode === "creating"}
-                onClick={onShowQr}
-              >
-                {qr.mode === "creating"
-                  ? "決済 QR を準備しています…"
-                  : qr.mode === "error"
-                    ? "もう一度 決済 QR を出す"
-                    : paid
-                      ? "差額の決済 QR を出す"
-                      : "決済 QR を出す"}
-              </Button>
+              <div className="flex md:flex-1">
+                <Button
+                  variant="outline"
+                  width="full"
+                  disabled={pending || qr.mode === "creating"}
+                  aria-busy={qr.mode === "creating"}
+                  onClick={onShowQr}
+                >
+                  {qr.mode === "creating"
+                    ? "決済 QR を準備しています…"
+                    : qr.mode === "error"
+                      ? "もう一度 決済 QR を出す"
+                      : paid
+                        ? "差額の決済 QR を出す"
+                        : "決済 QR を出す"}
+                </Button>
+              </div>
               <button
                 type="button"
                 disabled={pending}
@@ -153,7 +155,7 @@ export function PaymentSection({
               </p>
               <Button
                 variant="outline"
-                className="w-full"
+                width="full"
                 disabled={pending}
                 onClick={() => setConfirming(true)}
               >

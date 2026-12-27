@@ -109,7 +109,7 @@ export const DialogOpensAndCloses: Story = {
 export const RefusedCloseStaysOpen: Story = {
   render: () => (
     <Sheet open onOpenChange={onOpenChange}>
-      <SheetContent>
+      <SheetContent variant="panel">
         <SheetTitle>編集</SheetTitle>
         <SheetDescription>説明</SheetDescription>
         <input aria-label="欄" />
@@ -136,7 +136,7 @@ export const UnmountRestores: Story = {
         </button>
         {shown && (
           <Sheet open>
-            <SheetContent showCloseButton={false}>
+            <SheetContent variant="panel">
               <SheetTitle>編集</SheetTitle>
               <SheetDescription>説明</SheetDescription>
               <button type="button" onClick={() => setShown(false)}>
@@ -321,7 +321,7 @@ export const ToastOverModal: Story = {
     return (
       <div style={{ height: 600 }}>
         <Sheet open>
-          <SheetContent showCloseButton={false}>
+          <SheetContent variant="panel">
             <SheetTitle>編集</SheetTitle>
             <SheetDescription>説明</SheetDescription>
             <button type="button" onClick={() => setOpen(true)}>

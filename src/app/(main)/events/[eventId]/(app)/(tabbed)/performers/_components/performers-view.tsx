@@ -117,11 +117,7 @@ export function PerformersView({
         title="出演者"
         action={
           canInvite && (
-            <Button
-              size="sm"
-              className="md:h-11 md:px-[18px] md:text-sm"
-              onClick={openInvite}
-            >
+            <Button size="pageAction" onClick={openInvite}>
               出演者を招く
             </Button>
           )
@@ -384,7 +380,7 @@ function MemberActions({
                 <DotsThree weight="bold" className="size-5" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-[280px]">
+            <DropdownMenuContent align="end" width="wide">
               <DropdownMenuItem
                 disabled={blocked}
                 aria-describedby={blocked ? reasonId : undefined}

@@ -109,7 +109,9 @@ function DeleteEventDialog({
             Delete
           </span>
           <ResponsiveModalTitle asChild>
-            <h2 className="font-bold text-ink text-lg">発表会を削除する</h2>
+            <h2 className="font-bold text-ink text-lg md:leading-snug">
+              発表会を削除する
+            </h2>
           </ResponsiveModalTitle>
           <ResponsiveModalDescription asChild>
             <div>

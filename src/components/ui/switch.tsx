@@ -3,15 +3,12 @@
 import { ToggleButton, type ToggleProps } from "@/components/ui/toggle-button";
 import { cn } from "@/lib/utils";
 
-function Switch({ className, ...props }: ToggleProps) {
+function Switch(props: ToggleProps) {
   return (
     <ToggleButton
       role="switch"
       data-slot="switch"
-      className={cn(
-        "peer inline-flex h-[26px] w-11 shrink-0 items-center rounded-full px-[3px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-wine data-[state=unchecked]:bg-transparent data-[state=unchecked]:shadow-[inset_0_0_0_1.5px_var(--l-line)]",
-        className,
-      )}
+      className="peer inline-flex h-[26px] w-11 shrink-0 items-center rounded-full px-[3px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-wine data-[state=unchecked]:bg-transparent data-[state=unchecked]:shadow-[inset_0_0_0_1.5px_var(--l-line)]"
       {...props}
     >
       {(checked) => (

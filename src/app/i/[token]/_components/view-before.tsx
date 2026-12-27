@@ -95,7 +95,7 @@ export function BeforeView({
                 <EventRows event={event} />
               </div>
               <FeeRows event={event} />
-              <Button asChild size="tall" className="w-full">
+              <Button asChild size="tall" width="full">
                 <Link href={answerHref} scroll={false}>
                   出欠を回答する
                 </Link>
@@ -144,7 +144,7 @@ export function FullView({
               <p className="text-[13px] text-ink2">
                 いまは出席の回答を受け付けていません。席が空くと、この招待状から回答できるようになります。
               </p>
-              <Button asChild size="tall" variant="outline" className="w-full">
+              <Button asChild size="tall" variant="outline" width="full">
                 <Link href={declineHref} scroll={false}>
                   欠席を伝える
                 </Link>

@@ -142,7 +142,6 @@ export function CreateEventForm() {
                 name="date"
                 required
                 defaultValue={fields?.date}
-                className="font-num"
               />
             </FormField>
           </div>
@@ -157,7 +156,6 @@ export function CreateEventForm() {
               name="startTime"
               required
               defaultValue={fields?.startTime}
-              className="font-num"
             />
           </FormField>
           <FormField id={ids.openTime} label="開場" error={errors.openTime}>
@@ -165,7 +163,6 @@ export function CreateEventForm() {
               type="time"
               name="openTime"
               defaultValue={fields?.openTime}
-              className="font-num"
             />
           </FormField>
         </div>
@@ -206,7 +203,6 @@ export function CreateEventForm() {
               min={1}
               max={9999}
               defaultValue={fields?.totalSeats ?? ""}
-              className="font-num"
             />
           </FormField>
         </div>
@@ -220,10 +216,10 @@ export function CreateEventForm() {
       >
         <Button
           type="submit"
-          size="lg"
+          size="formSubmit"
           disabled={isPending}
           aria-busy={isPending}
-          className="w-full md:h-11 md:w-auto md:text-sm"
+          width="fullOnMobile"
         >
           {isPending ? "作成しています…" : "作成する"}
         </Button>

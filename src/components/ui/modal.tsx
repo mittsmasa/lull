@@ -11,6 +11,7 @@ import type * as React from "react";
 import { createPortal } from "react-dom";
 import { Slot } from "@/components/ui/slot";
 import { raiseToaster } from "@/components/ui/sonner";
+import type { Unstyled } from "@/components/ui/types";
 import { useControllableState } from "@/hooks/use-controllable-state";
 import { useMounted } from "@/hooks/use-mounted";
 import { usePresence } from "@/hooks/use-presence";
@@ -118,33 +119,49 @@ export function ModalClose({
   );
 }
 
-export type ModalTextProps = React.HTMLAttributes<HTMLElement> & {
+export type ModalTextProps = Unstyled<React.HTMLAttributes<HTMLElement>> & {
+  /** 子の要素を使う。見た目も子が決める */
   asChild?: boolean;
 };
+type StyledTextProps = ModalTextProps & { className: string };
 
-export function ModalTitle({ asChild = false, ...props }: ModalTextProps) {
+export function ModalTitle({
+  asChild = false,
+  className,
+  ...props
+}: StyledTextProps) {
   const id = `${useModal().id}-title`;
-  return asChild ? <Slot id={id} {...props} /> : <h2 id={id} {...props} />;
+  return asChild ? (
+    <Slot id={id} {...props} />
+  ) : (
+    <h2 id={id} className={className} {...props} />
+  );
 }
 
 export function ModalDescription({
   asChild = false,
+  className,
   ...props
-}: ModalTextProps) {
+}: StyledTextProps) {
   const id = `${useModal().id}-description`;
-  return asChild ? <Slot id={id} {...props} /> : <p id={id} {...props} />;
+  return asChild ? (
+    <Slot id={id} {...props} />
+  ) : (
+    <p id={id} className={className} {...props} />
+  );
 }
 
 /** 開いたとき、最初の操作できる要素の代わりにフォーカスする要素に付ける */
 export const initialFocusProps = { "data-modal-initial-focus": "" } as const;
 
 export type ModalContentProps = Omit<
-  React.ComponentProps<"dialog">,
+  Unstyled<React.ComponentProps<"dialog">>,
   "open" | "ref" | "role"
 >;
 
 export function ModalContent(
   props: ModalContentProps & {
+    className: string;
     /** data-slot の前半（dialog / sheet / alert-dialog） */
     slot: string;
     role?: "alertdialog";

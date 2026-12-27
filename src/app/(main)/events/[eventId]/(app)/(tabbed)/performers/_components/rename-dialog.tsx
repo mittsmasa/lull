@@ -64,7 +64,7 @@ export function RenameDialog({
       <ResponsiveModalContent>
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
           <ResponsiveModalTitle asChild>
-            <h2 className="font-bold text-ink text-xl md:text-lg">
+            <h2 className="font-bold text-ink text-xl md:text-lg md:leading-snug">
               名前を変える
             </h2>
           </ResponsiveModalTitle>
@@ -74,7 +74,7 @@ export function RenameDialog({
             </p>
           </ResponsiveModalDescription>
           <div className="flex flex-col gap-1">
-            <Label htmlFor={inputId} className="gap-1">
+            <Label htmlFor={inputId}>
               表示名
               <span className="font-medium text-wine text-xs">※必須</span>
             </Label>
@@ -89,17 +89,13 @@ export function RenameDialog({
             {error && <FieldError id={`${inputId}-error`}>{error}</FieldError>}
           </div>
           <div className="flex flex-col gap-2.5 md:flex-row-reverse">
-            <Button
-              type="submit"
-              disabled={isPending}
-              className="w-full md:w-auto"
-            >
+            <Button type="submit" disabled={isPending} width="fullOnMobile">
               {isPending ? "保存しています…" : "保存する"}
             </Button>
             <Button
               type="button"
               variant="quiet"
-              className="w-full md:w-auto"
+              width="fullOnMobile"
               onClick={() => onOpenChange(false)}
             >
               キャンセル
