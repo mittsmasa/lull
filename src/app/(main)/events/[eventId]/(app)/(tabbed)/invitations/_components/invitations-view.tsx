@@ -63,12 +63,17 @@ import type { FeeSettings } from "@/lib/payment";
 import type { InvitationItem } from "@/lib/queries/invitations";
 import { setSearchParams } from "@/lib/search-params";
 import { buildShareUrl } from "@/lib/share-url";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 import type { InvitationsScreen } from "../_data";
 import { IssueInvitationDialog, IssueInvitationForm } from "./issue-invitation";
 
-const linkClass =
-  "whitespace-nowrap text-[13px] text-ink underline underline-offset-[3px]";
+const linkStyle = css.raw({
+  whiteSpace: "nowrap",
+  fontSize: "13px",
+  color: "ink",
+  textDecorationLine: "underline",
+  textUnderlineOffset: "3px",
+});
 
 /**
  * M7 招待。主催者は全員の招待に発行者の列と絞り込み、出演者は自分の発行分だけ。
@@ -124,11 +129,18 @@ export function InvitationsView({
           canIssue && (
             <>
               {!isOrganizer && (
-                <div className="hidden md:block">
+                <div
+                  className={css({ display: { base: "none", md: "block" } })}
+                >
                   <IssueInvitationForm eventId={eventId} layout="inline" />
                 </div>
               )}
-              <div className={cn("flex", !isOrganizer && "md:hidden")}>
+              <div
+                className={css(
+                  { display: { base: "flex" } },
+                  !isOrganizer && { display: { md: "none" } },
+                )}
+              >
                 <Button size="pageAction" onClick={openIssue}>
                   招待を作る
                 </Button>
@@ -146,7 +158,14 @@ export function InvitationsView({
 
       <section
         aria-label="発表会全体の集計"
-        className="rounded-lg bg-ticket px-3.5 py-3 text-[13px] text-ink2 md:bg-paper"
+        className={css({
+          borderRadius: "lg",
+          bg: { base: "ticket", md: "paper" },
+          px: "3.5",
+          py: "3",
+          fontSize: "13px",
+          color: "ink2",
+        })}
       >
         発表会全体: {summary}
       </section>
@@ -161,7 +180,12 @@ export function InvitationsView({
 
       {rows.length === 0 ? (
         <EmptyState
-          className="rounded-[10px] bg-ticket px-4 py-5 md:bg-paper"
+          css={css.raw({
+            borderRadius: "10px",
+            bg: { base: "ticket", md: "paper" },
+            px: "4",
+            py: "5",
+          })}
           title="招待はありません。"
           description={
             canIssue
@@ -180,7 +204,12 @@ export function InvitationsView({
         />
       ) : listed.length === 0 ? (
         <EmptyState
-          className="rounded-[10px] bg-ticket px-4 py-5 md:bg-paper"
+          css={css.raw({
+            borderRadius: "10px",
+            bg: { base: "ticket", md: "paper" },
+            px: "4",
+            py: "5",
+          })}
           title="該当する招待はありません。"
           description="別の条件を試してください。"
           action={
@@ -196,7 +225,12 @@ export function InvitationsView({
         />
       ) : (
         <>
-          <ul className="flex flex-col md:hidden">
+          <ul
+            className={css({
+              display: { base: "flex", md: "none" },
+              flexDirection: "column",
+            })}
+          >
             {listed.map((invitation) => (
               <MobileItem
                 key={invitation.id}
@@ -223,7 +257,7 @@ export function InvitationsView({
       )}
 
       {isOrganizer && hasMoney && rows.length > 0 && (
-        <p className="text-ink2 text-xs">
+        <p className={css({ color: "ink2", fontSize: "xs" })}>
           集計（ホームの数字）は出席者だけを数えます。返金待ちは集計に入れず、この一覧の印で追います。
         </p>
       )}
@@ -263,9 +297,28 @@ function FilterBar({
   }
 
   return (
-    <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
-      <fieldset className="m-0 flex min-w-0 flex-wrap items-center gap-1.5 border-0 p-0">
-        <legend className="sr-only">絞り込み</legend>
+    <div
+      className={css({
+        display: "flex",
+        flexDirection: { base: "column", md: "row" },
+        gap: "2.5",
+        alignItems: { md: "center" },
+        justifyContent: { md: "space-between" },
+      })}
+    >
+      <fieldset
+        className={css({
+          m: "0",
+          display: "flex",
+          minW: "0",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: "1.5",
+          borderWidth: "0",
+          p: "0",
+        })}
+      >
+        <legend className={css({ srOnly: true })}>絞り込み</legend>
         {INVITATION_FILTERS.map((filter) => {
           const on = query.filter === filter;
           return (
@@ -276,25 +329,33 @@ function FilterBar({
               onClick={() =>
                 setSearchParams({ filter: filter === "all" ? null : filter })
               }
-              className={cn(
-                chipClass(on),
-                // モバイルは数の少ない出欠を畳む（選んでいるときは出す）
+              className={css(
+                chipStyle(on),
                 (filter === "accepted" || filter === "declined") &&
-                  !on &&
-                  "hidden md:inline-flex",
+                  !on && { display: { base: "none", md: "inline-flex" } },
               )}
             >
               {invitationFilterLabels[filter]}
-              <span className="font-num">{counts[filter]}</span>
+              <span className={css({ textStyle: "num" })}>
+                {counts[filter]}
+              </span>
             </button>
           );
         })}
         {issuers && <IssuerMenu issuer={query.issuer} issuers={issuers} />}
       </fieldset>
-      <div className="relative md:w-[220px]">
+      <div className={css({ position: "relative", w: { md: "220px" } })}>
         <MagnifyingGlass
           aria-hidden="true"
-          className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-3 size-4 text-ink2"
+          className={css({
+            translate: "0 -50%",
+            pointerEvents: "none",
+            position: "absolute",
+            top: "50%",
+            left: "3",
+            size: "4",
+            color: "ink2",
+          })}
         />
         <Input
           type="search"
@@ -329,11 +390,11 @@ function IssuerMenu({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className={chipClass(issuer !== null)}
+          className={css(chipStyle(issuer !== null))}
           aria-label={`発行した人で絞り込む（いま: ${issuerLabel}）`}
         >
           発行: {issuerLabel}
-          <CaretDown aria-hidden="true" className="size-3" />
+          <CaretDown aria-hidden="true" className={css({ size: "3" })} />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" width="fluid">
@@ -344,8 +405,18 @@ function IssuerMenu({
           <DropdownMenuRadioItem value="">全員</DropdownMenuRadioItem>
           {issuers.map((option) => (
             <DropdownMenuRadioItem key={option.key} value={option.key}>
-              <span className="[overflow-wrap:anywhere]">{option.label}</span>
-              <span className="ml-auto pl-2 font-num text-ink2 text-xs">
+              <span className={css({ overflowWrap: "anywhere" })}>
+                {option.label}
+              </span>
+              <span
+                className={css({
+                  ml: "auto",
+                  pl: "2",
+                  textStyle: "num",
+                  color: "ink2",
+                  fontSize: "xs",
+                })}
+              >
                 {option.count}
               </span>
             </DropdownMenuRadioItem>
@@ -356,12 +427,28 @@ function IssuerMenu({
   );
 }
 
-function chipClass(on: boolean) {
-  return cn(
-    "inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+function chipStyle(on: boolean) {
+  return css.raw(
+    {
+      display: "inline-flex",
+      h: "8",
+      alignItems: "center",
+      gap: "1",
+      whiteSpace: "nowrap",
+      borderRadius: "full",
+      px: "3",
+      fontSize: "13px",
+      outline: "none",
+      _focusVisible: { ring: "outside" },
+    },
     on
-      ? "bg-wine-tint font-bold text-wine shadow-[inset_0_0_0_1.5px_var(--l-wine)]"
-      : "text-ink2 shadow-[inset_0_0_0_1px_var(--l-line)]",
+      ? {
+          bg: "wineTint",
+          fontWeight: "bold",
+          color: "wine",
+          shadow: "inset 0 0 0 1.5px var(--l-wine)",
+        }
+      : { color: "ink2", shadow: "inset 0 0 0 1px var(--l-line)" },
   );
 }
 
@@ -407,16 +494,31 @@ function NameCell({
       <Link
         href={href}
         scroll={false}
-        className={cn(
-          "font-bold underline-offset-[3px] [overflow-wrap:anywhere] hover:underline md:font-normal md:underline",
-          invalid && "text-ink2",
-          invitation.guestName === null && "font-normal text-ink2",
+        className={css(
+          {
+            fontWeight: { base: "bold", md: "normal" },
+            textUnderlineOffset: "3px",
+            overflowWrap: "anywhere",
+            _hover: { textDecorationLine: "underline" },
+            textDecorationLine: { md: "underline" },
+          },
+          invalid && { color: "ink2" },
+          invitation.guestName === null && {
+            fontWeight: "normal",
+            color: "ink2",
+          },
         )}
       >
         {name}
       </Link>
-      {companions && <span className="text-[13px]"> {companions}</span>}
-      {isAddressLabel && <span className="ml-1 text-ink2 text-xs">宛名</span>}
+      {companions && (
+        <span className={css({ fontSize: "13px" })}> {companions}</span>
+      )}
+      {isAddressLabel && (
+        <span className={css({ ml: "1", color: "ink2", fontSize: "xs" })}>
+          宛名
+        </span>
+      )}
     </>
   );
 }
@@ -444,7 +546,9 @@ function CopyLinkButton({ invitation }: { invitation: InvitationItem }) {
     }
   };
   return (
-    <div className="relative z-[1] flex">
+    <div
+      className={css({ position: "relative", zIndex: "1", display: "flex" })}
+    >
       <Button
         size="sm"
         variant="outline"
@@ -486,13 +590,36 @@ function MobileItem({
 
   return (
     <li
-      className={cn(
-        "relative flex flex-col gap-1 border-rule border-b py-3 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring",
-        selected && "bg-wine-tint",
+      className={css(
+        {
+          position: "relative",
+          display: "flex",
+          flexDirection: "column",
+          gap: "1",
+          borderColor: "rule",
+          borderBottomWidth: "1px",
+          py: "3",
+          "&:has(a:focus-visible)": { ring: "outside" },
+        },
+        selected && { bg: "wineTint" },
       )}
     >
-      <div className="flex items-start justify-between gap-2.5">
-        <p className="min-w-0 [&>a]:after:absolute [&>a]:after:inset-0">
+      <div
+        className={css({
+          display: "flex",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
+          gap: "2.5",
+        })}
+      >
+        <p
+          className={css({
+            minW: "0",
+            "& > a": {
+              _after: { content: '""', position: "absolute", inset: "0" },
+            },
+          })}
+        >
           <NameCell invitation={invitation} href={href} />
         </p>
         <Badge variant={attendanceVariants[attendance]}>
@@ -502,8 +629,21 @@ function MobileItem({
       {(meta.length > 0 ||
         money.mark === "unpaid" ||
         money.mark === "refund") && (
-        <div className="flex items-center justify-between gap-2.5">
-          <span className="text-ink2 text-xs [overflow-wrap:anywhere]">
+        <div
+          className={css({
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "2.5",
+          })}
+        >
+          <span
+            className={css({
+              color: "ink2",
+              fontSize: "xs",
+              overflowWrap: "anywhere",
+            })}
+          >
             {meta.join(" ・ ")}
           </span>
           <MoneyMarkBadge money={money} withAmount />
@@ -542,45 +682,70 @@ function InvitationTable({
   eventStatus: EventStatus;
 }) {
   const showParty = fees.afterPartyEnabled;
-  const th = "whitespace-nowrap px-2 py-2 font-bold";
-  const td = "px-2 py-[11px]";
-  const num = "px-2 py-[11px] text-right font-num";
+  const th = css.raw({
+    whiteSpace: "nowrap",
+    px: "2",
+    py: "2",
+    fontWeight: "bold",
+  });
+  const td = css.raw({ px: "2", py: "11px" });
+  const num = css.raw({
+    px: "2",
+    py: "11px",
+    textAlign: "right",
+    textStyle: "num",
+  });
   return (
-    <table className="hidden w-full border-collapse text-[13px] md:table">
-      <caption className="sr-only">招待の一覧</caption>
+    <table
+      className={css({
+        display: { base: "none", md: "table" },
+        w: "full",
+        borderCollapse: "collapse",
+        fontSize: "13px",
+      })}
+    >
+      <caption className={css({ srOnly: true })}>招待の一覧</caption>
       <thead>
-        <tr className="border-line border-b-[1.5px] text-left text-ink2 text-xs">
-          <th scope="col" className={th}>
+        <tr
+          className={css({
+            borderColor: "line",
+            borderBottomWidth: "1.5px",
+            textAlign: "left",
+            color: "ink2",
+            fontSize: "xs",
+          })}
+        >
+          <th scope="col" className={css(th)}>
             宛名 / 回答者
           </th>
           {isOrganizer && (
-            <th scope="col" className={th}>
+            <th scope="col" className={css(th)}>
               発行
             </th>
           )}
-          <th scope="col" className={th}>
+          <th scope="col" className={css(th)}>
             出欠
           </th>
-          <th scope="col" className={cn(th, "text-right")}>
+          <th scope="col" className={css(th, { textAlign: "right" })}>
             人数
           </th>
           {isOrganizer && showParty && (
-            <th scope="col" className={cn(th, "text-right")}>
+            <th scope="col" className={css(th, { textAlign: "right" })}>
               懇親会
             </th>
           )}
           {hasMoney && (
             <>
-              <th scope="col" className={cn(th, "text-right")}>
+              <th scope="col" className={css(th, { textAlign: "right" })}>
                 請求
               </th>
-              <th scope="col" className={cn(th, "text-right")}>
+              <th scope="col" className={css(th, { textAlign: "right" })}>
                 受領
               </th>
             </>
           )}
-          <th scope="col" className={th}>
-            <span className="sr-only">印と操作</span>
+          <th scope="col" className={css(th)}>
+            <span className={css({ srOnly: true })}>印と操作</span>
           </th>
         </tr>
       </thead>
@@ -599,32 +764,37 @@ function InvitationTable({
           return (
             <tr
               key={invitation.id}
-              className={cn(
-                "border-rule border-b",
-                invitation.id === selectedId && "bg-wine-tint",
+              className={css(
+                { borderColor: "rule", borderBottomWidth: "1px" },
+                invitation.id === selectedId && { bg: "wineTint" },
               )}
             >
-              <td className={td}>
+              <td className={css(td)}>
                 <NameCell
                   invitation={invitation}
                   href={hrefOf(invitation.id)}
                 />
               </td>
               {isOrganizer && (
-                <td className={cn(td, "text-ink2 [overflow-wrap:anywhere]")}>
+                <td
+                  className={css(td, {
+                    color: "ink2",
+                    overflowWrap: "anywhere",
+                  })}
+                >
                   {invitation.inviterDisplayName}
                 </td>
               )}
-              <td className={td}>
+              <td className={css(td)}>
                 <Badge variant={attendanceVariants[attendance]}>
                   {attendanceLabels[attendance]}
                 </Badge>
               </td>
-              <td className={num}>
+              <td className={css(num)}>
                 {accepted ? 1 + invitation.companionCount : "—"}
               </td>
               {isOrganizer && showParty && (
-                <td className={num}>
+                <td className={css(num)}>
                   {accepted
                     ? invitation.afterPartyAttendance === "attending"
                       ? 1 + invitation.afterPartyCompanionCount
@@ -634,13 +804,13 @@ function InvitationTable({
               )}
               {hasMoney && (
                 <>
-                  <td className={num}>
+                  <td className={css(num)}>
                     {answered ? formatYenNumber(money.billingTotal) : "—"}
                   </td>
-                  <td className={num}>{received}</td>
+                  <td className={css(num)}>{received}</td>
                 </>
               )}
-              <td className={td}>
+              <td className={css(td)}>
                 <RowEnd
                   eventId={eventId}
                   invitation={invitation}
@@ -687,7 +857,9 @@ function RowEnd({
   }
   if (attendance === "pending") {
     return (
-      <span className="flex items-center gap-3">
+      <span
+        className={css({ display: "flex", alignItems: "center", gap: "3" })}
+      >
         <CopyLinkButton invitation={invitation} />
         {!isOrganizer && canInvalidate(invitation, eventStatus) && (
           <InvalidateInvitationButton
@@ -703,7 +875,9 @@ function RowEnd({
     return <MoneyMarkBadge money={money} withAmount={false} />;
   }
   if (hasMoney && money.mark === "paid") {
-    return <span className="text-ink2 text-xs">支払い済み</span>;
+    return (
+      <span className={css({ color: "ink2", fontSize: "xs" })}>支払い済み</span>
+    );
   }
   return null;
 }
@@ -719,7 +893,11 @@ function DeleteInvitationButton({
   const { name } = selectInvitationName(invitation);
   return (
     <>
-      <button type="button" className={linkClass} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className={css(linkStyle)}
+        onClick={() => setOpen(true)}
+      >
         削除
       </button>
       <ConfirmDialog
@@ -749,7 +927,11 @@ function InvalidateInvitationButton({
   const { name } = selectInvitationName(invitation);
   return (
     <>
-      <button type="button" className={linkClass} onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className={css(linkStyle)}
+        onClick={() => setOpen(true)}
+      >
         無効にする
       </button>
       <ConfirmDialog

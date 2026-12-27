@@ -11,7 +11,7 @@ import {
   unmarkInvitationPaid,
 } from "@/app/(main)/events/[eventId]/(app)/(tabbed)/invitations/_actions";
 import { ConfirmDialog } from "@/app/(main)/events/[eventId]/_components/confirm-dialog";
-import { eyebrowClass } from "@/app/(main)/events/[eventId]/_components/page-parts";
+import { eyebrowStyle } from "@/app/(main)/events/[eventId]/_components/page-parts";
 import { SidePanel } from "@/app/(main)/events/[eventId]/_components/side-panel";
 import { Notice } from "@/components/lull/notice";
 import { Badge } from "@/components/ui/badge";
@@ -45,7 +45,7 @@ import {
 import { type FeeSettings, PAID_METHOD_LABELS } from "@/lib/payment";
 import type { AdminInvitationDetail } from "@/lib/queries/invitations";
 import { buildShareUrl } from "@/lib/share-url";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 
 /**
  * M8 招待の詳細。上から「誰が来るか、いくら受け取ったか、何ができるか」。
@@ -130,33 +130,74 @@ export function InvitationDetailSheet({
     <SidePanel
       title={
         <>
-          <span className="md:hidden">招待</span>
-          <span className="hidden md:inline">{fullName}</span>
+          <span className={css({ display: { md: "none" } })}>招待</span>
+          <span className={css({ display: { base: "none", md: "inline" } })}>
+            {fullName}
+          </span>
         </>
       }
       description={`${fullName}への招待の出欠・来場・支払いと操作`}
       onClose={close}
       closeLabel={
         <>
-          <span className="md:hidden">戻る</span>
-          <span className="hidden md:inline">閉じる</span>
+          <span className={css({ display: { md: "none" } })}>戻る</span>
+          <span className={css({ display: { base: "none", md: "inline" } })}>
+            閉じる
+          </span>
         </>
       }
-      headerEnd={<span className="hidden md:inline-flex">{statusBadge}</span>}
+      headerEnd={
+        <span className={css({ display: { base: "none", md: "inline-flex" } })}>
+          {statusBadge}
+        </span>
+      }
     >
-      <div className="flex flex-col gap-2 px-[18px] pb-3.5">
-        <div className="flex items-start justify-between gap-2.5 md:hidden">
-          <h2 className="font-bold text-[19px] leading-snug [overflow-wrap:anywhere]">
+      <div
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: "2",
+          px: "18px",
+          pb: "3.5",
+        })}
+      >
+        <div
+          className={css({
+            display: { base: "flex", md: "none" },
+            alignItems: "flex-start",
+            justifyContent: "space-between",
+            gap: "2.5",
+          })}
+        >
+          <h2
+            className={css({
+              fontWeight: "bold",
+              fontSize: "19px",
+              lineHeight: "1.375",
+              overflowWrap: "anywhere",
+            })}
+          >
             {fullName}
           </h2>
           {statusBadge}
         </div>
-        <p className="text-ink2 text-xs [overflow-wrap:anywhere]">
+        <p
+          className={css({
+            color: "ink2",
+            fontSize: "xs",
+            overflowWrap: "anywhere",
+          })}
+        >
           {isAddressLabel && "宛名 ・ "}
           {meta.join(" ・ ")}
         </p>
         {can.copy && (
-          <div className="hidden self-start md:flex">
+          <div
+            className={css({
+              display: { base: "none", md: "flex" },
+              alignSelf: "flex-start",
+            })}
+          >
             <Button
               size="sm"
               variant="outline"
@@ -171,13 +212,21 @@ export function InvitationDetailSheet({
 
       <section
         aria-labelledby="m8-attendees"
-        className="flex flex-col gap-2 border-rule border-t px-[18px] py-3.5"
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: "2",
+          borderColor: "rule",
+          borderTopWidth: "1px",
+          px: "18px",
+          py: "3.5",
+        })}
       >
-        <h3 id="m8-attendees" className={eyebrowClass}>
+        <h3 id="m8-attendees" className={css(eyebrowStyle)}>
           Attendees
         </h3>
         {accepted ? (
-          <ul className="flex flex-col">
+          <ul className={css({ display: "flex", flexDirection: "column" })}>
             <AttendeeRow
               name={`${invitation.guestName ?? "（名前なし）"}（本人）`}
               afterParty={
@@ -202,7 +251,7 @@ export function InvitationDetailSheet({
             ))}
           </ul>
         ) : (
-          <p className="text-[13px] text-ink2">
+          <p className={css({ fontSize: "13px", color: "ink2" })}>
             {attendance === "pending"
               ? "まだ回答がありません。リンクを送ると、回答がここに出ます。"
               : attendance === "declined"
@@ -247,11 +296,38 @@ function AttendeeRow({
   checkedInAt: number | null;
 }) {
   return (
-    <li className="flex min-h-10 items-center justify-between gap-2.5 border-rule border-b border-dotted py-1.5 last:border-b-0">
-      <span className="text-sm [overflow-wrap:anywhere]">{name}</span>
-      <span className="flex flex-none items-center gap-1.5">
+    <li
+      className={css({
+        display: "flex",
+        minH: "10",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: "2.5",
+        borderColor: "rule",
+        borderBottomWidth: "1px",
+        borderStyle: "dotted",
+        py: "1.5",
+        _last: { borderBottomWidth: "0" },
+      })}
+    >
+      <span className={css({ fontSize: "sm", overflowWrap: "anywhere" })}>
+        {name}
+      </span>
+      <span
+        className={css({
+          display: "flex",
+          flex: "none",
+          alignItems: "center",
+          gap: "1.5",
+        })}
+      >
         {afterParty && <Badge variant="wait">懇親会</Badge>}
-        <span className={cn("text-xs", checkedIn ? "text-ink" : "text-ink2")}>
+        <span
+          className={css(
+            { fontSize: "xs" },
+            checkedIn ? { color: "ink" } : { color: "ink2" },
+          )}
+        >
           {checkedIn
             ? `来場${checkedInAt ? ` ${formatEpochTime(checkedInAt)}` : ""}`
             : "未受付"}
@@ -316,10 +392,24 @@ function MoneySection({
   return (
     <section
       aria-labelledby="m8-money"
-      className="flex flex-col gap-2 border-rule border-t px-[18px] py-3.5"
+      className={css({
+        display: "flex",
+        flexDirection: "column",
+        gap: "2",
+        borderColor: "rule",
+        borderTopWidth: "1px",
+        px: "18px",
+        py: "3.5",
+      })}
     >
-      <div className="flex items-center justify-between">
-        <h3 id="m8-money" className={eyebrowClass}>
+      <div
+        className={css({
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+        })}
+      >
+        <h3 id="m8-money" className={css(eyebrowStyle)}>
           Money
         </h3>
         {money.mark === "unpaid" && (
@@ -333,44 +423,84 @@ function MoneySection({
         {money.mark === "paid" && <Badge variant="yes">支払い済み</Badge>}
       </div>
       {money.billingTotal > 0 && (
-        <div className="flex justify-between gap-3 text-ink2 text-xs">
+        <div
+          className={css({
+            display: "flex",
+            justifyContent: "space-between",
+            gap: "3",
+            color: "ink2",
+            fontSize: "xs",
+          })}
+        >
           <span>{formula.join(" + ")}</span>
-          <span className="font-num">{formatYenJa(money.billingTotal)}</span>
+          <span className={css({ textStyle: "num" })}>
+            {formatYenJa(money.billingTotal)}
+          </span>
         </div>
       )}
       {money.receipts.map((receipt) => (
         <div
           key={receipt.id}
-          className="flex justify-between gap-3 text-ink2 text-xs"
+          className={css({
+            display: "flex",
+            justifyContent: "space-between",
+            gap: "3",
+            color: "ink2",
+            fontSize: "xs",
+          })}
         >
           <span>
             {formatEpochMonthDay(receipt.receivedAt)}{" "}
             {PAID_METHOD_LABELS[receipt.method]}
           </span>
-          <span className="font-num">− {formatYenJa(receipt.amount)}</span>
+          <span className={css({ textStyle: "num" })}>
+            − {formatYenJa(receipt.amount)}
+          </span>
         </div>
       ))}
       {money.mark === "unpaid" && (
-        <div className="flex justify-between gap-3">
-          <span className="font-bold">未払い</span>
-          <span className="font-bold font-num text-wine">
+        <div
+          className={css({
+            display: "flex",
+            justifyContent: "space-between",
+            gap: "3",
+          })}
+        >
+          <span className={css({ fontWeight: "bold" })}>未払い</span>
+          <span
+            className={css({
+              fontWeight: "bold",
+              textStyle: "num",
+              color: "wine",
+            })}
+          >
             {formatYenJa(money.due)}
           </span>
         </div>
       )}
       {money.mark === "refund" && (
-        <p className="text-ink2 text-xs">
+        <p className={css({ color: "ink2", fontSize: "xs" })}>
           欠席になったため、受け取った分を返す必要があります。返金は決済サービスの管理画面か手渡しで行い、終わったら「記録を解除」を押してください。
         </p>
       )}
 
       {canMark &&
         (confirmingMark ? (
-          <div className="flex flex-col gap-2 rounded-[10px] bg-paper p-3.5 shadow-[inset_0_0_0_1.5px_var(--l-ink)]">
-            <p className="font-bold">
+          <div
+            className={css({
+              display: "flex",
+              flexDirection: "column",
+              gap: "2",
+              borderRadius: "10px",
+              bg: "paper",
+              p: "3.5",
+              shadow: "inset 0 0 0 1.5px var(--l-ink)",
+            })}
+          >
+            <p className={css({ fontWeight: "bold" })}>
               {formatYenJa(money.due)}の入金を記録する
             </p>
-            <p className="text-ink2 text-xs">
+            <p className={css({ color: "ink2", fontSize: "xs" })}>
               振込などで受け取った分を記録します。決済サービスの返金はここではできません。記録は「記録を解除」で取り消せます。
             </p>
             {markError && (
@@ -378,7 +508,13 @@ function MoneySection({
                 {markError}
               </Notice>
             )}
-            <div className="flex justify-end gap-2">
+            <div
+              className={css({
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: "2",
+              })}
+            >
               <Button
                 size="sm"
                 variant="quiet"
@@ -406,7 +542,13 @@ function MoneySection({
         <>
           <button
             type="button"
-            className="self-start text-[13px] text-ink underline underline-offset-[3px]"
+            className={css({
+              alignSelf: "flex-start",
+              fontSize: "13px",
+              color: "ink",
+              textDecorationLine: "underline",
+              textUnderlineOffset: "3px",
+            })}
             onClick={() => setUnmarkOpen(true)}
           >
             記録を解除
@@ -471,11 +613,28 @@ function DetailActions({
   return (
     <section
       aria-label="この招待の操作"
-      className="mt-auto flex flex-col gap-2.5 border-rule border-t px-[18px] pt-3.5 pb-7"
+      className={css({
+        mt: "auto",
+        display: "flex",
+        flexDirection: "column",
+        gap: "2.5",
+        borderColor: "rule",
+        borderTopWidth: "1px",
+        px: "18px",
+        pt: "3.5",
+        pb: "7",
+      })}
     >
-      <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap">
+      <div
+        className={css({
+          display: "flex",
+          flexDirection: { base: "column", md: "row" },
+          gap: "2.5",
+          flexWrap: { md: "wrap" },
+        })}
+      >
         {can.copy && (
-          <div className="flex md:hidden">
+          <div className={css({ display: { base: "flex", md: "none" } })}>
             <Button variant="quiet" width="full" onClick={onCopy}>
               リンクをコピー
             </Button>
@@ -518,7 +677,11 @@ function DetailActions({
           </Button>
         )}
       </div>
-      {can.invalidate && <p className="text-ink2 text-xs">{invalidateNote}</p>}
+      {can.invalidate && (
+        <p className={css({ color: "ink2", fontSize: "xs" })}>
+          {invalidateNote}
+        </p>
+      )}
 
       <ConfirmDialog
         open={dialog === "decline"}

@@ -7,6 +7,7 @@ import { Ticket, TicketCut } from "@/components/lull/ticket";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatMonthDayDot, formatTime } from "@/lib/format";
+import { css } from "@/styled-system/css";
 import { JoinOver, JoinTicketField } from "./join-parts";
 
 export type JoinFormStatus = "idle" | "joining" | "redirecting" | "failed";
@@ -64,10 +65,24 @@ export function JoinFormView({
     if (nameError) inputRef.current?.focus();
   }, [nameError]);
   const field = (
-    <div className="flex flex-col gap-1">
-      <label htmlFor="displayName" className="font-bold text-[13px]">
+    <div
+      className={css({ display: "flex", flexDirection: "column", gap: "1" })}
+    >
+      <label
+        htmlFor="displayName"
+        className={css({ fontWeight: "bold", fontSize: "13px" })}
+      >
         表示名
-        <span className="ml-1 font-medium text-wine text-xs">※必須</span>
+        <span
+          className={css({
+            ml: "1",
+            fontWeight: "medium",
+            color: "wine",
+            fontSize: "xs",
+          })}
+        >
+          ※必須
+        </span>
       </label>
       <Input
         ref={inputRef}
@@ -88,7 +103,7 @@ export function JoinFormView({
       />
       {nameError && <FieldError id={NAME_ERROR_ID}>{nameError}</FieldError>}
       {!signedIn && (
-        <p id={NAME_HELP_ID} className="text-ink2 text-xs">
+        <p id={NAME_HELP_ID} className={css({ color: "ink2", fontSize: "xs" })}>
           プログラムと招待状に出る名前です。1〜50 文字。あとから変えられます。
         </p>
       )}
@@ -134,13 +149,27 @@ export function JoinFormView({
         <form
           noValidate
           onSubmit={handleSubmit}
-          className="flex flex-col gap-3 rounded-lg bg-ticket p-[18px] shadow-[0_2px_0_rgba(43,34,32,0.12)] lg:p-[22px]"
+          className={css({
+            display: "flex",
+            flexDirection: "column",
+            gap: "3",
+            borderRadius: "lg",
+            bg: "ticket",
+            p: { base: "18px", lg: "22px" },
+            shadow: "0 2px 0 rgba(43,34,32,0.12)",
+          })}
         >
           {field}
           {failureNotice}
           {button}
           {email && (
-            <p className="text-ink2 text-xs [overflow-wrap:anywhere]">
+            <p
+              className={css({
+                color: "ink2",
+                fontSize: "xs",
+                overflowWrap: "anywhere",
+              })}
+            >
               {email} としてログイン中
             </p>
           )}
@@ -152,28 +181,57 @@ export function JoinFormView({
 
   return (
     <JoinOver width="ticket">
-      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form
+        noValidate
+        onSubmit={handleSubmit}
+        className={css({ display: "flex", flexDirection: "column", gap: "4" })}
+      >
         <Ticket raised>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 px-4 py-3.5 lg:grid-cols-3">
+          <div
+            className={css({
+              display: "grid",
+              gridTemplateColumns: {
+                base: "repeat(2, minmax(0, 1fr))",
+                lg: "repeat(3, minmax(0, 1fr))",
+              },
+              gapX: "3",
+              gapY: "2.5",
+              px: "4",
+              py: "3.5",
+            })}
+          >
             <JoinTicketField label="Date">
-              <span className="font-num text-sm">
+              <span className={css({ textStyle: "num", fontSize: "sm" })}>
                 {formatMonthDayDot(event.startDatetime)}
               </span>
             </JoinTicketField>
             <JoinTicketField
               label={event.openDatetime ? "Open / Start" : "Start"}
             >
-              <span className="font-num text-sm">
+              <span className={css({ textStyle: "num", fontSize: "sm" })}>
                 {event.openDatetime && `${formatTime(event.openDatetime)} / `}
                 {formatTime(event.startDatetime)}
               </span>
             </JoinTicketField>
-            <JoinTicketField label="Place" className="col-span-2 lg:col-span-1">
-              <span className="text-[13px] [overflow-wrap:anywhere]">
+            <JoinTicketField
+              label="Place"
+              css={css.raw({
+                gridColumn: { base: "span 2 / span 2", lg: "span 1 / span 1" },
+              })}
+            >
+              <span
+                className={css({ fontSize: "13px", overflowWrap: "anywhere" })}
+              >
                 {event.venue}
               </span>
               {event.address && (
-                <span className="text-ink2 text-xs [overflow-wrap:anywhere]">
+                <span
+                  className={css({
+                    color: "ink2",
+                    fontSize: "xs",
+                    overflowWrap: "anywhere",
+                  })}
+                >
                   {event.address}
                 </span>
               )}
@@ -185,11 +243,18 @@ export function JoinFormView({
             </JoinTicketField>
           </div>
           <TicketCut />
-          <div className="px-4 py-3.5 lg:px-[18px] lg:py-4">{field}</div>
+          <div
+            className={css({
+              px: { base: "4", lg: "18px" },
+              py: { base: "3.5", lg: "4" },
+            })}
+          >
+            {field}
+          </div>
         </Ticket>
         {failureNotice}
         {button}
-        <p className="text-ink2 text-xs">
+        <p className={css({ color: "ink2", fontSize: "xs" })}>
           参加すると、プログラムの編集と、自分のゲストへの招待ができます。
         </p>
       </form>
@@ -201,7 +266,7 @@ export function JoinFormView({
 /** 参加中、移動中であることを読み上げる（ボタンの文言の変化は読み上げられないことがあるため） */
 function JoinStatusAnnouncer({ status }: { status: JoinFormStatus }) {
   return (
-    <p role="status" className="sr-only">
+    <p role="status" className={css({ srOnly: true })}>
       {status === "joining"
         ? "参加しています…"
         : status === "redirecting"

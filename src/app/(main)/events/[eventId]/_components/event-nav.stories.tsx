@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { css } from "@/styled-system/css";
 import { SideNav, TabBar, TopBar } from "./event-nav";
 import type { EventNavData } from "./event-nav-data";
 
@@ -25,7 +26,7 @@ const longName =
 
 export const SideNavDraft: Story = {
   render: () => (
-    <div className="h-[640px] w-[232px] bg-paper">
+    <div className={css({ h: "640px", w: "232px", bg: "paper" })}>
       <SideNav nav={nav} />
     </div>
   ),
@@ -33,7 +34,7 @@ export const SideNavDraft: Story = {
 
 export const SideNavOngoingLongNamePerformer: Story = {
   render: () => (
-    <div className="h-[640px] w-[232px] bg-paper">
+    <div className={css({ h: "640px", w: "232px", bg: "paper" })}>
       <SideNav
         nav={{ ...nav, status: "ongoing", name: longName, role: "performer" }}
       />
@@ -43,7 +44,14 @@ export const SideNavOngoingLongNamePerformer: Story = {
 
 export const MobileDraft: Story = {
   render: () => (
-    <div className="relative h-[640px] max-w-[390px] bg-paper">
+    <div
+      className={css({
+        position: "relative",
+        h: "640px",
+        maxW: "390px",
+        bg: "paper",
+      })}
+    >
       <TopBar nav={nav} />
       <TabBar nav={nav} />
     </div>
@@ -52,7 +60,14 @@ export const MobileDraft: Story = {
 
 export const MobileLongNamePublished: Story = {
   render: () => (
-    <div className="relative h-[640px] max-w-[390px] bg-paper">
+    <div
+      className={css({
+        position: "relative",
+        h: "640px",
+        maxW: "390px",
+        bg: "paper",
+      })}
+    >
       <TopBar nav={{ ...nav, status: "published", name: longName }} />
       <TabBar nav={{ ...nav, status: "published" }} />
     </div>

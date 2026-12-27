@@ -1,6 +1,7 @@
 import { FieldError } from "@/components/lull/notice";
 import { Label } from "@/components/ui/label";
 import { Slot } from "@/components/ui/slot";
+import { css } from "@/styled-system/css";
 
 /**
  * 管理画面の入力欄の枠（.la-field）。ラベル・※必須・補足・欄のそばのエラーを並べる。
@@ -34,11 +35,26 @@ export function FormField({
       .filter((v) => v !== null)
       .join(" ") || undefined;
   return (
-    <div className="flex min-w-0 flex-col gap-1">
+    <div
+      className={css({
+        display: "flex",
+        minW: "0",
+        flexDirection: "column",
+        gap: "1",
+      })}
+    >
       <Label htmlFor={id} variant="field">
         {label}
         {required && (
-          <span className="font-medium text-wine text-xs">※必須</span>
+          <span
+            className={css({
+              fontWeight: "medium",
+              color: "wine",
+              fontSize: "xs",
+            })}
+          >
+            ※必須
+          </span>
         )}
       </Label>
       <Slot
@@ -50,7 +66,7 @@ export function FormField({
       </Slot>
       {error && <FieldError id={errorId}>{error}</FieldError>}
       {hint && (
-        <p id={hintId} className="text-ink2 text-xs">
+        <p id={hintId} className={css({ color: "ink2", fontSize: "xs" })}>
           {hint}
         </p>
       )}

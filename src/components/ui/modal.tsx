@@ -16,7 +16,8 @@ import { useControllableState } from "@/hooks/use-controllable-state";
 import { useMounted } from "@/hooks/use-mounted";
 import { usePresence } from "@/hooks/use-presence";
 import { lockScroll } from "@/lib/scroll-lock";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
+import type { SystemStyleObject } from "@/styled-system/types";
 
 /**
  * Dialog・AlertDialog・Sheet の土台。ブラウザ標準の <dialog> を showModal() で開き、
@@ -123,31 +124,31 @@ export type ModalTextProps = Unstyled<React.HTMLAttributes<HTMLElement>> & {
   /** 子の要素を使う。見た目も子が決める */
   asChild?: boolean;
 };
-type StyledTextProps = ModalTextProps & { className: string };
+type StyledTextProps = ModalTextProps & { css: SystemStyleObject };
 
 export function ModalTitle({
   asChild = false,
-  className,
+  css: cssProp,
   ...props
 }: StyledTextProps) {
   const id = `${useModal().id}-title`;
   return asChild ? (
     <Slot id={id} {...props} />
   ) : (
-    <h2 id={id} className={className} {...props} />
+    <h2 id={id} className={css(cssProp)} {...props} />
   );
 }
 
 export function ModalDescription({
   asChild = false,
-  className,
+  css: cssProp,
   ...props
 }: StyledTextProps) {
   const id = `${useModal().id}-description`;
   return asChild ? (
     <Slot id={id} {...props} />
   ) : (
-    <p id={id} className={className} {...props} />
+    <p id={id} className={css(cssProp)} {...props} />
   );
 }
 
@@ -161,7 +162,7 @@ export type ModalContentProps = Omit<
 
 export function ModalContent(
   props: ModalContentProps & {
-    className: string;
+    css: SystemStyleObject;
     /** data-slot の前半（dialog / sheet / alert-dialog） */
     slot: string;
     role?: "alertdialog";
@@ -189,7 +190,7 @@ function ModalDialog({
   dismissible = true,
   overlayRef,
   contentRef,
-  className,
+  css: cssProp,
   children,
   ...props
 }: React.ComponentProps<typeof ModalContent> & {
@@ -285,19 +286,40 @@ function ModalDialog({
       aria-describedby={`${id}-description`}
       data-state={state}
       {...props}
-      className="fixed inset-0 m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 text-foreground outline-none backdrop:bg-transparent"
+      className={css({
+        position: "fixed",
+        inset: "0",
+        m: "0",
+        size: "full",
+        maxH: "none",
+        maxW: "none",
+        overflow: "visible",
+        borderWidth: "0",
+        bg: "transparent",
+        p: "0",
+        color: "ink",
+        outline: "none",
+        _backdrop: { bg: "transparent" },
+      })}
     >
       <div
         ref={overlayRef}
         data-slot={`${slot}-overlay`}
         data-state={state}
-        className="fixed inset-0 z-50 bg-ink/40 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0"
+        className={css({
+          position: "fixed",
+          inset: "0",
+          zIndex: "50",
+          bg: "ink/40",
+          _closed: { animation: "fadeOut 150ms ease forwards" },
+          _open: { animation: "fadeIn 150ms ease" },
+        })}
       />
       <div
         ref={contentRef}
         data-slot={`${slot}-content`}
         data-state={state}
-        className={cn("fixed z-50", className)}
+        className={css({ position: "fixed", zIndex: "50" }, cssProp)}
       >
         {children}
       </div>

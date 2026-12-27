@@ -2,7 +2,7 @@ import { Notice } from "@/components/lull/notice";
 import { Button } from "@/components/ui/button";
 import { formatYenJa, formatYenNumber } from "@/lib/format";
 import type { GuestPaymentState } from "@/lib/invitation-view";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 import { InviteTab } from "./invite-parts";
 import type { PaymentPhase } from "./payment-phase";
 
@@ -19,12 +19,26 @@ export type PaymentPanelViewProps = {
   onReload?: () => void;
 };
 
-const panel = "flex flex-col gap-3 rounded-lg bg-ticket p-[18px]";
+const panel = css.raw({
+  display: "flex",
+  flexDirection: "column",
+  gap: "3",
+  borderRadius: "lg",
+  bg: "ticket",
+  p: "18px",
+});
 
 function Heading({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="font-bold">お支払い</h2>
+    <div
+      className={css({
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: "3",
+      })}
+    >
+      <h2 className={css({ fontWeight: "bold" })}>お支払い</h2>
       {children}
     </div>
   );
@@ -34,7 +48,16 @@ function Spinner() {
   return (
     <span
       aria-hidden="true"
-      className="size-[22px] flex-none animate-spin rounded-full border-2 border-rule border-t-wine motion-reduce:animate-none"
+      className={css({
+        size: "22px",
+        flex: "none",
+        animation: "spin 1s linear infinite",
+        borderRadius: "full",
+        borderWidth: "2px",
+        borderColor: "rule",
+        borderTopColor: "wine",
+        _motionReduce: { animation: "none" },
+      })}
     />
   );
 }
@@ -50,21 +73,29 @@ export function PaymentPanelView({
   if (phase.kind === "confirming") {
     const amount = state.kind === "due" ? formatYenJa(state.due) : null;
     return (
-      <div className="flex flex-col gap-2">
-        <section aria-label="お支払い" className={panel} aria-busy="true">
+      <div
+        className={css({ display: "flex", flexDirection: "column", gap: "2" })}
+      >
+        <section aria-label="お支払い" className={css(panel)} aria-busy="true">
           <Heading>
             <InviteTab tone="line">確認中</InviteTab>
           </Heading>
           <p
             role="status"
-            className="flex items-center gap-3 text-[13px] text-ink2"
+            className={css({
+              display: "flex",
+              alignItems: "center",
+              gap: "3",
+              fontSize: "13px",
+              color: "ink2",
+            })}
           >
             <Spinner />
             {amount ? `${amount}の支払い` : "お支払い"}
             を確認しています。このままお待ちください。
           </p>
         </section>
-        <p className="text-ink2 text-xs">
+        <p className={css({ color: "ink2", fontSize: "xs" })}>
           入場パスと回答は、この下にいつもどおり表示されます。
         </p>
       </div>
@@ -73,7 +104,7 @@ export function PaymentPanelView({
 
   if (phase.kind === "unconfirmed") {
     return (
-      <section aria-label="お支払い" className={panel}>
+      <section aria-label="お支払い" className={css(panel)}>
         <Heading>
           <InviteTab tone="line">未確認</InviteTab>
         </Heading>
@@ -99,22 +130,32 @@ export function PaymentPanelView({
     state.kind !== "due"
   ) {
     return (
-      <section aria-label="お支払い" className={panel}>
+      <section aria-label="お支払い" className={css(panel)}>
         <Heading>
           <InviteTab>支払い済み</InviteTab>
         </Heading>
-        <p role="status" className="text-[13px] text-ink2">
+        <p role="status" className={css({ fontSize: "13px", color: "ink2" })}>
           {receivedAmount !== undefined
             ? `${formatYenJa(receivedAmount)}を受け取りました。`
             : "お支払いを受け取りました。"}
         </p>
-        <div className="flex justify-between gap-3 text-ink2 text-xs">
+        <div
+          className={css({
+            display: "flex",
+            justifyContent: "space-between",
+            gap: "3",
+            color: "ink2",
+            fontSize: "xs",
+          })}
+        >
           <span>受領済み / ご請求</span>
-          <span className="font-num">
+          <span className={css({ textStyle: "num" })}>
             {formatYenJa(state.paidAmount)} / {formatYenJa(state.billingTotal)}
           </span>
         </div>
-        <p className="text-ink2 text-xs">確認のメールを送りました。</p>
+        <p className={css({ color: "ink2", fontSize: "xs" })}>
+          確認のメールを送りました。
+        </p>
       </section>
     );
   }
@@ -132,26 +173,43 @@ export function PaymentPanelView({
       return (
         <section
           aria-label="お支払い"
-          className="flex items-center justify-between gap-3 lg:rounded-lg lg:bg-ticket lg:p-[18px]"
+          className={css({
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "3",
+            borderRadius: { lg: "lg" },
+            bg: { lg: "ticket" },
+            p: { lg: "18px" },
+          })}
         >
-          <span className="text-[13px]">
-            <span className="hidden font-bold text-sm lg:inline">
+          <span className={css({ fontSize: "13px" })}>
+            <span
+              className={css({
+                display: { base: "none", lg: "inline" },
+                fontWeight: "bold",
+                fontSize: "sm",
+              })}
+            >
               お支払い　
             </span>
-            ご請求 <b className="font-num">{formatYenJa(state.billingTotal)}</b>
+            ご請求{" "}
+            <b className={css({ textStyle: "num" })}>
+              {formatYenJa(state.billingTotal)}
+            </b>
           </span>
           <InviteTab>支払い済み</InviteTab>
         </section>
       );
     case "refund":
       return (
-        <section aria-label="お支払い" className={cn(panel, "gap-1.5")}>
+        <section aria-label="お支払い" className={css(panel, { gap: "1.5" })}>
           <Heading>
             <InviteTab tone="line">
               受領済み {formatYenJa(state.paidAmount)}
             </InviteTab>
           </Heading>
-          <p className="text-ink2 text-xs">
+          <p className={css({ color: "ink2", fontSize: "xs" })}>
             ご請求は {formatYenJa(state.billingTotal)}{" "}
             です。お返しについては、招待者・主催者にお問い合わせください。
           </p>
@@ -161,23 +219,45 @@ export function PaymentPanelView({
       return (
         <section
           aria-label="お支払い"
-          className="flex flex-col gap-3 lg:rounded-lg lg:bg-ticket lg:p-[18px]"
+          className={css({
+            display: "flex",
+            flexDirection: "column",
+            gap: "3",
+            borderRadius: { lg: "lg" },
+            bg: { lg: "ticket" },
+            p: { lg: "18px" },
+          })}
         >
-          <div className="hidden items-center justify-between gap-3 lg:flex">
-            <h2 className="font-bold">お支払い</h2>
+          <div
+            className={css({
+              display: { base: "none", lg: "flex" },
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "3",
+            })}
+          >
+            <h2 className={css({ fontWeight: "bold" })}>お支払い</h2>
             <InviteTab>未払い {formatYenJa(state.due)}</InviteTab>
           </div>
           {state.paidAmount > 0 && (
-            <div className="hidden justify-between gap-3 text-[13px] text-ink2 lg:flex">
+            <div
+              className={css({
+                display: { base: "none", lg: "flex" },
+                justifyContent: "space-between",
+                gap: "3",
+                fontSize: "13px",
+                color: "ink2",
+              })}
+            >
               <span>
                 ご請求{" "}
-                <span className="font-num">
+                <span className={css({ textStyle: "num" })}>
                   {formatYenJa(state.billingTotal)}
                 </span>
               </span>
               <span>
                 受領済み{" "}
-                <span className="font-num">
+                <span className={css({ textStyle: "num" })}>
                   {formatYenJa(state.paidAmount)}
                 </span>
               </span>
@@ -188,14 +268,25 @@ export function PaymentPanelView({
               お支払いは取り消されました。あらためて手続きできます。
             </Notice>
           )}
-          <div className="flex items-center justify-between gap-3 lg:block">
-            <span className="text-[13px] lg:hidden">
+          <div
+            className={css({
+              display: { base: "flex", lg: "block" },
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "3",
+            })}
+          >
+            <span
+              className={css({ fontSize: "13px", display: { lg: "none" } })}
+            >
               未払い{" "}
-              <b className="font-num text-base">{formatYenNumber(state.due)}</b>{" "}
+              <b className={css({ textStyle: "num", fontSize: "base" })}>
+                {formatYenNumber(state.due)}
+              </b>{" "}
               円
             </span>
             {state.online ? (
-              <div className="flex">
+              <div className={css({ display: "flex" })}>
                 <Button
                   type="button"
                   size="tall"
@@ -209,7 +300,11 @@ export function PaymentPanelView({
                   ) : (
                     // ボタンは flex で子の間に隙間が入るため、文言を 1 つの span にまとめる
                     <span>
-                      <span className="hidden lg:inline">
+                      <span
+                        className={css({
+                          display: { base: "none", lg: "inline" },
+                        })}
+                      >
                         {formatYenJa(state.due)}を
                       </span>
                       カードで支払う
@@ -218,13 +313,19 @@ export function PaymentPanelView({
                 </Button>
               </div>
             ) : (
-              <span className="text-[13px] text-ink2 lg:block">
+              <span
+                className={css({
+                  fontSize: "13px",
+                  color: "ink2",
+                  display: { lg: "block" },
+                })}
+              >
                 当日、受付でお支払いください
               </span>
             )}
           </div>
           {tone === "accepted" && state.online && state.paidAmount > 0 && (
-            <p className="text-ink2 text-xs">
+            <p className={css({ color: "ink2", fontSize: "xs" })}>
               回答の変更でご請求が増えました。差額だけをお支払いください。
             </p>
           )}

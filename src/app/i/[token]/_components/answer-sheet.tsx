@@ -30,8 +30,8 @@ import { formatYenJa } from "@/lib/format";
 import { sessionStorageKeys } from "@/lib/hooks/storage-keys";
 import { useSessionStorage } from "@/lib/hooks/use-session-storage";
 import { calcBilling } from "@/lib/payment";
-import { cn } from "@/lib/utils";
-import { dottedTop, inviteLinkClass } from "./invite-parts";
+import { css } from "@/styled-system/css";
+import { dottedTop, inviteLinkStyle } from "./invite-parts";
 
 const MAX_COMPANIONS = 4;
 
@@ -101,20 +101,44 @@ export function AnswerSheet(props: AnswerSheetProps) {
     <>
       <Sheet open onOpenChange={(open) => !open && requestClose()}>
         <SheetContent variant="guestPanel">
-          <div className="sticky top-0 z-[1] flex items-center gap-2.5 border-rule border-b-[1.5px] border-dotted bg-paper px-[22px] py-4">
+          <div
+            className={css({
+              position: "sticky",
+              top: "0",
+              zIndex: "1",
+              display: "flex",
+              alignItems: "center",
+              gap: "2.5",
+              borderColor: "rule",
+              borderBottomWidth: "1.5px",
+              borderStyle: "dotted",
+              bg: "paper",
+              px: "22px",
+              py: "4",
+            })}
+          >
             <SheetTitle asChild>
-              <h2 className="flex-1 font-bold text-base text-ink">{title}</h2>
+              <h2
+                className={css({
+                  flex: "1",
+                  fontWeight: "bold",
+                  fontSize: "base",
+                  color: "ink",
+                })}
+              >
+                {title}
+              </h2>
             </SheetTitle>
             <button
               type="button"
-              className={inviteLinkClass}
+              className={css(inviteLinkStyle)}
               onClick={requestClose}
             >
               閉じる
             </button>
           </div>
           <SheetDescription asChild>
-            <p className="sr-only">
+            <p className={css({ srOnly: true })}>
               {isUpdate
                 ? "出欠と同伴者、懇親会の参加を変更します"
                 : "出欠と同伴者、懇親会の参加を回答します"}
@@ -341,7 +365,12 @@ function AnswerForm({
   return (
     <form
       noValidate
-      className="flex min-h-0 flex-1 flex-col"
+      className={css({
+        display: "flex",
+        minH: "0",
+        flex: "1",
+        flexDirection: "column",
+      })}
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -349,9 +378,21 @@ function AnswerForm({
     >
       <fieldset
         disabled={isPending}
-        className="flex flex-col disabled:opacity-70"
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          _disabled: { opacity: "0.7" },
+        })}
       >
-        <div className="flex flex-col gap-3 px-[22px] py-4">
+        <div
+          className={css({
+            display: "flex",
+            flexDirection: "column",
+            gap: "3",
+            px: "22px",
+            py: "4",
+          })}
+        >
           {seatFull && (
             <Notice
               live
@@ -369,15 +410,36 @@ function AnswerForm({
               setSeatFull(false);
             }}
           />
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
-            <div className="flex flex-1 flex-col gap-1">
+          <div
+            className={css({
+              display: "flex",
+              flexDirection: { base: "column", lg: "row" },
+              gap: "3",
+              alignItems: { lg: "flex-start" },
+            })}
+          >
+            <div
+              className={css({
+                display: "flex",
+                flex: "1",
+                flexDirection: "column",
+                gap: "1",
+              })}
+            >
               <label
                 htmlFor={fieldId("guestName")}
-                className="font-bold text-[13px]"
+                className={css({ fontWeight: "bold", fontSize: "13px" })}
               >
                 お名前
                 {!isUpdate && (
-                  <span className="ml-1 font-medium text-wine text-xs">
+                  <span
+                    className={css({
+                      ml: "1",
+                      fontWeight: "medium",
+                      color: "wine",
+                      fontSize: "xs",
+                    })}
+                  >
                     ※必須
                   </span>
                 )}
@@ -400,14 +462,28 @@ function AnswerForm({
                 </FieldError>
               )}
             </div>
-            <div className="flex flex-[1.4] flex-col gap-1">
+            <div
+              className={css({
+                display: "flex",
+                flex: "1.4",
+                flexDirection: "column",
+                gap: "1",
+              })}
+            >
               <label
                 htmlFor={fieldId("guestEmail")}
-                className="font-bold text-[13px]"
+                className={css({ fontWeight: "bold", fontSize: "13px" })}
               >
                 メールアドレス
                 {!isUpdate && (
-                  <span className="ml-1 font-medium text-wine text-xs">
+                  <span
+                    className={css({
+                      ml: "1",
+                      fontWeight: "medium",
+                      color: "wine",
+                      fontSize: "xs",
+                    })}
+                  >
                     ※必須
                   </span>
                 )}
@@ -432,7 +508,7 @@ function AnswerForm({
               ) : (
                 <span
                   id={fieldId("guestEmail-help")}
-                  className="text-ink2 text-xs"
+                  className={css({ color: "ink2", fontSize: "xs" })}
                 >
                   {isUpdate
                     ? "メールアドレスは変更できません。"
@@ -446,16 +522,43 @@ function AnswerForm({
         {accepted && (
           <section
             aria-labelledby={fieldId("party-title")}
-            className={cn(dottedTop, "flex flex-col gap-3 px-[22px] pt-4 pb-4")}
+            className={css(dottedTop, {
+              display: "flex",
+              flexDirection: "column",
+              gap: "3",
+              px: "22px",
+              pt: "4",
+              pb: "4",
+            })}
           >
-            <div className="flex items-center justify-between gap-3">
-              <h3 id={fieldId("party-title")} className="font-bold">
+            <div
+              className={css({
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "3",
+              })}
+            >
+              <h3
+                id={fieldId("party-title")}
+                className={css({ fontWeight: "bold" })}
+              >
                 出席する人
               </h3>
-              <span className="text-ink2 text-xs">本人を含めて 5 名まで</span>
+              <span className={css({ color: "ink2", fontSize: "xs" })}>
+                本人を含めて 5 名まで
+              </span>
             </div>
-            <div className="flex min-h-[46px] items-center justify-between gap-3">
-              <span className="min-w-0 [overflow-wrap:anywhere]">
+            <div
+              className={css({
+                display: "flex",
+                minH: "46px",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "3",
+              })}
+            >
+              <span className={css({ minW: "0", overflowWrap: "anywhere" })}>
                 {guestName.trim() || "あなた"}（本人）
               </span>
               {event.afterPartyEnabled && (
@@ -469,14 +572,36 @@ function AnswerForm({
             </div>
             {companions.map((c, index) =>
               c.removed ? (
-                <div key={c.key} className="flex items-center gap-2.5">
-                  <div className="flex h-[46px] min-w-0 flex-1 items-center rounded-md border-[1.5px] border-line border-dashed px-3 text-ink2 line-through">
-                    <span className="truncate">{c.name}</span>
+                <div
+                  key={c.key}
+                  className={css({
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "2.5",
+                  })}
+                >
+                  <div
+                    className={css({
+                      display: "flex",
+                      h: "46px",
+                      minW: "0",
+                      flex: "1",
+                      alignItems: "center",
+                      borderRadius: "md",
+                      borderWidth: "1.5px",
+                      borderColor: "line",
+                      borderStyle: "dashed",
+                      px: "3",
+                      color: "ink2",
+                      textDecorationLine: "line-through",
+                    })}
+                  >
+                    <span className={css({ truncate: true })}>{c.name}</span>
                   </div>
                   {active.length < MAX_COMPANIONS && (
                     <button
                       type="button"
-                      className={inviteLinkClass}
+                      className={css(inviteLinkStyle)}
                       onClick={() => updateCompanion(c.key, { removed: false })}
                     >
                       元に戻す
@@ -484,8 +609,17 @@ function AnswerForm({
                   )}
                 </div>
               ) : (
-                <div key={c.key} className="flex items-center gap-2.5">
-                  <div className="flex min-w-0 flex-1">
+                <div
+                  key={c.key}
+                  className={css({
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "2.5",
+                  })}
+                >
+                  <div
+                    className={css({ display: "flex", minW: "0", flex: "1" })}
+                  >
                     <Input
                       size="tall"
                       value={c.name}
@@ -510,7 +644,7 @@ function AnswerForm({
                   )}
                   <button
                     type="button"
-                    className={inviteLinkClass}
+                    className={css(inviteLinkStyle)}
                     aria-label={`同伴者 ${index + 1} を削除`}
                     onClick={() => removeCompanion(c)}
                   >
@@ -520,7 +654,12 @@ function AnswerForm({
               ),
             )}
             {active.length < MAX_COMPANIONS && (
-              <div className="flex lg:self-start">
+              <div
+                className={css({
+                  display: "flex",
+                  alignSelf: { lg: "flex-start" },
+                })}
+              >
                 <Button
                   type="button"
                   variant="outline"
@@ -536,7 +675,7 @@ function AnswerForm({
               <FieldError>同伴者のお名前を確かめてください。</FieldError>
             )}
             {event.afterPartyEnabled && (
-              <p className="text-ink2 text-xs">
+              <p className={css({ color: "ink2", fontSize: "xs" })}>
                 本人が懇親会に出ない場合、同伴者も参加できません。
               </p>
             )}
@@ -558,7 +697,17 @@ function AnswerForm({
         )}
       </fieldset>
 
-      <div className="mt-auto flex flex-col gap-3 px-[22px] pt-4 pb-[max(1.75rem,env(safe-area-inset-bottom))]">
+      <div
+        className={css({
+          mt: "auto",
+          display: "flex",
+          flexDirection: "column",
+          gap: "3",
+          px: "22px",
+          pt: "4",
+          pb: "max(1.75rem, env(safe-area-inset-bottom))",
+        })}
+      >
         {isReduction && (
           <Notice title="ご請求額が減る変更は、この画面では承れません">
             招待者・主催者へお問い合わせいただくか、当日受付でご相談ください。
@@ -615,12 +764,30 @@ function AttendanceSegment({
     { value: "declined", label: "欠席" },
   ] as const;
   return (
-    <fieldset className="grid grid-cols-2 overflow-hidden rounded-md shadow-[inset_0_0_0_1.5px_var(--l-wine)]">
-      <legend className="sr-only">出欠</legend>
+    <fieldset
+      className={css({
+        display: "grid",
+        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+        overflow: "hidden",
+        borderRadius: "md",
+        shadow: "inset 0 0 0 1.5px var(--l-wine)",
+      })}
+    >
+      <legend className={css({ srOnly: true })}>出欠</legend>
       {options.map((o) => (
         <label
           key={o.value}
-          className="flex min-h-[46px] cursor-pointer items-center justify-center font-bold text-wine has-[:checked]:bg-wine has-[:checked]:text-ticket has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-wine has-[:focus-visible]:ring-inset"
+          className={css({
+            display: "flex",
+            minH: "46px",
+            cursor: "pointer",
+            alignItems: "center",
+            justifyContent: "center",
+            fontWeight: "bold",
+            color: "wine",
+            _hasChecked: { bg: "wine", color: "ticket" },
+            _hasFocusVisible: { ring: "inside" },
+          })}
         >
           <input
             type="radio"
@@ -628,7 +795,7 @@ function AttendanceSegment({
             value={o.value}
             checked={value === o.value}
             onChange={() => onChange(o.value)}
-            className="sr-only"
+            className={css({ srOnly: true })}
           />
           {o.label}
         </label>
@@ -652,7 +819,14 @@ function AfterPartyCheck({
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <span className="flex shrink-0 items-center gap-1.5">
+    <span
+      className={css({
+        display: "flex",
+        flexShrink: "0",
+        alignItems: "center",
+        gap: "1.5",
+      })}
+    >
       <Checkbox
         id={id}
         aria-label={label}
@@ -661,7 +835,11 @@ function AfterPartyCheck({
         onCheckedChange={(v) => onChange(v === true)}
         size="sm"
       />
-      <label htmlFor={id} className="text-ink2 text-xs" aria-hidden="true">
+      <label
+        htmlFor={id}
+        className={css({ color: "ink2", fontSize: "xs" })}
+        aria-hidden="true"
+      >
         懇親会
       </label>
     </span>
@@ -684,61 +862,113 @@ function BillingSummary({
   stripeEnabled: boolean;
 }) {
   const toPay = billing.total - paidAmount;
-  const line = "flex justify-between gap-3 text-[13px] text-ink2";
+  const line = css.raw({
+    display: "flex",
+    justifyContent: "space-between",
+    gap: "3",
+    fontSize: "13px",
+    color: "ink2",
+  });
   return (
     <section
       aria-label="ご請求"
       aria-live="polite"
-      className="flex flex-col gap-1 bg-ticket px-[22px] py-3.5"
+      className={css({
+        display: "flex",
+        flexDirection: "column",
+        gap: "1",
+        bg: "ticket",
+        px: "22px",
+        py: "3.5",
+      })}
     >
       {billing.attendanceSubtotal > 0 && (
-        <div className={line}>
+        <div className={css(line)}>
           <span>
             参加費 {formatYenJa(billing.attendanceFee)} ×{" "}
             {billing.attendeeCount} 名
           </span>
-          <span className="font-num">
+          <span className={css({ textStyle: "num" })}>
             {formatYenJa(billing.attendanceSubtotal)}
           </span>
         </div>
       )}
       {billing.afterPartySubtotal > 0 && (
-        <div className={line}>
+        <div className={css(line)}>
           <span>
             懇親会 {formatYenJa(billing.afterPartyFee)} ×{" "}
             {billing.afterPartyCount} 名
           </span>
-          <span className="font-num">
+          <span className={css({ textStyle: "num" })}>
             {formatYenJa(billing.afterPartySubtotal)}
           </span>
         </div>
       )}
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="font-bold">
+      <div
+        className={css({
+          display: "flex",
+          alignItems: "baseline",
+          justifyContent: "space-between",
+          gap: "3",
+        })}
+      >
+        <span className={css({ fontWeight: "bold" })}>
           {isUpdate ? "変更後のご請求" : "ご請求"}
         </span>
-        <span className="font-bold font-num text-lg">
+        <span
+          className={css({
+            fontWeight: "bold",
+            textStyle: "num",
+            fontSize: "lg",
+          })}
+        >
           {formatYenJa(billing.total)}
         </span>
       </div>
       {isUpdate && isReduction && (
-        <div className="flex justify-between gap-3 text-ink2 text-xs">
+        <div
+          className={css({
+            display: "flex",
+            justifyContent: "space-between",
+            gap: "3",
+            color: "ink2",
+            fontSize: "xs",
+          })}
+        >
           <span>変更前のご請求 / 受領済み</span>
-          <span className="font-num">
+          <span className={css({ textStyle: "num" })}>
             {formatYenJa(currentBillingTotal)} / {formatYenJa(paidAmount)}
           </span>
         </div>
       )}
       {isUpdate && !isReduction && paidAmount > 0 && (
         <>
-          <div className={line}>
+          <div className={css(line)}>
             <span>受領済み</span>
-            <span className="font-num">{formatYenJa(paidAmount)}</span>
+            <span className={css({ textStyle: "num" })}>
+              {formatYenJa(paidAmount)}
+            </span>
           </div>
           {toPay > 0 && (
-            <div className="flex items-baseline justify-between gap-3 text-wine">
-              <span className="font-bold">変更後に支払う額</span>
-              <span className="font-bold font-num text-lg">
+            <div
+              className={css({
+                display: "flex",
+                alignItems: "baseline",
+                justifyContent: "space-between",
+                gap: "3",
+                color: "wine",
+              })}
+            >
+              <span className={css({ fontWeight: "bold" })}>
+                変更後に支払う額
+              </span>
+              <span
+                className={css({
+                  fontWeight: "bold",
+                  textStyle: "num",
+                  fontSize: "lg",
+                })}
+              >
                 {formatYenJa(toPay)}
               </span>
             </div>
@@ -746,7 +976,7 @@ function BillingSummary({
         </>
       )}
       {billing.total > 0 && !isReduction && (
-        <span className="text-ink2 text-xs">
+        <span className={css({ color: "ink2", fontSize: "xs" })}>
           {stripeEnabled
             ? "回答のあと、この招待状からカードで支払えます。"
             : "会費は当日、受付でお支払いください。"}

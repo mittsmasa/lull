@@ -20,7 +20,7 @@ import {
   performerInvitationCopiedMessage,
 } from "@/lib/invitation-copy";
 import { buildShareUrl } from "@/lib/share-url";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 
 const HINT =
   "相手は参加するときに表示名を直せます。招待リンクは開催前まで作れます。";
@@ -93,10 +93,26 @@ export function InvitePerformerForm({
   };
 
   const field = (
-    <div className="flex min-w-0 flex-1 flex-col gap-1">
+    <div
+      className={css({
+        display: "flex",
+        minW: "0",
+        flex: "1",
+        flexDirection: "column",
+        gap: "1",
+      })}
+    >
       <Label htmlFor={inputId}>
         相手の表示名
-        <span className="font-medium text-wine text-xs">※必須</span>
+        <span
+          className={css({
+            fontWeight: "medium",
+            color: "wine",
+            fontSize: "xs",
+          })}
+        >
+          ※必須
+        </span>
       </Label>
       <Input
         ref={inputRef}
@@ -115,11 +131,17 @@ export function InvitePerformerForm({
   );
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-2.5">
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className={css({ display: "flex", flexDirection: "column", gap: "2.5" })}
+    >
       <div
-        className={cn(
-          "flex gap-3",
-          layout === "inline" ? "items-end" : "flex-col",
+        className={css(
+          { display: "flex", gap: "3" },
+          layout === "inline"
+            ? { alignItems: "flex-end" }
+            : { flexDirection: "column" },
         )}
       >
         {field}
@@ -133,7 +155,10 @@ export function InvitePerformerForm({
         </Button>
       </div>
       {error && <FieldError id={`${inputId}-error`}>{error}</FieldError>}
-      <p id={`${inputId}-hint`} className="text-ink2 text-xs">
+      <p
+        id={`${inputId}-hint`}
+        className={css({ color: "ink2", fontSize: "xs" })}
+      >
         {HINT}
       </p>
     </form>
@@ -153,20 +178,38 @@ export function InvitePerformerDialog({
   return (
     <ResponsiveModal open={open} onOpenChange={onOpenChange} size="sm">
       <ResponsiveModalContent>
-        <div className="flex flex-col gap-3.5">
+        <div
+          className={css({
+            display: "flex",
+            flexDirection: "column",
+            gap: "3.5",
+          })}
+        >
           <span
             aria-hidden="true"
-            className="font-cond text-[15px] text-wine tracking-[0.04em]"
+            className={css({
+              textStyle: "cond",
+              fontSize: "15px",
+              color: "wine",
+              letterSpacing: "0.04em",
+            })}
           >
             New performer
           </span>
           <ResponsiveModalTitle asChild>
-            <h2 className="font-bold text-ink text-xl md:leading-snug">
+            <h2
+              className={css({
+                fontWeight: "bold",
+                color: "ink",
+                fontSize: "xl",
+                lineHeight: { md: "1.375" },
+              })}
+            >
               出演者を招く
             </h2>
           </ResponsiveModalTitle>
           <ResponsiveModalDescription asChild>
-            <p className="sr-only">
+            <p className={css({ srOnly: true })}>
               表示名を入れてリンクを作ると、招待文がコピーされます
             </p>
           </ResponsiveModalDescription>

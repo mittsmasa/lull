@@ -8,6 +8,7 @@ import {
   within,
 } from "storybook/test";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
+import { css } from "@/styled-system/css";
 import { ProgramList } from "./program-list";
 
 /** M6 プログラムの一覧。モバイルは 3 列、PC は 6 列の表。予定時刻・所要が未定の行は印を付ける */
@@ -23,7 +24,7 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="max-w-[960px] bg-paper p-4">
+      <div className={css({ maxW: "960px", bg: "paper", p: "4" })}>
         <Story />
       </div>
     ),

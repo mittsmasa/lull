@@ -1,5 +1,6 @@
 import { HandArt } from "@/components/lull/hand-art";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
+import type { SystemStyleObject } from "@/styled-system/types";
 import { type BandTitleScale, bandTitleSizes } from "./band-title";
 
 /**
@@ -10,22 +11,39 @@ import { type BandTitleScale, bandTitleSizes } from "./band-title";
 /** 小さなラベル（.lv-tab） */
 export function InviteTab({
   tone = "solid",
-  className,
+  css: cssProp,
   children,
 }: {
   tone?: "solid" | "line" | "mute" | "card";
-  className?: string;
+  css?: SystemStyleObject;
   children: React.ReactNode;
 }) {
   return (
     <span
-      className={cn(
-        "inline-flex h-5 items-center self-start whitespace-nowrap px-2 font-num text-[10px] uppercase tracking-[0.08em]",
-        tone === "solid" && "bg-wine text-ticket",
-        tone === "line" && "text-wine shadow-[inset_0_0_0_1.5px_var(--l-wine)]",
-        tone === "mute" && "text-ink2 shadow-[inset_0_0_0_1px_var(--l-line)]",
-        tone === "card" && "bg-ticket text-wine",
-        className,
+      className={css(
+        {
+          display: { base: "inline-flex" },
+          h: "5",
+          alignItems: "center",
+          alignSelf: "flex-start",
+          whiteSpace: "nowrap",
+          px: "2",
+          textStyle: "num",
+          fontSize: "10px",
+          textTransform: "uppercase",
+          letterSpacing: "0.08em",
+        },
+        tone === "solid" && { bg: "wine", color: "ticket" },
+        tone === "line" && {
+          color: "wine",
+          shadow: "inset 0 0 0 1.5px var(--l-wine)",
+        },
+        tone === "mute" && {
+          color: "ink2",
+          shadow: "inset 0 0 0 1px var(--l-line)",
+        },
+        tone === "card" && { bg: "ticket", color: "wine" },
+        cssProp,
       )}
     >
       {children}
@@ -36,7 +54,16 @@ export function InviteTab({
 /** 招待状のページ全体の地 */
 export function InviteShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh bg-paper pb-[max(2.5rem,env(safe-area-inset-bottom))] text-ink text-sm leading-[1.6]">
+    <div
+      className={css({
+        minH: "100dvh",
+        bg: "paper",
+        pb: "max(2.5rem, env(safe-area-inset-bottom))",
+        color: "ink",
+        fontSize: "sm",
+        lineHeight: "1.6",
+      })}
+    >
       {children}
     </div>
   );
@@ -64,20 +91,58 @@ export function InviteBand({
   const size = bandTitleSizes(title, scale);
   return (
     <header
-      className={cn(
-        "relative flex flex-col gap-1.5 bg-wine px-6 pt-8 text-ticket",
-        height === "tall" ? "pb-[62px]" : "pb-7",
-        "lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:px-16 lg:py-7",
+      className={css(
+        {
+          position: "relative",
+          display: "flex",
+          flexDirection: { base: "column" },
+          gap: { base: "1.5" },
+          bg: "wine",
+          px: { base: "6" },
+          pt: "8",
+          color: "ticket",
+        },
+        height === "tall" ? { pb: "62px" } : { pb: "7" },
+        {
+          flexDirection: { lg: "row" },
+          alignItems: { lg: "flex-end" },
+          justifyContent: { lg: "space-between" },
+          gap: { lg: "10" },
+          px: { lg: "16" },
+          py: { lg: "7" },
+        },
       )}
     >
-      <div className="relative z-[1] flex min-w-0 flex-col gap-1.5">
+      <div
+        className={css({
+          position: "relative",
+          zIndex: "1",
+          display: "flex",
+          minW: "0",
+          flexDirection: "column",
+          gap: "1.5",
+        })}
+      >
         {eyebrow && (
-          <div className="pr-28 font-num text-[11px] tracking-[0.12em] lg:pr-0 lg:text-xs">
+          <div
+            className={css({
+              pr: { base: "28", lg: "0" },
+              textStyle: "num",
+              fontSize: { base: "11px", lg: "xs" },
+              letterSpacing: "0.12em",
+            })}
+          >
             {eyebrow}
           </div>
         )}
         <h1
-          className="font-cond text-(length:--band-m) leading-[0.95] [overflow-wrap:anywhere] [word-break:auto-phrase] lg:text-(length:--band-pc)"
+          className={css({
+            textStyle: "cond",
+            fontSize: { base: "var(--band-m)", lg: "var(--band-pc)" },
+            lineHeight: "0.95",
+            overflowWrap: "anywhere",
+            wordBreak: "auto-phrase",
+          })}
           style={
             {
               "--band-m": `${size.mobile}px`,
@@ -87,7 +152,16 @@ export function InviteBand({
         >
           {title}
         </h1>
-        {sub && <div className="font-bold text-[15px] lg:text-lg">{sub}</div>}
+        {sub && (
+          <div
+            className={css({
+              fontWeight: "bold",
+              fontSize: { base: "15px", lg: "lg" },
+            })}
+          >
+            {sub}
+          </div>
+        )}
       </div>
       {art && (
         <>
@@ -98,10 +172,14 @@ export function InviteBand({
             sparks
             moon
             width={120}
-            className={cn(
-              "absolute top-[18px] right-2.5 lg:hidden",
-              // 会の名前が折り返すと線画と重なって読みにくい。モバイルでは出さない
-              !size.mobileOneLine && "hidden",
+            css={css.raw(
+              {
+                position: "absolute",
+                top: "18px",
+                right: "2.5",
+                display: { lg: "none" },
+              },
+              !size.mobileOneLine && { display: "none" },
             )}
           />
           <HandArt
@@ -112,7 +190,10 @@ export function InviteBand({
             moon
             width={180}
             strokeWidth={1.6}
-            className="hidden shrink-0 lg:block"
+            css={css.raw({
+              display: { base: "none", lg: "block" },
+              flexShrink: "0",
+            })}
           />
         </>
       )}
@@ -140,20 +221,51 @@ export function InviteBody({
 }) {
   return (
     <div
-      className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_var(--aside)] lg:items-start lg:gap-12 lg:px-16 lg:py-10"
+      className={css({
+        display: { base: "flex", lg: "grid" },
+        flexDirection: "column",
+        gridTemplateColumns: { lg: "minmax(0, 1fr) var(--aside)" },
+        alignItems: { lg: "flex-start" },
+        gap: { lg: "12" },
+        px: { lg: "16" },
+        py: { lg: "10" },
+      })}
       style={{ "--aside": `${asideWidth}px` } as React.CSSProperties}
     >
       <div
-        className={cn(
-          "relative z-[1] flex flex-col gap-4 px-[22px] lg:col-start-2 lg:row-start-1 lg:px-0",
-          lift ? "-mt-11 lg:-mt-20" : "pt-5 lg:pt-0",
-          mainFirstOnMobile && "order-2 lg:order-none",
+        className={css(
+          {
+            position: "relative",
+            zIndex: "1",
+            display: "flex",
+            flexDirection: "column",
+            gap: "4",
+            px: { base: "22px", lg: "0" },
+            gridColumnStart: { lg: "2" },
+            gridRowStart: { lg: "1" },
+          },
+          lift
+            ? { mt: { base: "-11", lg: "-20" } }
+            : { pt: { base: "5", lg: "0" } },
+          mainFirstOnMobile && { order: { base: "2", lg: "0" } },
         )}
       >
         {aside}
       </div>
       {main && (
-        <div className="flex min-w-0 flex-col gap-3.5 px-[22px] pt-5 lg:col-start-1 lg:row-start-1 lg:p-0">
+        <div
+          className={css({
+            display: "flex",
+            minW: "0",
+            flexDirection: "column",
+            gap: "3.5",
+            px: "22px",
+            pt: "5",
+            gridColumnStart: { lg: "1" },
+            gridRowStart: { lg: "1" },
+            p: { lg: "0" },
+          })}
+        >
           {main}
         </div>
       )}
@@ -164,16 +276,26 @@ export function InviteBody({
 /** 券の地のパネル（.lv-panel） */
 export function InvitePanel({
   raised = false,
-  className,
+  css: cssProp,
   children,
   ...props
-}: React.ComponentProps<"section"> & { raised?: boolean }) {
+}: React.ComponentProps<"section"> & {
+  css?: SystemStyleObject;
+  raised?: boolean;
+}) {
   return (
     <section
-      className={cn(
-        "flex flex-col gap-3 rounded-lg bg-ticket p-[18px]",
-        raised && "shadow-[0_2px_0_rgba(43,34,32,0.12)] lg:p-[22px]",
-        className,
+      className={css(
+        {
+          display: "flex",
+          flexDirection: "column",
+          gap: "3",
+          borderRadius: "lg",
+          bg: "ticket",
+          p: { base: "18px" },
+        },
+        raised && { shadow: "0 2px 0 rgba(43,34,32,0.12)", p: { lg: "22px" } },
+        cssProp,
       )}
       {...props}
     >
@@ -186,22 +308,45 @@ export function InvitePanel({
 export function InviteRow({
   label,
   children,
-  className,
+  css: cssProp,
 }: {
   label: React.ReactNode;
   children: React.ReactNode;
-  className?: string;
+  css?: SystemStyleObject;
 }) {
   return (
-    <div className={cn("flex items-baseline justify-between gap-3", className)}>
-      <span className="shrink-0 text-[13px] text-ink2">{label}</span>
-      <span className="min-w-0 text-right text-[13px]">{children}</span>
+    <div
+      className={css(
+        {
+          display: "flex",
+          alignItems: "baseline",
+          justifyContent: "space-between",
+          gap: "3",
+        },
+        cssProp,
+      )}
+    >
+      <span
+        className={css({ flexShrink: "0", fontSize: "13px", color: "ink2" })}
+      >
+        {label}
+      </span>
+      <span
+        className={css({ minW: "0", textAlign: "right", fontSize: "13px" })}
+      >
+        {children}
+      </span>
     </div>
   );
 }
 
 /** 点線の区切り（.lv-dot） */
-export const dottedTop = "border-t-[1.5px] border-dotted border-rule pt-3";
+export const dottedTop = css.raw({
+  borderTopWidth: "1.5px",
+  borderStyle: "dotted",
+  borderColor: "rule",
+  pt: "3",
+});
 
 /** Google マップの検索 URL。地図は持たず、慣れた地図アプリへ渡す */
 export function mapUrl(venue: string, address: string | null): string {
@@ -223,7 +368,13 @@ export function MapLink({
       href={mapUrl(venue, address)}
       target="_blank"
       rel="noopener noreferrer"
-      className="whitespace-nowrap text-[13px] text-ink underline underline-offset-[3px]"
+      className={css({
+        whiteSpace: "nowrap",
+        fontSize: "13px",
+        color: "ink",
+        textDecorationLine: "underline",
+        textUnderlineOffset: "3px",
+      })}
     >
       {children}
     </a>
@@ -231,5 +382,11 @@ export function MapLink({
 }
 
 /** 文中のリンク（.lv-link）。Link や button に当てる */
-export const inviteLinkClass =
-  "whitespace-nowrap text-[13px] text-ink underline underline-offset-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine";
+export const inviteLinkStyle = css.raw({
+  whiteSpace: "nowrap",
+  fontSize: "13px",
+  color: "ink",
+  textDecorationLine: "underline",
+  textUnderlineOffset: "3px",
+  _focusVisible: { outline: "none", ring: "outside" },
+});

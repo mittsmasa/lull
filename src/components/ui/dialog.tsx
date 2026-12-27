@@ -13,7 +13,7 @@ import {
   ModalTrigger,
 } from "@/components/ui/modal";
 import type { Unstyled } from "@/components/ui/types";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 
 const Dialog = ModalRoot;
 const DialogTrigger = ModalTrigger;
@@ -30,19 +30,45 @@ function DialogContent({
   return (
     <ModalContent
       slot="dialog"
-      className={cn(
-        "top-[50%] left-[50%] grid w-full max-h-[85dvh] max-w-[calc(100%-2rem)] overflow-y-auto translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl bg-ticket p-[22px] shadow-[0_12px_32px_rgba(43,34,32,0.18)] duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
-        size === "sm" ? "sm:max-w-md" : "sm:max-w-lg",
+      css={css.raw(
+        {
+          top: "50%",
+          left: "50%",
+          display: "grid",
+          w: "full",
+          maxH: "85dvh",
+          maxW: { base: "calc(100% - 2rem)" },
+          overflowY: "auto",
+          gap: "4",
+          borderRadius: "xl",
+          bg: "ticket",
+          p: "22px",
+          shadow: "0 12px 32px rgba(43,34,32,0.18)",
+          _closed: { animation: "popOut 200ms ease forwards" },
+          _open: { animation: "popIn 200ms ease" },
+          translate: "-50% -50%",
+        },
+        size === "sm" ? { maxW: { sm: "28rem" } } : { maxW: { sm: "32rem" } },
       )}
       {...props}
     >
       {children}
       <ModalClose
         data-slot="dialog-close"
-        className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0"
+        className={css({
+          position: "absolute",
+          top: "4",
+          right: "4",
+          borderRadius: "xs",
+          opacity: "0.7",
+          transition: "opacity",
+          _hover: { opacity: "1" },
+          _focus: { outline: "none", ring: "gapWhite" },
+          "& svg": { pointerEvents: "none", size: "4", flexShrink: "0" },
+        })}
       >
         <X />
-        <span className="sr-only">Close</span>
+        <span className={css({ srOnly: true })}>Close</span>
       </ModalClose>
     </ModalContent>
   );
@@ -52,7 +78,12 @@ function DialogHeader(props: Unstyled<React.ComponentProps<"div">>) {
   return (
     <div
       data-slot="dialog-header"
-      className="flex flex-col gap-2 text-center sm:text-left"
+      className={css({
+        display: "flex",
+        flexDirection: "column",
+        gap: "2",
+        textAlign: { base: "center", sm: "left" },
+      })}
       {...props}
     />
   );
@@ -62,7 +93,12 @@ function DialogFooter(props: Unstyled<React.ComponentProps<"div">>) {
   return (
     <div
       data-slot="dialog-footer"
-      className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
+      className={css({
+        display: "flex",
+        flexDirection: { base: "column-reverse", sm: "row" },
+        gap: "2",
+        justifyContent: { sm: "flex-end" },
+      })}
       {...props}
     />
   );
@@ -72,7 +108,11 @@ function DialogTitle(props: ModalTextProps) {
   return (
     <ModalTitle
       data-slot="dialog-title"
-      className="text-base leading-snug font-bold"
+      css={css.raw({
+        fontSize: "base",
+        lineHeight: "1.375",
+        fontWeight: "bold",
+      })}
       {...props}
     />
   );
@@ -82,7 +122,7 @@ function DialogDescription(props: ModalTextProps) {
   return (
     <ModalDescription
       data-slot="dialog-description"
-      className="text-[13px] text-ink2"
+      css={css.raw({ fontSize: "13px", color: "ink2" })}
       {...props}
     />
   );

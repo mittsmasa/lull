@@ -3,6 +3,8 @@
 import type * as React from "react";
 import type { Unstyled } from "@/components/ui/types";
 import { useControllableState } from "@/hooks/use-controllable-state";
+import { css } from "@/styled-system/css";
+import type { SystemStyleObject } from "@/styled-system/types";
 
 export type ToggleProps = Omit<
   Unstyled<React.ComponentProps<"button">>,
@@ -25,10 +27,11 @@ export function ToggleButton({
   value = "on",
   disabled,
   onClick,
+  css: cssProp,
   children,
   ...props
 }: ToggleProps & {
-  className: string;
+  css: SystemStyleObject;
   role: "checkbox" | "switch";
   children: (checked: boolean) => React.ReactNode;
 }) {
@@ -43,6 +46,7 @@ export function ToggleButton({
         {...props}
         type="button"
         role={role}
+        className={css(cssProp)}
         aria-checked={checked}
         data-state={checked ? "checked" : "unchecked"}
         disabled={disabled}

@@ -1,6 +1,7 @@
 import type { Preview } from "@storybook/nextjs-vite";
 import { useEffect } from "react";
 import vrtPreview from "storybook-addon-vrt/preview";
+import { css } from "@/styled-system/css";
 import "../src/app/globals.css";
 import { fontVariables } from "../src/lib/fonts";
 
@@ -20,7 +21,7 @@ const preview: Preview = {
     ...vrtPreview.decorators,
     (Story) => (
       <WithFontVariables>
-        <div className="bg-background font-sans text-foreground">
+        <div className={css({ bg: "paper", fontFamily: "sans", color: "ink" })}>
           <Story />
         </div>
       </WithFontVariables>

@@ -2,22 +2,32 @@
 
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { surfaceClass } from "@/app/(main)/events/[eventId]/_components/page-parts";
+import { surfaceStyle } from "@/app/(main)/events/[eventId]/_components/page-parts";
 import { Badge } from "@/components/ui/badge";
 import { PROGRAM_TYPE_LABELS } from "@/db/schema";
 import type { ActionOutcome } from "@/lib/call-action";
 import { selectProgramHeadline } from "@/lib/program-view";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 import { useProgramReorder } from "./use-program-reorder";
 
 /** 行の列。モバイルは つまみ・時刻・本文、PC は つまみ・時刻・所要・種別・曲目・出演 */
 const rowGrid = (draggable: boolean) =>
-  cn(
-    "grid items-baseline gap-x-2",
+  css.raw(
+    { display: "grid", alignItems: "baseline", gapX: "2" },
     draggable
-      ? "grid-cols-[22px_52px_minmax(0,1fr)] md:grid-cols-[22px_60px_64px_76px_minmax(0,1fr)_minmax(0,200px)]"
-      : "grid-cols-[52px_minmax(0,1fr)] md:grid-cols-[60px_64px_76px_minmax(0,1fr)_minmax(0,200px)]",
+      ? {
+          gridTemplateColumns: {
+            base: "22px 52px minmax(0, 1fr)",
+            md: "22px 60px 64px 76px minmax(0, 1fr) minmax(0, 200px)",
+          },
+        }
+      : {
+          gridTemplateColumns: {
+            base: "52px minmax(0, 1fr)",
+            md: "60px 64px 76px minmax(0, 1fr) minmax(0, 200px)",
+          },
+        },
   );
 
 // ============================================================
@@ -110,21 +120,30 @@ export function ProgramList({
 
   return (
     <div
-      className={cn(
-        surfaceClass,
-        "px-3.5 py-1 md:bg-transparent md:p-0 md:text-[13px]",
-      )}
+      className={css(surfaceStyle, {
+        px: "3.5",
+        py: "1",
+        bg: { md: "transparent" },
+        p: { md: "0" },
+        fontSize: { md: "13px" },
+      })}
     >
       <div
         aria-hidden="true"
-        className={cn(
-          rowGrid(draggable),
-          "hidden border-line border-b-[1.5px] px-2 py-2 font-bold text-ink2 text-xs md:grid",
-        )}
+        className={css(rowGrid(draggable), {
+          display: { base: "none", md: "grid" },
+          borderColor: "line",
+          borderBottomWidth: "1.5px",
+          px: "2",
+          py: "2",
+          fontWeight: "bold",
+          color: "ink2",
+          fontSize: "xs",
+        })}
       >
         {draggable && <span />}
         <span>時刻</span>
-        <span className="text-right">所要</span>
+        <span className={css({ textAlign: "right" })}>所要</span>
         <span>種別</span>
         <span>曲目・タイトル</span>
         <span>出演</span>
@@ -187,79 +206,126 @@ function ProgramRow({
     <>
       <span>
         {program.scheduledTime ? (
-          <span className="font-num text-xs md:text-[13px]">
+          <span
+            className={css({
+              textStyle: "num",
+              fontSize: { base: "xs", md: "13px" },
+            })}
+          >
             {program.scheduledTime}
           </span>
         ) : (
           <Badge variant="wait">未定</Badge>
         )}
       </span>
-      <span className="hidden text-right font-num md:block">
+      <span
+        className={css({
+          display: { base: "none", md: "block" },
+          textAlign: "right",
+          textStyle: "num",
+        })}
+      >
         {duration ?? <Badge variant="wait">未定</Badge>}
       </span>
-      <span className="hidden md:block">
+      <span className={css({ display: { base: "none", md: "block" } })}>
         <Badge variant={isPerformance ? "yes" : "no"}>
           {PROGRAM_TYPE_LABELS[program.type]}
         </Badge>
       </span>
-      <span className="min-w-0 [overflow-wrap:anywhere]">
+      <span className={css({ minW: "0", overflowWrap: "anywhere" })}>
         {/* モバイル: 見出し + 小さな 1 行 */}
-        <span className="md:hidden">
+        <span className={css({ display: { md: "none" } })}>
           {program.type === "intermission" ? (
-            <span className="text-[13px] text-ink2">
+            <span className={css({ fontSize: "13px", color: "ink2" })}>
               {[title || "休憩", duration].filter(Boolean).join(" ・ ")}
             </span>
           ) : (
             <>
-              <span className={cn(isPerformance && "font-bold")}>{title}</span>
+              <span className={css(isPerformance && { fontWeight: "bold" })}>
+                {title}
+              </span>
               {moreCount > 0 && (
-                <span className="text-[13px]"> ほか {moreCount} 曲</span>
+                <span className={css({ fontSize: "13px" })}>
+                  {" "}
+                  ほか {moreCount} 曲
+                </span>
               )}
               {mobileSub && (
-                <span className="block text-ink2 text-xs">{mobileSub}</span>
+                <span
+                  className={css({
+                    display: "block",
+                    color: "ink2",
+                    fontSize: "xs",
+                  })}
+                >
+                  {mobileSub}
+                </span>
               )}
             </>
           )}
         </span>
         {/* PC: 曲ごとに 1 行（作曲者つき） */}
-        <span className="hidden md:block">
+        <span className={css({ display: { base: "none", md: "block" } })}>
           {isPerformance ? (
             program.pieces.map((piece) => (
-              <span key={piece.id} className="block">
+              <span key={piece.id} className={css({ display: "block" })}>
                 {piece.title}
                 {piece.composer && (
-                  <span className="text-ink2 text-xs"> / {piece.composer}</span>
+                  <span className={css({ color: "ink2", fontSize: "xs" })}>
+                    {" "}
+                    / {piece.composer}
+                  </span>
                 )}
               </span>
             ))
           ) : (
             <span
-              className={cn(program.type === "intermission" && "text-ink2")}
+              className={css(
+                program.type === "intermission" && { color: "ink2" },
+              )}
             >
               {title}
             </span>
           )}
         </span>
       </span>
-      <span className="hidden text-ink2 md:block [overflow-wrap:anywhere]">
+      <span
+        className={css({
+          display: { base: "none", md: "block" },
+          color: "ink2",
+          overflowWrap: "anywhere",
+        })}
+      >
         {names}
       </span>
     </>
   );
 
-  const rowClass = cn(
-    "border-rule border-b bg-ticket last:border-b-0 md:bg-transparent md:last:border-b",
-    selected && "bg-wine-tint md:bg-wine-tint",
+  const rowStyle = css.raw(
+    {
+      borderColor: "rule",
+      borderBottomWidth: "1px",
+      bg: { base: "ticket", md: "transparent" },
+      _last: { borderBottomWidth: { base: "0", md: "1px" } },
+    },
+    selected && { bg: { base: "wineTint", md: "wineTint" } },
   );
 
   return (
-    <li {...rowProps} className={rowClass}>
-      <div className={cn(rowGrid(draggable), "py-[11px] md:px-2")}>
+    <li {...rowProps} className={css(rowStyle)}>
+      <div className={css(rowGrid(draggable), { py: "11px", px: { md: "2" } })}>
         {draggable && (
           <button
             type="button"
             aria-label={`「${title}」を並べ替える（上下の矢印キーで移動）`}
-            className="cursor-grab touch-none self-center text-line tracking-[-2px] active:cursor-grabbing"
+            className={css({
+              cursor: "grab",
+              touchAction: "none",
+              alignSelf: "center",
+              color: "line",
+              letterSpacing: "-2px",
+              _active: { cursor: "grabbing" },
+            })}
             {...handleProps}
             onKeyDown={(e) => {
               if (e.key === "ArrowUp") {
@@ -278,14 +344,27 @@ function ProgramRow({
           <button
             type="button"
             onClick={() => onOpen(program.id)}
-            className={cn(
-              "col-span-2 grid grid-cols-subgrid items-baseline text-left outline-none focus-visible:ring-2 focus-visible:ring-ring md:col-span-5",
-            )}
+            className={css({
+              gridColumn: { base: "span 2 / span 2", md: "span 5 / span 5" },
+              display: "grid",
+              gridTemplateColumns: "subgrid",
+              alignItems: "baseline",
+              textAlign: "left",
+              outline: "none",
+              _focusVisible: { ring: "outside" },
+            })}
           >
             {cells}
           </button>
         ) : (
-          <div className="col-span-2 grid grid-cols-subgrid items-baseline md:col-span-5">
+          <div
+            className={css({
+              gridColumn: { base: "span 2 / span 2", md: "span 5 / span 5" },
+              display: "grid",
+              gridTemplateColumns: "subgrid",
+              alignItems: "baseline",
+            })}
+          >
             {cells}
           </div>
         )}

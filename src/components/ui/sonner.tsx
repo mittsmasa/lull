@@ -9,6 +9,7 @@ import {
 } from "@phosphor-icons/react";
 import { useLayoutEffect, useRef } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
+import { css } from "@/styled-system/css";
 
 /** いま描かれているトーストの置き場。popover に対応しない iOS 16 以前では空のまま */
 const shown = new Set<HTMLElement>();
@@ -37,28 +38,60 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <div
       ref={ref}
       popover="manual"
-      className="pointer-events-none static m-0 size-0 overflow-visible border-0 bg-transparent p-0 text-inherit [&_[data-sonner-toast]]:pointer-events-auto"
+      className={css({
+        pointerEvents: "none",
+        position: "static",
+        m: "0",
+        size: "0",
+        overflow: "visible",
+        borderWidth: "0",
+        bg: "transparent",
+        p: "0",
+        color: "inherit",
+        "& [data-sonner-toast]": { pointerEvents: "auto" },
+      })}
     >
       <Sonner
         theme="light"
-        className="toaster group"
+        className="toaster"
         icons={{
-          success: <CheckCircle className="size-4" />,
-          info: <Info className="size-4" />,
-          warning: <Warning className="size-4" />,
-          error: <WarningOctagon className="size-4" />,
-          loading: <SpinnerGap className="size-4 animate-spin" />,
+          success: <CheckCircle className={css({ size: "4" })} />,
+          info: <Info className={css({ size: "4" })} />,
+          warning: <Warning className={css({ size: "4" })} />,
+          error: <WarningOctagon className={css({ size: "4" })} />,
+          loading: (
+            <SpinnerGap
+              className={css({
+                size: "4",
+                animation: "spin 1s linear infinite",
+              })}
+            />
+          ),
         }}
         toastOptions={{
           unstyled: false,
           classNames: {
-            toast:
-              "!bg-ticket !text-ink !border-0 !rounded-lg !shadow-[inset_0_0_0_1.5px_var(--l-wine),0_6px_18px_rgba(43,34,32,0.16)] !font-sans !text-[13px]",
-            description: "!text-ink2",
-            actionButton:
-              "!bg-transparent !text-wine !font-bold !underline !underline-offset-[3px] !px-1",
-            cancelButton: "!bg-transparent !text-ink2",
-            icon: "!text-wine",
+            toast: css({
+              bg: "ticket!",
+              color: "ink!",
+              borderWidth: "0!",
+              borderRadius: "lg!",
+              shadow:
+                "inset 0 0 0 1.5px var(--l-wine), 0 6px 18px rgba(43,34,32,0.16)!",
+              fontFamily: "sans!",
+              fontSize: "13px!",
+            }),
+            description: css({ color: "ink2!" }),
+            actionButton: css({
+              bg: "transparent!",
+              color: "wine!",
+              fontWeight: "bold!",
+              textDecorationLine: "underline!",
+              textUnderlineOffset: "3px!",
+              px: "1!",
+            }),
+            cancelButton: css({ bg: "transparent!", color: "ink2!" }),
+            icon: css({ color: "wine!" }),
           },
         }}
         {...props}

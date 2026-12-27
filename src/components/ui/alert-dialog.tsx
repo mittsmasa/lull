@@ -13,6 +13,7 @@ import {
   useModalCloseClick,
 } from "@/components/ui/modal";
 import type { Unstyled } from "@/components/ui/types";
+import { css } from "@/styled-system/css";
 
 const AlertDialog = ModalRoot;
 
@@ -23,7 +24,21 @@ function AlertDialogContent(props: ModalContentProps) {
       slot="alert-dialog"
       role="alertdialog"
       dismissible={false}
-      className="top-[50%] left-[50%] grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl bg-ticket p-6 shadow-[0_12px_32px_rgba(43,34,32,0.18)] duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg"
+      css={css.raw({
+        top: "50%",
+        left: "50%",
+        display: "grid",
+        w: "full",
+        maxW: { base: "calc(100% - 2rem)", sm: "32rem" },
+        gap: "4",
+        borderRadius: "xl",
+        bg: "ticket",
+        p: "6",
+        shadow: "0 12px 32px rgba(43,34,32,0.18)",
+        _closed: { animation: "popOut 200ms ease forwards" },
+        _open: { animation: "popIn 200ms ease" },
+        translate: "-50% -50%",
+      })}
       {...props}
     />
   );
@@ -33,7 +48,13 @@ function AlertDialogHeader(props: Unstyled<React.ComponentProps<"div">>) {
   return (
     <div
       data-slot="alert-dialog-header"
-      className="grid grid-rows-[auto_1fr] place-items-center gap-1.5 text-center sm:place-items-start sm:text-left"
+      className={css({
+        display: "grid",
+        gridTemplateRows: "auto 1fr",
+        placeItems: { base: "center", sm: "start" },
+        gap: "1.5",
+        textAlign: { base: "center", sm: "left" },
+      })}
       {...props}
     />
   );
@@ -43,7 +64,12 @@ function AlertDialogFooter(props: Unstyled<React.ComponentProps<"div">>) {
   return (
     <div
       data-slot="alert-dialog-footer"
-      className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
+      className={css({
+        display: "flex",
+        flexDirection: { base: "column-reverse", sm: "row" },
+        gap: "2",
+        justifyContent: { sm: "flex-end" },
+      })}
       {...props}
     />
   );
@@ -53,7 +79,7 @@ function AlertDialogTitle(props: ModalTextProps) {
   return (
     <ModalTitle
       data-slot="alert-dialog-title"
-      className="text-base font-bold"
+      css={css.raw({ fontSize: "base", fontWeight: "bold" })}
       {...props}
     />
   );
@@ -63,7 +89,7 @@ function AlertDialogDescription(props: ModalTextProps) {
   return (
     <ModalDescription
       data-slot="alert-dialog-description"
-      className="text-[13px] text-ink2"
+      css={css.raw({ fontSize: "13px", color: "ink2" })}
       {...props}
     />
   );

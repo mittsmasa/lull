@@ -10,14 +10,21 @@ import type { GuestPaymentState } from "@/lib/invitation-view";
 import { PAID_METHOD_LABELS } from "@/lib/payment";
 import type { InvitationForResponse } from "@/lib/queries/invitations";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 import { partyMembers } from "./guest-party";
 import { dottedTop, InviteBand, InviteBody, InviteTab } from "./invite-parts";
 import { PassToggle } from "./pass-toggle";
 import { ProgramSection } from "./program-section";
 
-const recordBox =
-  "flex flex-col gap-2.5 lg:rounded-lg lg:border-0 lg:bg-ticket lg:p-[18px]";
+const recordBox = css.raw({
+  display: "flex",
+  flexDirection: "column",
+  gap: "2.5",
+  borderRadius: { lg: "lg" },
+  borderWidth: { lg: "0" },
+  bg: { lg: "ticket" },
+  p: { lg: "18px" },
+});
 
 /** 領収。受領を 1 回ずつ（日付・方法・金額）並べ、合計はタブに出す */
 function Receipt({ paymentState }: { paymentState: GuestPaymentState }) {
@@ -25,10 +32,17 @@ function Receipt({ paymentState }: { paymentState: GuestPaymentState }) {
   return (
     <section
       aria-labelledby="receipt-title"
-      className={cn(dottedTop, recordBox)}
+      className={css(dottedTop, recordBox)}
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="receipt-title" className="font-bold">
+      <div
+        className={css({
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "3",
+        })}
+      >
+        <h2 id="receipt-title" className={css({ fontWeight: "bold" })}>
           領収
         </h2>
         {paymentState.kind === "due" ? (
@@ -42,22 +56,30 @@ function Receipt({ paymentState }: { paymentState: GuestPaymentState }) {
       {paymentState.receipts.map((receipt) => (
         <div
           key={receipt.id}
-          className="flex justify-between gap-3 text-ink2 text-xs"
+          className={css({
+            display: "flex",
+            justifyContent: "space-between",
+            gap: "3",
+            color: "ink2",
+            fontSize: "xs",
+          })}
         >
           <span>
             {formatEpochMonthDay(receipt.receivedAt)}{" "}
             {PAID_METHOD_LABELS[receipt.method]}
           </span>
-          <span className="font-num">{formatYenJa(receipt.amount)}</span>
+          <span className={css({ textStyle: "num" })}>
+            {formatYenJa(receipt.amount)}
+          </span>
         </div>
       ))}
       {paymentState.kind === "due" && (
-        <p className="text-ink2 text-xs">
+        <p className={css({ color: "ink2", fontSize: "xs" })}>
           お支払いについては、招待者・主催者にお問い合わせください。
         </p>
       )}
       {paymentState.kind === "refund" && (
-        <p className="text-ink2 text-xs">
+        <p className={css({ color: "ink2", fontSize: "xs" })}>
           ご請求は {formatYenJa(paymentState.billingTotal)}{" "}
           です。お返しについては、招待者・主催者にお問い合わせください。
         </p>
@@ -96,22 +118,42 @@ export function MemoryView({
           <>
             <section
               aria-labelledby="record-title"
-              className={cn(dottedTop, recordBox)}
+              className={css(dottedTop, recordBox)}
             >
-              <h2 id="record-title" className="font-bold">
+              <h2 id="record-title" className={css({ fontWeight: "bold" })}>
                 あなたの記録
               </h2>
-              <ul className="flex flex-col gap-2">
+              <ul
+                className={css({
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "2",
+                })}
+              >
                 {partyMembers(invitation).map((m) => (
                   <li
                     key={m.key}
-                    className="flex items-center justify-between gap-3"
+                    className={css({
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "3",
+                    })}
                   >
-                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                    <span
+                      className={css({ minW: "0", overflowWrap: "anywhere" })}
+                    >
                       {m.name}
                       {m.isSelf && "（本人）"}
                     </span>
-                    <span className="shrink-0 font-num text-ink2 text-xs">
+                    <span
+                      className={css({
+                        flexShrink: "0",
+                        textStyle: "num",
+                        color: "ink2",
+                        fontSize: "xs",
+                      })}
+                    >
                       {[
                         m.checkedIn
                           ? m.checkedInAt
@@ -139,7 +181,7 @@ export function MemoryView({
               caption={`${formatDateDot(event.startDatetime).replace(/ \w+$/, "")} ・ ${event.venue}`}
             />
           ) : (
-            <p className="text-[13px] text-ink2">
+            <p className={css({ fontSize: "13px", color: "ink2" })}>
               {formatDateJa(event.startDatetime)} ・ {event.venue}
             </p>
           )

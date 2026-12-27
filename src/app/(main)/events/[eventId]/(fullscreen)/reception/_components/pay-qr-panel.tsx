@@ -4,9 +4,9 @@ import { Notice } from "@/components/lull/notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatYenJa, formatYenNumber } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 import { ReceiveElectronicConfirm } from "./payment-section";
-import { linkClass, MobileTop, TopButton } from "./reception-parts";
+import { linkStyle, MobileTop, TopButton } from "./reception-parts";
 
 /**
  * 決済 QR（M9-payqr）。受付の端末に QR を出し、ゲストが自分のスマホで読んで払う。
@@ -41,15 +41,30 @@ export function PayQrPanel({
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div
+      className={css({ display: "flex", flex: "1", flexDirection: "column" })}
+    >
       <MobileTop
         left={<TopButton onClick={onBack}>戻る</TopButton>}
         title="お支払い"
       />
       {exhausted ? (
-        <div className="flex flex-1 flex-col justify-center gap-3.5 px-[18px] py-3.5 md:px-8 md:py-6">
-          <h2 className="font-bold text-base">
-            {title} ・ <span className="font-num">{formatYenJa(amount)}</span>
+        <div
+          className={css({
+            display: "flex",
+            flex: "1",
+            flexDirection: "column",
+            justifyContent: "center",
+            gap: "3.5",
+            px: { base: "18px", md: "8" },
+            py: { base: "3.5", md: "6" },
+          })}
+        >
+          <h2 className={css({ fontWeight: "bold", fontSize: "base" })}>
+            {title} ・{" "}
+            <span className={css({ textStyle: "num" })}>
+              {formatYenJa(amount)}
+            </span>
           </h2>
           <Notice title="入金をまだ確認できていません" live>
             ゲストの画面で支払いが終わっているか見せてもらってください。終わっていれば数分で反映されます。
@@ -82,16 +97,54 @@ export function PayQrPanel({
           </Button>
         </div>
       ) : (
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-[18px] py-6 text-center md:gap-3 md:px-8">
-          <h2 className="font-bold text-base">{title}</h2>
-          <p className="font-medium font-num text-[40px] text-wine leading-none md:text-[34px]">
+        <div
+          className={css({
+            display: "flex",
+            flex: "1",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: { base: "4", md: "3" },
+            px: { base: "18px", md: "8" },
+            py: "6",
+            textAlign: "center",
+          })}
+        >
+          <h2 className={css({ fontWeight: "bold", fontSize: "base" })}>
+            {title}
+          </h2>
+          <p
+            className={css({
+              fontWeight: "medium",
+              textStyle: "num",
+              fontSize: { base: "40px", md: "34px" },
+              color: "wine",
+              lineHeight: "1",
+            })}
+          >
             {formatYenNumber(amount)}
-            <span className="text-[18px] md:text-base"> 円</span>
+            <span className={css({ fontSize: { base: "18px", md: "base" } })}>
+              {" "}
+              円
+            </span>
           </p>
           {partial && (
-            <p className="text-[12px] text-ink2">受領済みの額との差額です</p>
+            <p className={css({ fontSize: "12px", color: "ink2" })}>
+              受領済みの額との差額です
+            </p>
           )}
-          <div className="m-3 flex size-[240px] flex-none items-center justify-center bg-ticket shadow-[0_0_0_12px_var(--l-card)] md:size-[220px]">
+          <div
+            className={css({
+              m: "3",
+              display: "flex",
+              size: { base: "240px", md: "220px" },
+              flex: "none",
+              alignItems: "center",
+              justifyContent: "center",
+              bg: "ticket",
+              shadow: "0 0 0 12px var(--l-card)",
+            })}
+          >
             {image.state === "ready" ? (
               // oxlint-disable-next-line nextjs/no-img-element -- data URL のため next/image は使わない
               <img
@@ -99,7 +152,7 @@ export function PayQrPanel({
                 alt="お支払い用の QR コード"
                 width={240}
                 height={240}
-                className="size-full"
+                className={css({ size: "full" })}
               />
             ) : image.state === "error" ? (
               <Notice title="QR を表示できませんでした">
@@ -109,11 +162,16 @@ export function PayQrPanel({
               <span
                 role="status"
                 aria-label="QR を準備しています"
-                className="size-full animate-pulse bg-rule/50 motion-reduce:animate-none"
+                className={css({
+                  size: "full",
+                  animation: "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+                  bg: "rule/50",
+                  _motionReduce: { animation: "none" },
+                })}
               />
             )}
           </div>
-          <p className="mt-2 text-[13px] text-ink2">
+          <p className={css({ mt: "2", fontSize: "13px", color: "ink2" })}>
             ゲストのスマホのカメラで読んでもらってください
           </p>
           <Badge variant="wait" role="status">
@@ -122,7 +180,9 @@ export function PayQrPanel({
           <button
             type="button"
             onClick={onBack}
-            className={cn(linkClass, "hidden md:inline")}
+            className={css(linkStyle, {
+              display: { base: "none", md: "inline" },
+            })}
           >
             戻る
           </button>

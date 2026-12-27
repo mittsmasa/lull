@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import "./globals.css";
 import { AppSplash } from "@/app/_components/app-splash";
+import "./globals.css";
 import { SPLASH_GATE_SCRIPT } from "@/app/_components/splash-gate";
 import { SerwistProvider } from "@/components/register-sw";
 import { Toaster } from "@/components/ui/sonner";
 import { fontVariables } from "@/lib/fonts";
+import { css } from "@/styled-system/css";
 
 export const metadata: Metadata = {
   applicationName: "Lull",
@@ -54,7 +55,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: SPLASH_GATE_SCRIPT }}
         />
       </head>
-      <body className="font-sans antialiased">
+      <body className={css({ fontFamily: "sans", antialiased: true })}>
         <SerwistProvider swUrl="/sw.js">
           {children}
           <Toaster />

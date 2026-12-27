@@ -15,7 +15,8 @@ import { usePwaInstall } from "@/hooks/use-pwa-install";
 import { localStorageKeys, sessionStorageKeys } from "@/lib/hooks/storage-keys";
 import { useLocalStorage } from "@/lib/hooks/use-local-storage";
 import { useSessionStorage } from "@/lib/hooks/use-session-storage";
-import { InviteTab, inviteLinkClass } from "./invite-parts";
+import { css } from "@/styled-system/css";
+import { InviteTab, inviteLinkStyle } from "./invite-parts";
 
 /** ホーム画面に追加できる端末か（PC では出さない） */
 function useCanSuggestInstall() {
@@ -40,7 +41,9 @@ function InstallSheetContent({
     <SheetContent variant="guestBottom">
       <HandArt art="moon" stars tone="wine" width={72} />
       <SheetTitle asChild>
-        <h2 className="font-bold text-ink text-lg">
+        <h2
+          className={css({ fontWeight: "bold", color: "ink", fontSize: "lg" })}
+        >
           ホーム画面に追加しておきましょう
         </h2>
       </SheetTitle>
@@ -50,18 +53,36 @@ function InstallSheetContent({
           ホーム画面に追加
         </Button>
       ) : isIos ? (
-        <ol className="flex flex-col gap-2">
-          <li className="flex items-center gap-2.5">
+        <ol
+          className={css({
+            display: "flex",
+            flexDirection: "column",
+            gap: "2",
+          })}
+        >
+          <li
+            className={css({
+              display: "flex",
+              alignItems: "center",
+              gap: "2.5",
+            })}
+          >
             <InviteTab>1</InviteTab>
             下の共有ボタンを押す
           </li>
-          <li className="flex items-center gap-2.5">
+          <li
+            className={css({
+              display: "flex",
+              alignItems: "center",
+              gap: "2.5",
+            })}
+          >
             <InviteTab>2</InviteTab>
             「ホーム画面に追加」を選ぶ
           </li>
         </ol>
       ) : (
-        <p className="text-[13px]">
+        <p className={css({ fontSize: "13px" })}>
           ブラウザのメニューから「ホーム画面に追加」を選んでください。
         </p>
       )}
@@ -126,7 +147,7 @@ export function InstallLink() {
     <>
       <button
         type="button"
-        className={`${inviteLinkClass} self-center`}
+        className={css(inviteLinkStyle, { alignSelf: "center" })}
         onClick={() => setOpen(true)}
       >
         ホーム画面に追加すると当日すぐ開けます

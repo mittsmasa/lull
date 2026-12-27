@@ -4,8 +4,8 @@ import { useState } from "react";
 import { HandArt } from "@/components/lull/hand-art";
 import { PROGRAM_TYPE_LABELS } from "@/db/schema";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
-import { cn } from "@/lib/utils";
-import { InviteTab, inviteLinkClass } from "./invite-parts";
+import { css } from "@/styled-system/css";
+import { InviteTab, inviteLinkStyle } from "./invite-parts";
 
 /** 演奏の数（「全 N 演目」） */
 export function countPerformances(programs: ProgramWithPerformers[]): number {
@@ -25,21 +25,54 @@ function ProgramItem({ program }: { program: ProgramWithPerformers }) {
   const credit = [composers, performers].filter(Boolean).join(" ・ ");
 
   return (
-    <li className="grid grid-cols-[54px_minmax(0,1fr)] items-baseline gap-3 border-rule border-b-[1.5px] border-dotted py-3 leading-[1.5] last:border-b-0">
-      <span className="font-num text-sm">{program.scheduledTime ?? ""}</span>
+    <li
+      className={css({
+        display: "grid",
+        gridTemplateColumns: "54px minmax(0, 1fr)",
+        alignItems: "baseline",
+        gap: "3",
+        borderColor: "rule",
+        borderBottomWidth: "1.5px",
+        borderStyle: "dotted",
+        py: "3",
+        lineHeight: "1.5",
+        _last: { borderBottomWidth: "0" },
+      })}
+    >
+      <span className={css({ textStyle: "num", fontSize: "sm" })}>
+        {program.scheduledTime ?? ""}
+      </span>
       {isPerformance ? (
-        <span className="min-w-0">
+        <span className={css({ minW: "0" })}>
           {program.pieces.map((piece) => (
-            <b key={piece.id} className="block">
+            <b key={piece.id} className={css({ display: "block" })}>
               {piece.title}
             </b>
           ))}
-          {credit && <span className="block text-ink2 text-xs">{credit}</span>}
+          {credit && (
+            <span
+              className={css({
+                display: "block",
+                color: "ink2",
+                fontSize: "xs",
+              })}
+            >
+              {credit}
+            </span>
+          )}
         </span>
       ) : (
-        <span className="flex min-w-0 flex-wrap items-center gap-2">
+        <span
+          className={css({
+            display: "flex",
+            minW: "0",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: "2",
+          })}
+        >
           <InviteTab tone="line">{PROGRAM_TYPE_LABELS[program.type]}</InviteTab>
-          <span className="text-ink2 text-xs">
+          <span className={css({ color: "ink2", fontSize: "xs" })}>
             {[
               program.pieces[0]?.title,
               performers,
@@ -79,21 +112,44 @@ export function ProgramSection({
   const collapsed = collapsible && !open;
 
   return (
-    <section aria-label="プログラム" className="relative flex flex-col">
+    <section
+      aria-label="プログラム"
+      className={css({
+        position: "relative",
+        display: "flex",
+        flexDirection: "column",
+      })}
+    >
       {collapsible && (
         <div
-          className={cn(
-            "flex items-center justify-between border-rule border-t-[1.5px] border-dotted pt-3 lg:hidden",
-            open && "pb-2",
+          className={css(
+            {
+              display: { base: "flex", lg: "none" },
+              alignItems: "center",
+              justifyContent: "space-between",
+              borderColor: "rule",
+              borderTopWidth: "1.5px",
+              borderStyle: "dotted",
+              pt: "3",
+            },
+            open && { pb: "2" },
           )}
         >
-          <span className="flex items-center gap-2.5">
+          <span
+            className={css({
+              display: "flex",
+              alignItems: "center",
+              gap: "2.5",
+            })}
+          >
             <InviteTab>Set list</InviteTab>
-            <span className="text-[13px] text-ink2">{count}</span>
+            <span className={css({ fontSize: "13px", color: "ink2" })}>
+              {count}
+            </span>
           </span>
           <button
             type="button"
-            className={inviteLinkClass}
+            className={css(inviteLinkStyle)}
             aria-expanded={open}
             aria-controls={listId}
             onClick={() => setOpen((v) => !v)}
@@ -104,21 +160,54 @@ export function ProgramSection({
       )}
       <div
         id={listId}
-        className={cn("flex flex-col", collapsed && "hidden lg:flex")}
+        className={css(
+          { display: "flex", flexDirection: "column" },
+          collapsed && { display: { base: "none", lg: "flex" } },
+        )}
       >
         <div
-          className={cn(
-            "flex flex-col gap-1 lg:mt-3 lg:flex-row lg:items-center lg:justify-between",
-            collapsible && "hidden lg:flex",
+          className={css(
+            {
+              display: "flex",
+              flexDirection: { base: "column", lg: "row" },
+              gap: "1",
+              mt: { lg: "3" },
+              alignItems: { lg: "center" },
+              justifyContent: { lg: "space-between" },
+            },
+            collapsible && { display: { base: "none", lg: "flex" } },
           )}
         >
-          <InviteTab className="lg:hidden">Set list</InviteTab>
-          <h2 className="font-cond text-[38px] lg:text-[40px]">Program</h2>
-          <span className="hidden text-ink2 text-xs lg:inline">
+          <InviteTab css={css.raw({ display: { lg: "none" } })}>
+            Set list
+          </InviteTab>
+          <h2
+            className={css({
+              textStyle: "cond",
+              fontSize: { base: "38px", lg: "40px" },
+            })}
+          >
+            Program
+          </h2>
+          <span
+            className={css({
+              display: { base: "none", lg: "inline" },
+              color: "ink2",
+              fontSize: "xs",
+            })}
+          >
             {caption ?? count}
           </span>
           {caption && (
-            <span className="text-ink2 text-xs lg:hidden">{caption}</span>
+            <span
+              className={css({
+                color: "ink2",
+                fontSize: "xs",
+                display: { lg: "none" },
+              })}
+            >
+              {caption}
+            </span>
           )}
         </div>
         {art && !collapsible && (
@@ -128,10 +217,15 @@ export function ProgramSection({
             tone="wine"
             width={78}
             strokeWidth={1.7}
-            className="absolute top-0 right-0 lg:hidden"
+            css={css.raw({
+              position: "absolute",
+              top: "0",
+              right: "0",
+              display: { lg: "none" },
+            })}
           />
         )}
-        <ol className="flex flex-col">
+        <ol className={css({ display: "flex", flexDirection: "column" })}>
           {programs.map((program) => (
             <ProgramItem key={program.id} program={program} />
           ))}

@@ -7,8 +7,8 @@ import {
   receptionErrorCopy,
   type SearchHit,
 } from "@/lib/reception";
-import { cn } from "@/lib/utils";
-import { eyebrow, linkClass, ScanAlert } from "./reception-parts";
+import { css } from "@/styled-system/css";
+import { eyebrow, linkStyle, ScanAlert } from "./reception-parts";
 
 const blockLabel = {
   declined: { text: "欠席", variant: "no" },
@@ -40,9 +40,26 @@ export function NameSearch({
 }) {
   const trimmed = query.trim();
   return (
-    <div className="flex flex-1 flex-col md:gap-3.5">
-      <div className="flex min-h-14 items-center gap-2.5 px-[18px] py-3.5 md:p-0">
-        <div className="flex min-w-0 flex-1">
+    <div
+      className={css({
+        display: "flex",
+        flex: "1",
+        flexDirection: "column",
+        gap: { md: "3.5" },
+      })}
+    >
+      <div
+        className={css({
+          display: "flex",
+          minH: "14",
+          alignItems: "center",
+          gap: "2.5",
+          px: "18px",
+          py: "3.5",
+          p: { md: "0" },
+        })}
+      >
+        <div className={css({ display: "flex", minW: "0", flex: "1" })}>
           <Input
             type="text"
             enterKeyHint="search"
@@ -56,11 +73,11 @@ export function NameSearch({
         <button
           type="button"
           onClick={onCancel}
-          className={cn(linkClass, "md:hidden")}
+          className={css(linkStyle, { display: { md: "none" } })}
         >
           キャンセル
         </button>
-        <div className="flex max-md:hidden">
+        <div className={css({ display: { base: "flex", mdDown: "none" } })}>
           <Button variant="outline" onClick={onCancel}>
             カメラに戻る
           </Button>
@@ -68,7 +85,7 @@ export function NameSearch({
       </div>
 
       {blocked?.blockCode && (
-        <div className="px-[18px] pb-2 md:p-0">
+        <div className={css({ px: "18px", pb: "2", p: { md: "0" } })}>
           <ScanAlert title={receptionErrorCopy[blocked.blockCode].title}>
             {blocked.item.guestName ?? "名前未登録"}さん ・ 招待:{" "}
             {blocked.item.inviterDisplayName}。
@@ -83,21 +100,42 @@ export function NameSearch({
           description="本人と同伴者のどちらの名前でも探せます。欠席・未回答の招待も出ます。"
         />
       ) : hits.length === 0 ? (
-        <div className="flex flex-col items-start gap-2.5 px-5 py-7">
-          <span className={eyebrow}>No match</span>
-          <p className="font-bold text-base">
+        <div
+          className={css({
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-start",
+            gap: "2.5",
+            px: "5",
+            py: "7",
+          })}
+        >
+          <span className={css(eyebrow)}>No match</span>
+          <p className={css({ fontWeight: "bold", fontSize: "base" })}>
             「{trimmed}」に当てはまる出席者はいません
           </p>
-          <p className="text-[13px] text-ink2">
+          <p className={css({ fontSize: "13px", color: "ink2" })}>
             同伴者の名前でも探せます。回答のときの表記と違うかもしれないので、名字の一部で試してください。
           </p>
         </div>
       ) : (
-        <ul className="flex flex-col px-[18px] md:rounded-xl md:bg-ticket md:px-4">
+        <ul
+          className={css({
+            display: "flex",
+            flexDirection: "column",
+            px: { base: "18px", md: "4" },
+            borderRadius: { md: "xl" },
+            bg: { md: "ticket" },
+          })}
+        >
           {hits.map((hit) => (
             <li
               key={hit.item.id}
-              className="border-rule border-b last:border-b-0"
+              className={css({
+                borderColor: "rule",
+                borderBottomWidth: "1px",
+                _last: { borderBottomWidth: "0" },
+              })}
             >
               <HitRow
                 hit={hit}
@@ -120,18 +158,40 @@ function HitRow({ hit, onClick }: { hit: SearchHit; onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className={cn(
-        "flex w-full flex-col gap-0.5 py-3 text-left md:grid md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto_88px] md:items-center md:gap-3",
-        blockCode && "text-ink2",
+      className={css(
+        {
+          display: { base: "flex", md: "grid" },
+          w: "full",
+          flexDirection: "column",
+          gap: { base: "0.5", md: "3" },
+          py: "3",
+          textAlign: "left",
+          gridTemplateColumns: {
+            md: "minmax(0, 1.2fr) minmax(0, 1fr) auto 88px",
+          },
+          alignItems: { md: "center" },
+        },
+        blockCode && { color: "ink2" },
       )}
     >
-      <span className="flex items-center justify-between gap-2.5 md:contents">
+      <span
+        className={css({
+          display: { base: "flex", md: "contents" },
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "2.5",
+        })}
+      >
         <span
-          className={cn(
-            "min-w-0 break-words",
+          className={css(
+            { minW: "0", overflowWrap: "break-word" },
             blockCode
-              ? ""
-              : "font-bold md:font-medium md:underline md:underline-offset-[3px]",
+              ? undefined
+              : {
+                  fontWeight: { base: "bold", md: "medium" },
+                  textDecorationLine: { md: "underline" },
+                  textUnderlineOffset: { md: "3px" },
+                },
           )}
         >
           {blockCode
@@ -139,24 +199,62 @@ function HitRow({ hit, onClick }: { hit: SearchHit; onClick: () => void }) {
             : groupTitle(item.guestName, item.companions.length)}
         </span>
         {blockCode ? (
-          <span className="flex flex-none md:hidden">
+          <span
+            className={css({
+              display: { base: "flex", md: "none" },
+              flex: "none",
+            })}
+          >
             <Badge variant={blockLabel[blockCode].variant}>
               {blockLabel[blockCode].text}
             </Badge>
           </span>
         ) : (
-          <span className="flex-none font-num text-[12px] text-ink2 md:order-3 md:text-right">
+          <span
+            className={css({
+              flex: "none",
+              textStyle: "num",
+              fontSize: "12px",
+              color: "ink2",
+              order: { md: "3" },
+              textAlign: { md: "right" },
+            })}
+          >
             来場 {hit.arrived} / {hit.total}
           </span>
         )}
       </span>
-      <span className="flex items-center justify-between gap-2.5 md:contents">
-        <span className="min-w-0 break-words text-[12px] text-ink2 md:order-2 md:text-[13px]">
+      <span
+        className={css({
+          display: { base: "flex", md: "contents" },
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "2.5",
+        })}
+      >
+        <span
+          className={css({
+            minW: "0",
+            overflowWrap: "break-word",
+            fontSize: { base: "12px", md: "13px" },
+            color: "ink2",
+            order: { md: "2" },
+          })}
+        >
           {!blockCode && companions && `同伴: ${companions}`}
         </span>
-        <span className="flex flex-none justify-end md:order-4">
+        <span
+          className={css({
+            display: "flex",
+            flex: "none",
+            justifyContent: "flex-end",
+            order: { md: "4" },
+          })}
+        >
           {blockCode ? (
-            <span className="flex max-md:hidden">
+            <span
+              className={css({ display: { base: "flex", mdDown: "none" } })}
+            >
               <Badge variant={blockLabel[blockCode].variant}>
                 {blockLabel[blockCode].text}
               </Badge>

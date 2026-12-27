@@ -8,6 +8,7 @@ import type {
   CheckInSummary,
   ReceptionRosterItem,
 } from "@/lib/queries/invitations";
+import { css } from "@/styled-system/css";
 import type { ReceptionActions } from "./reception-actions";
 import {
   type ReceptionPreset,
@@ -130,7 +131,7 @@ const base = {
   renderCamera: ({ onScan }: { onScan: (text: string) => void }) => (
     <button
       type="button"
-      className="size-full text-paper"
+      className={css({ size: "full", color: "paper" })}
       onClick={() => onScan(SCANNED)}
     >
       QR を読む（テスト）

@@ -26,7 +26,8 @@ import {
   formatYenNumber,
 } from "@/lib/format";
 import type { EventStats } from "@/lib/queries/events";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
+import type { SystemStyleObject } from "@/styled-system/types";
 import { StageTransitionButton } from "./stage-transition";
 
 export type HomeEvent = {
@@ -52,10 +53,26 @@ type Props = {
   fetchedAt: number;
 };
 
-const eyebrow = "font-cond text-[15px] text-wine tracking-[0.04em]";
+const eyebrow = css.raw({
+  textStyle: "cond",
+  fontSize: { base: "15px" },
+  color: "wine",
+  letterSpacing: "0.04em",
+});
 /** 作業面（.la-surface）。PC は本文が券の地なので紙の地にする */
-const surface = "flex flex-col rounded-[10px] bg-ticket p-4 md:bg-paper";
-const num = "font-num text-[26px] font-medium leading-tight";
+const surface = css.raw({
+  display: { base: "flex" },
+  flexDirection: "column",
+  borderRadius: "10px",
+  bg: { base: "ticket", md: "paper" },
+  p: "4",
+});
+const num = css.raw({
+  textStyle: "num",
+  fontSize: "26px",
+  fontWeight: "medium",
+  lineHeight: "1.25",
+});
 
 /**
  * M3 ホーム。上に段階の帯と「次にやること」、下に段階ごとの中身を出す。
@@ -79,14 +96,44 @@ export function EventHome({
   });
 
   return (
-    <div className="flex flex-col gap-3 pb-6 md:gap-[18px] md:px-8 md:py-6">
-      <h1 className="sr-only">{event.name}</h1>
+    <div
+      className={css({
+        display: "flex",
+        flexDirection: "column",
+        gap: { base: "3", md: "18px" },
+        pb: "6",
+        px: { md: "8" },
+        py: { md: "6" },
+      })}
+    >
+      <h1 className={css({ srOnly: true })}>{event.name}</h1>
 
-      <div className="flex flex-col gap-3 px-[18px] md:px-0">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      <div
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: "3",
+          px: { base: "18px", md: "0" },
+        })}
+      >
+        <div
+          className={css({
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "3",
+          })}
+        >
           <StageBand status={event.status} />
           {transitions.length > 0 && (
-            <div className="hidden items-center gap-2.5 md:flex">
+            <div
+              className={css({
+                display: { base: "none", md: "flex" },
+                alignItems: "center",
+                gap: "2.5",
+              })}
+            >
               {transitions.map((to) => (
                 <StageTransitionButton
                   key={to}
@@ -102,19 +149,28 @@ export function EventHome({
         {event.status === "ongoing" && next.link ? (
           <>
             {/* 当日はホームから受付へ 1 押しで入れることを最優先にする */}
-            <div className="flex md:hidden">
+            <div className={css({ display: { base: "flex", md: "none" } })}>
               <Button asChild size="lg" width="full">
                 <Link href={next.link.href}>{next.link.label}</Link>
               </Button>
             </div>
-            <NextActionCard next={next} className="hidden md:flex" />
+            <NextActionCard
+              next={next}
+              css={css.raw({ display: { base: "none", md: "flex" } })}
+            />
           </>
         ) : (
           <NextActionCard next={next} />
         )}
 
         {event.status !== "draft" && transitions.length > 0 && (
-          <div className="flex flex-col gap-2.5 md:hidden">
+          <div
+            className={css({
+              display: { base: "flex", md: "none" },
+              flexDirection: "column",
+              gap: "2.5",
+            })}
+          >
             {transitions.map((to) => (
               <StageTransitionButton
                 key={to}
@@ -128,7 +184,14 @@ export function EventHome({
         )}
       </div>
 
-      <div className="flex flex-col gap-2.5 px-[18px] md:gap-[18px] md:px-0">
+      <div
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: { base: "2.5", md: "18px" },
+          px: { base: "18px", md: "0" },
+        })}
+      >
         {event.status === "draft" && (
           <DraftBody
             event={event}
@@ -164,27 +227,48 @@ export function StageBand({ status }: { status: EventStatus }) {
   return (
     <ol
       aria-label="発表会の段階"
-      className="flex flex-wrap items-center gap-1 text-xs md:text-[13px]"
+      className={css({
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "center",
+        gap: "1",
+        fontSize: { base: "xs", md: "13px" },
+      })}
     >
       {EVENT_STATUSES.map((stage, index) => (
-        <li key={stage} className="flex items-center gap-1">
+        <li
+          key={stage}
+          className={css({ display: "flex", alignItems: "center", gap: "1" })}
+        >
           {index > 0 && (
-            <i aria-hidden="true" className="block h-px w-2.5 bg-line" />
+            <i
+              aria-hidden="true"
+              className={css({
+                display: "block",
+                h: "1px",
+                w: "2.5",
+                bg: "line",
+              })}
+            />
           )}
           <span
             aria-current={index === current ? "step" : undefined}
-            className={cn(
-              "rounded-full px-2.5 py-[3px] text-ink2",
-              index > current && "shadow-[inset_0_0_0_1px_var(--l-rule)]",
-              index === current && "bg-wine font-bold text-ticket",
+            className={css(
+              { borderRadius: "full", px: "2.5", py: "3px", color: "ink2" },
+              index > current && { shadow: "inset 0 0 0 1px var(--l-rule)" },
+              index === current && {
+                bg: "wine",
+                fontWeight: "bold",
+                color: "ticket",
+              },
             )}
           >
             {index < current && (
               <>
-                <span aria-hidden="true" className="text-wine">
+                <span aria-hidden="true" className={css({ color: "wine" })}>
                   ✓{" "}
                 </span>
-                <span className="sr-only">済み: </span>
+                <span className={css({ srOnly: true })}>済み: </span>
               </>
             )}
             {statusLabels[stage]}
@@ -197,25 +281,52 @@ export function StageBand({ status }: { status: EventStatus }) {
 
 function NextActionCard({
   next,
-  className,
+  css: cssProp,
 }: {
   next: NextAction;
-  className?: string;
+  css?: SystemStyleObject;
 }) {
   return (
     <section
       aria-label={next.heading}
-      className={cn(
-        "flex items-center justify-between gap-3 rounded-[10px] bg-ticket px-3.5 py-3 md:bg-paper md:px-5 md:py-4",
-        className,
+      className={css(
+        {
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "3",
+          borderRadius: "10px",
+          bg: { base: "ticket", md: "paper" },
+          px: { base: "3.5", md: "5" },
+          py: { base: "3", md: "4" },
+        },
+        cssProp,
       )}
     >
-      <div className="flex min-w-0 flex-col text-[13px] text-ink2">
+      <div
+        className={css({
+          display: "flex",
+          minW: "0",
+          flexDirection: "column",
+          fontSize: "13px",
+          color: "ink2",
+        })}
+      >
         <span>{next.heading}</span>
-        <span className="font-bold text-[15px] text-ink md:text-lg">
+        <span
+          className={css({
+            fontWeight: "bold",
+            fontSize: { base: "15px", md: "lg" },
+            color: "ink",
+          })}
+        >
           {next.title}
         </span>
-        {next.detail && <span className="hidden md:block">{next.detail}</span>}
+        {next.detail && (
+          <span className={css({ display: { base: "none", md: "block" } })}>
+            {next.detail}
+          </span>
+        )}
       </div>
       {next.link && (
         <Button
@@ -248,27 +359,73 @@ function DraftBody({
 
   return (
     <>
-      <div className="flex items-center justify-between pt-1">
-        <h2 className={cn(eyebrow, "md:text-lg")}>Before publishing</h2>
-        <span className="font-num text-ink2 text-xs">
+      <div
+        className={css({
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          pt: "1",
+        })}
+      >
+        <h2 className={css(eyebrow, { fontSize: { md: "lg" } })}>
+          Before publishing
+        </h2>
+        <span
+          className={css({ textStyle: "num", color: "ink2", fontSize: "xs" })}
+        >
           {doneCount} / {items.length}
-          <span className="sr-only"> 済み</span>
+          <span className={css({ srOnly: true })}> 済み</span>
         </span>
       </div>
 
       {/* モバイル: 行ごとにリンク */}
-      <ul className="flex flex-col rounded-[10px] bg-ticket px-3.5 py-1 md:hidden">
+      <ul
+        className={css({
+          display: { base: "flex", md: "none" },
+          flexDirection: "column",
+          borderRadius: "10px",
+          bg: "ticket",
+          px: "3.5",
+          py: "1",
+        })}
+      >
         {items.map((item) => (
-          <li key={item.key} className="border-rule border-b last:border-b-0">
+          <li
+            key={item.key}
+            className={css({
+              borderColor: "rule",
+              borderBottomWidth: "1px",
+              _last: { borderBottomWidth: "0" },
+            })}
+          >
             <Link
               href={item.link.href}
-              className="flex min-h-12 items-center justify-between gap-2.5 py-2.5"
+              className={css({
+                display: "flex",
+                minH: "12",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "2.5",
+                py: "2.5",
+              })}
             >
-              <span className="flex items-center gap-2.5">
+              <span
+                className={css({
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "2.5",
+                })}
+              >
                 <CheckMark done={item.done} />
                 {item.label}
               </span>
-              <span className="truncate text-ink2 text-xs">
+              <span
+                className={css({
+                  truncate: true,
+                  color: "ink2",
+                  fontSize: "xs",
+                })}
+              >
                 {item.shortSummary}
               </span>
             </Link>
@@ -277,20 +434,43 @@ function DraftBody({
       </ul>
 
       {/* PC: 表 */}
-      <table className="hidden w-full border-collapse text-[13px] md:table">
-        <caption className="sr-only">公開までに整えること</caption>
+      <table
+        className={css({
+          display: { base: "none", md: "table" },
+          w: "full",
+          borderCollapse: "collapse",
+          fontSize: "13px",
+        })}
+      >
+        <caption className={css({ srOnly: true })}>
+          公開までに整えること
+        </caption>
         <tbody>
           {items.map((item) => (
-            <tr key={item.key} className="border-rule border-b">
-              <td className="w-11 py-[11px] pr-2">
+            <tr
+              key={item.key}
+              className={css({ borderColor: "rule", borderBottomWidth: "1px" })}
+            >
+              <td className={css({ w: "11", py: "11px", pr: "2" })}>
                 <CheckMark done={item.done} />
               </td>
-              <td className="whitespace-nowrap px-2 py-[11px]">{item.label}</td>
-              <td className="px-2 py-[11px] text-ink2">{item.summary}</td>
-              <td className="px-2 py-[11px] text-right">
+              <td
+                className={css({ whiteSpace: "nowrap", px: "2", py: "11px" })}
+              >
+                {item.label}
+              </td>
+              <td className={css({ px: "2", py: "11px", color: "ink2" })}>
+                {item.summary}
+              </td>
+              <td className={css({ px: "2", py: "11px", textAlign: "right" })}>
                 <Link
                   href={item.link.href}
-                  className="whitespace-nowrap text-ink underline underline-offset-[3px]"
+                  className={css({
+                    whiteSpace: "nowrap",
+                    color: "ink",
+                    textDecorationLine: "underline",
+                    textUnderlineOffset: "3px",
+                  })}
                 >
                   {item.link.label}
                 </Link>
@@ -301,14 +481,20 @@ function DraftBody({
       </table>
 
       {canPublish && (
-        <div className="flex flex-col gap-2.5 md:hidden">
+        <div
+          className={css({
+            display: { base: "flex", md: "none" },
+            flexDirection: "column",
+            gap: "2.5",
+          })}
+        >
           <StageTransitionButton
             eventId={event.id}
             from="draft"
             to="published"
             block
           />
-          <p className="text-ink2 text-xs">
+          <p className={css({ color: "ink2", fontSize: "xs" })}>
             公開すると、メンバーがゲストの招待を作れるようになります。
           </p>
         </div>
@@ -320,18 +506,29 @@ function DraftBody({
 function CheckMark({ done }: { done: boolean }) {
   return (
     <span
-      className={cn(
-        "inline-flex size-7 flex-none items-center justify-center rounded-md text-[15px] text-ticket",
-        done ? "bg-wine" : "bg-ticket shadow-[inset_0_0_0_1.5px_var(--l-line)]",
+      className={css(
+        {
+          display: "inline-flex",
+          size: "7",
+          flex: "none",
+          alignItems: "center",
+          justifyContent: "center",
+          borderRadius: "md",
+          fontSize: "15px",
+          color: "ticket",
+        },
+        done
+          ? { bg: "wine" }
+          : { bg: "ticket", shadow: "inset 0 0 0 1.5px var(--l-line)" },
       )}
     >
       {done ? (
         <>
           <span aria-hidden="true">✓</span>
-          <span className="sr-only">済み</span>
+          <span className={css({ srOnly: true })}>済み</span>
         </>
       ) : (
-        <span className="sr-only">まだ</span>
+        <span className={css({ srOnly: true })}>まだ</span>
       )}
     </span>
   );
@@ -355,27 +552,40 @@ function PublishedBody({
   const unlimited = totalSeats === null;
   return (
     <>
-      <div className="grid gap-2.5 md:grid-cols-3 md:gap-3">
+      <div
+        className={css({
+          display: "grid",
+          gap: { base: "2.5", md: "3" },
+          gridTemplateColumns: { md: "repeat(3, minmax(0, 1fr))" },
+        })}
+      >
         <Link
           href={invitations}
-          className={cn(
-            surface,
-            "gap-1 hover:shadow-[inset_0_0_0_1.5px_var(--l-line)]",
-          )}
+          className={css(surface, {
+            gap: "1",
+            _hover: { shadow: "inset 0 0 0 1.5px var(--l-line)" },
+          })}
         >
-          <h2 className={eyebrow}>Guests</h2>
-          <span className={num}>
+          <h2 className={css(eyebrow)}>Guests</h2>
+          <span className={css(num)}>
             {stats.expectedAttendees}
-            <span className="ml-1 font-sans text-ink2 text-xs">
+            <span
+              className={css({
+                ml: "1",
+                fontFamily: "sans",
+                color: "ink2",
+                fontSize: "xs",
+              })}
+            >
               名
-              <span className="md:hidden">
+              <span className={css({ display: { md: "none" } })}>
                 {" "}
                 ・ {stats.invitationAccepted} 組
               </span>
             </span>
           </span>
-          <span className="text-ink2 text-xs">
-            <span className="hidden md:inline">
+          <span className={css({ color: "ink2", fontSize: "xs" })}>
+            <span className={css({ display: { base: "none", md: "inline" } })}>
               {stats.invitationAccepted} 組 ・{" "}
             </span>
             未回答 {stats.invitationPending} 組 ・ 欠席{" "}
@@ -383,24 +593,50 @@ function PublishedBody({
           </span>
         </Link>
 
-        <section className={cn(surface, "gap-1.5")}>
-          <div className="flex items-center justify-between">
-            <h2 className={eyebrow}>Seats</h2>
+        <section className={css(surface, { gap: "1.5" })}>
+          <div
+            className={css({
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+            })}
+          >
+            <h2 className={css(eyebrow)}>Seats</h2>
             {!unlimited && (
-              <span className="text-ink2 text-xs md:hidden">
+              <span
+                className={css({
+                  color: "ink2",
+                  fontSize: "xs",
+                  display: { md: "none" },
+                })}
+              >
                 残り{" "}
-                <span className="font-num">
+                <span className={css({ textStyle: "num" })}>
                   {Math.max(0, totalSeats - stats.expectedAttendees)}
                 </span>
               </span>
             )}
           </div>
-          <span className={cn(num, "text-[22px] md:text-[26px]")}>
+          <span
+            className={css(num, {
+              fontSize: { base: "22px", md: "26px" },
+              lineHeight: "1.5",
+            })}
+          >
             {unlimited
               ? `${stats.expectedAttendees}`
               : `${stats.expectedAttendees} / ${totalSeats}`}
             {unlimited && (
-              <span className="font-sans text-ink2 text-xs"> 名</span>
+              <span
+                className={css({
+                  fontFamily: "sans",
+                  color: "ink2",
+                  fontSize: "xs",
+                })}
+              >
+                {" "}
+                名
+              </span>
             )}
           </span>
           {!unlimited && (
@@ -410,11 +646,13 @@ function PublishedBody({
               label="座席の埋まり"
             />
           )}
-          <span className="text-ink2 text-xs">
+          <span className={css({ color: "ink2", fontSize: "xs" })}>
             {unlimited ? (
               "座席は無制限"
             ) : (
-              <span className="hidden md:inline">
+              <span
+                className={css({ display: { base: "none", md: "inline" } })}
+              >
                 残り {Math.max(0, totalSeats - stats.expectedAttendees)} 席
               </span>
             )}
@@ -423,7 +661,12 @@ function PublishedBody({
                 {unlimited ? (
                   " ・ "
                 ) : (
-                  <span className="hidden md:inline"> ・ </span>
+                  <span
+                    className={css({ display: { base: "none", md: "inline" } })}
+                  >
+                    {" "}
+                    ・{" "}
+                  </span>
                 )}
                 懇親会 {stats.afterPartyAttendees} 名
               </>
@@ -434,36 +677,69 @@ function PublishedBody({
         <MoneyCard event={event} stats={stats} href={invitations} />
       </div>
 
-      <section className="hidden flex-col gap-2 md:flex">
-        <h2 className={cn(eyebrow, "text-lg")}>Recent replies</h2>
+      <section
+        className={css({
+          display: { base: "none", md: "flex" },
+          flexDirection: "column",
+          gap: "2",
+        })}
+      >
+        <h2 className={css(eyebrow, { fontSize: "lg" })}>Recent replies</h2>
         {recentReplies.length === 0 ? (
-          <p className="text-[13px] text-ink2">
+          <p className={css({ fontSize: "13px", color: "ink2" })}>
             まだ回答はありません。招待を作ってリンクを送ると、ここに届いた順に並びます。
           </p>
         ) : (
-          <table className="w-full border-collapse text-[13px]">
-            <caption className="sr-only">最近の回答</caption>
+          <table
+            className={css({
+              w: "full",
+              borderCollapse: "collapse",
+              fontSize: "13px",
+            })}
+          >
+            <caption className={css({ srOnly: true })}>最近の回答</caption>
             <tbody>
               {recentReplies.map((reply) => (
-                <tr key={reply.id} className="border-rule border-b">
-                  <td className="px-2 py-[11px] [overflow-wrap:anywhere]">
+                <tr
+                  key={reply.id}
+                  className={css({
+                    borderColor: "rule",
+                    borderBottomWidth: "1px",
+                  })}
+                >
+                  <td
+                    className={css({
+                      px: "2",
+                      py: "11px",
+                      overflowWrap: "anywhere",
+                    })}
+                  >
                     {reply.name ?? "（宛名なし）"}
                     {reply.companionCount > 0 &&
                       ` ほか ${reply.companionCount} 名`}
                   </td>
-                  <td className="px-2 py-[11px]">
+                  <td className={css({ px: "2", py: "11px" })}>
                     <Badge variant={reply.status === "accepted" ? "yes" : "no"}>
                       {reply.status === "accepted" ? "出席" : "欠席"}
                     </Badge>
                   </td>
-                  <td className="px-2 py-[11px] text-ink2">
+                  <td className={css({ px: "2", py: "11px", color: "ink2" })}>
                     {reply.afterPartyCount > 0 &&
                       `懇親会 ${reply.afterPartyCount}`}
                   </td>
-                  <td className="px-2 py-[11px] text-ink2">
+                  <td className={css({ px: "2", py: "11px", color: "ink2" })}>
                     招待: {reply.inviterDisplayName}
                   </td>
-                  <td className="px-2 py-[11px] text-right font-num text-ink2 text-xs">
+                  <td
+                    className={css({
+                      px: "2",
+                      py: "11px",
+                      textAlign: "right",
+                      textStyle: "num",
+                      color: "ink2",
+                      fontSize: "xs",
+                    })}
+                  >
                     {formatEpochMonthDay(reply.respondedAt)}
                   </td>
                 </tr>
@@ -490,25 +766,50 @@ function MoneyCard({
   return (
     <Link
       href={href}
-      className={cn(
-        surface,
-        "gap-1 hover:shadow-[inset_0_0_0_1.5px_var(--l-line)]",
-      )}
+      className={css(surface, {
+        gap: "1",
+        _hover: { shadow: "inset 0 0 0 1.5px var(--l-line)" },
+      })}
     >
-      <h2 className={eyebrow}>Money</h2>
+      <h2 className={css(eyebrow)}>Money</h2>
       {free && money.refundPendingCount === 0 ? (
-        <span className="text-[13px] text-ink2">料金は設定されていません</span>
+        <span className={css({ fontSize: "13px", color: "ink2" })}>
+          料金は設定されていません
+        </span>
       ) : (
         <>
-          <span className="font-num text-lg md:hidden">
+          <span
+            className={css({
+              textStyle: "num",
+              fontSize: "lg",
+              display: { md: "none" },
+            })}
+          >
             {formatYenNumber(money.paidTotal)} /{" "}
             {formatYenNumber(money.billingTotal)} 円
           </span>
-          <span className={cn(num, "hidden md:block")}>
+          <span
+            className={css(num, { display: { base: "none", md: "block" } })}
+          >
             {formatYenNumber(money.paidTotal)}
-            <span className="ml-1 font-sans text-ink2 text-xs">円</span>
+            <span
+              className={css({
+                ml: "1",
+                fontFamily: "sans",
+                color: "ink2",
+                fontSize: "xs",
+              })}
+            >
+              円
+            </span>
           </span>
-          <span className="hidden text-ink2 text-xs md:block">
+          <span
+            className={css({
+              display: { base: "none", md: "block" },
+              color: "ink2",
+              fontSize: "xs",
+            })}
+          >
             請求 {formatYenNumber(money.billingTotal)} 円
           </span>
           <MoneyFlags
@@ -523,10 +824,14 @@ function MoneyCard({
 
 function MoneyFlags({ unpaid, refund }: { unpaid: number; refund: number }) {
   if (unpaid === 0 && refund === 0) {
-    return <span className="text-ink2 text-xs">未払いはありません</span>;
+    return (
+      <span className={css({ color: "ink2", fontSize: "xs" })}>
+        未払いはありません
+      </span>
+    );
   }
   return (
-    <span className="flex flex-wrap gap-1.5">
+    <span className={css({ display: "flex", flexWrap: "wrap", gap: "1.5" })}>
       {unpaid > 0 && <Badge variant="wait">未払い {unpaid} 組</Badge>}
       {refund > 0 && <Badge variant="alert">返金待ち {refund}</Badge>}
     </span>
@@ -546,40 +851,104 @@ function OngoingBody({
 }) {
   const notYet = Math.max(0, stats.expectedAttendees - stats.totalAttendees);
   return (
-    <div className="grid gap-2.5 md:grid-cols-3 md:gap-3">
-      <section className={cn(surface, "gap-1.5")}>
-        <div className="flex items-center justify-between gap-2">
-          <h2 className={eyebrow}>Arrived</h2>
-          <RefreshNow fetchedAt={fetchedAt} className="md:hidden" />
+    <div
+      className={css({
+        display: "grid",
+        gap: { base: "2.5", md: "3" },
+        gridTemplateColumns: { md: "repeat(3, minmax(0, 1fr))" },
+      })}
+    >
+      <section className={css(surface, { gap: "1.5" })}>
+        <div
+          className={css({
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "2",
+          })}
+        >
+          <h2 className={css(eyebrow)}>Arrived</h2>
+          <RefreshNow
+            fetchedAt={fetchedAt}
+            css={css.raw({ display: { md: "none" } })}
+          />
         </div>
-        <span className={num}>
+        <span className={css(num)}>
           {stats.totalAttendees} / {stats.expectedAttendees}
-          <span className="font-sans text-ink2 text-xs md:hidden"> 名</span>
+          <span
+            className={css({
+              fontFamily: "sans",
+              color: "ink2",
+              fontSize: "xs",
+              display: { md: "none" },
+            })}
+          >
+            {" "}
+            名
+          </span>
         </span>
         <Meter
           value={stats.totalAttendees}
           max={stats.expectedAttendees}
           label="来場の進み具合"
         />
-        <RefreshNow fetchedAt={fetchedAt} className="hidden md:flex" />
+        <RefreshNow
+          fetchedAt={fetchedAt}
+          css={css.raw({ display: { base: "none", md: "flex" } })}
+        />
       </section>
 
-      <section className={cn(surface, "hidden gap-1 md:flex")}>
-        <h2 className={eyebrow}>Not yet</h2>
-        <span className={num}>
-          {notYet} <span className="font-sans text-ink2 text-xs">名</span>
+      <section
+        className={css(surface, {
+          display: { base: "none", md: "flex" },
+          gap: "1",
+        })}
+      >
+        <h2 className={css(eyebrow)}>Not yet</h2>
+        <span className={css(num)}>
+          {notYet}{" "}
+          <span
+            className={css({
+              fontFamily: "sans",
+              color: "ink2",
+              fontSize: "xs",
+            })}
+          >
+            名
+          </span>
         </span>
-        <span className="text-ink2 text-xs">
+        <span className={css({ color: "ink2", fontSize: "xs" })}>
           {stats.notArrivedGroupCount} 組
         </span>
       </section>
 
-      <section className={cn(surface, "gap-1")}>
-        <h2 className={eyebrow}>Collect at desk</h2>
-        <span className="flex flex-wrap items-center justify-between gap-2 md:flex-col md:items-start md:gap-1">
-          <span className={cn(num, "text-lg md:text-[26px]")}>
+      <section className={css(surface, { gap: "1" })}>
+        <h2 className={css(eyebrow)}>Collect at desk</h2>
+        <span
+          className={css({
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: { base: "center", md: "flex-start" },
+            justifyContent: "space-between",
+            gap: { base: "2", md: "1" },
+            flexDirection: { md: "column" },
+          })}
+        >
+          <span
+            className={css(num, {
+              fontSize: { base: "lg", md: "26px" },
+              lineHeight: "var(--leading-lg)",
+            })}
+          >
             {formatYenNumber(stats.money.dueTotal)}
-            <span className="ml-1 font-sans text-ink2 text-xs md:text-xs">
+            <span
+              className={css({
+                ml: "1",
+                fontFamily: "sans",
+                color: "ink2",
+                fontSize: { base: "xs", md: "xs" },
+              })}
+            >
               円
             </span>
           </span>
@@ -587,7 +956,13 @@ function OngoingBody({
             <Badge variant="wait">未払い {stats.money.unpaidCount} 組</Badge>
           )}
         </span>
-        <span className="text-ink2 text-xs md:hidden">
+        <span
+          className={css({
+            color: "ink2",
+            fontSize: "xs",
+            display: { md: "none" },
+          })}
+        >
           {stats.money.dueTotal > 0
             ? "決済 QR か電子決済で受領を記録します"
             : "受付で受け取るお金はありません"}
@@ -603,26 +978,43 @@ function OngoingBody({
  */
 function RefreshNow({
   fetchedAt,
-  className,
+  css: cssProp,
 }: {
   fetchedAt: number;
-  className?: string;
+  css?: SystemStyleObject;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   return (
     <span
-      className={cn("flex items-center gap-1.5 text-ink2 text-xs", className)}
+      className={css(
+        {
+          display: { base: "flex" },
+          alignItems: "center",
+          gap: "1.5",
+          color: "ink2",
+          fontSize: "xs",
+        },
+        cssProp,
+      )}
     >
       <span>
-        <span className="font-num">{formatEpochTime(fetchedAt)}</span> 時点
+        <span className={css({ textStyle: "num" })}>
+          {formatEpochTime(fetchedAt)}
+        </span>{" "}
+        時点
       </span>
       <button
         type="button"
         onClick={() => startTransition(() => router.refresh())}
         disabled={isPending}
         aria-busy={isPending}
-        className="text-ink underline underline-offset-[3px] disabled:opacity-60"
+        className={css({
+          color: "ink",
+          textDecorationLine: "underline",
+          textUnderlineOffset: "3px",
+          _disabled: { opacity: "0.6" },
+        })}
       >
         {isPending ? "更新しています…" : "最新にする"}
       </button>
@@ -644,25 +1036,47 @@ function FinishedBody({
   const { money } = stats;
   const reception = eventPath(event.id, "reception");
   return (
-    <div className="grid gap-2.5 md:grid-cols-3 md:gap-3">
-      <section className={cn(surface, "gap-1")}>
-        <h2 className={eyebrow}>Arrived</h2>
-        <span className={num}>
+    <div
+      className={css({
+        display: "grid",
+        gap: { base: "2.5", md: "3" },
+        gridTemplateColumns: { md: "repeat(3, minmax(0, 1fr))" },
+      })}
+    >
+      <section className={css(surface, { gap: "1" })}>
+        <h2 className={css(eyebrow)}>Arrived</h2>
+        <span className={css(num)}>
           {stats.totalAttendees} / {stats.expectedAttendees}
-          <span className="font-sans text-ink2 text-xs md:hidden"> 名</span>
+          <span
+            className={css({
+              fontFamily: "sans",
+              color: "ink2",
+              fontSize: "xs",
+              display: { md: "none" },
+            })}
+          >
+            {" "}
+            名
+          </span>
         </span>
         <Link
           href={reception}
-          className="self-start text-[13px] text-ink underline underline-offset-[3px]"
+          className={css({
+            alignSelf: "flex-start",
+            fontSize: "13px",
+            color: "ink",
+            textDecorationLine: "underline",
+            textUnderlineOffset: "3px",
+          })}
         >
           来場を後から記録
         </Link>
       </section>
 
       {/* モバイル: 受領と返金待ちを 1 枚に */}
-      <section className={cn(surface, "gap-1 md:hidden")}>
-        <h2 className={eyebrow}>Money</h2>
-        <span className="font-num text-lg">
+      <section className={css(surface, { gap: "1", display: { md: "none" } })}>
+        <h2 className={css(eyebrow)}>Money</h2>
+        <span className={css({ textStyle: "num", fontSize: "lg" })}>
           {formatYenNumber(money.paidTotal)} /{" "}
           {formatYenNumber(money.billingTotal)} 円
         </span>
@@ -675,20 +1089,34 @@ function FinishedBody({
               返金待ち {money.refundPendingCount} 組{" "}
               {formatYenNumber(money.refundPendingAmount)}円
             </Badge>
-            <span className="text-ink2 text-xs">
+            <span className={css({ color: "ink2", fontSize: "xs" })}>
               出席していない招待に残った入金。集計には含めない
             </span>
           </>
         )}
       </section>
 
-      <section className={cn(surface, "hidden gap-1 md:flex")}>
-        <h2 className={eyebrow}>Received</h2>
-        <span className={num}>
+      <section
+        className={css(surface, {
+          display: { base: "none", md: "flex" },
+          gap: "1",
+        })}
+      >
+        <h2 className={css(eyebrow)}>Received</h2>
+        <span className={css(num)}>
           {formatYenNumber(money.paidTotal)}
-          <span className="ml-1 font-sans text-ink2 text-xs">円</span>
+          <span
+            className={css({
+              ml: "1",
+              fontFamily: "sans",
+              color: "ink2",
+              fontSize: "xs",
+            })}
+          >
+            円
+          </span>
         </span>
-        <span className="text-ink2 text-xs">
+        <span className={css({ color: "ink2", fontSize: "xs" })}>
           請求 {formatYenNumber(money.billingTotal)} 円
         </span>
         {money.unpaidCount > 0 && (
@@ -696,18 +1124,34 @@ function FinishedBody({
         )}
       </section>
 
-      <section className={cn(surface, "hidden gap-1 md:flex")}>
-        <h2 className={eyebrow}>Refund pending</h2>
-        <span className={num}>
+      <section
+        className={css(surface, {
+          display: { base: "none", md: "flex" },
+          gap: "1",
+        })}
+      >
+        <h2 className={css(eyebrow)}>Refund pending</h2>
+        <span className={css(num)}>
           {money.refundPendingCount}
-          <span className="ml-1 font-sans text-ink2 text-xs">組</span>
+          <span
+            className={css({
+              ml: "1",
+              fontFamily: "sans",
+              color: "ink2",
+              fontSize: "xs",
+            })}
+          >
+            組
+          </span>
         </span>
         {money.refundPendingCount > 0 ? (
           <Badge variant="alert">
             {formatYenNumber(money.refundPendingAmount)}円 ・ 出席していない招待
           </Badge>
         ) : (
-          <span className="text-ink2 text-xs">返金待ちはありません</span>
+          <span className={css({ color: "ink2", fontSize: "xs" })}>
+            返金待ちはありません
+          </span>
         )}
       </section>
     </div>

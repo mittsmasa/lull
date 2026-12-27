@@ -21,7 +21,7 @@ import {
   transitionConfirmLabels,
   transitionLabels,
 } from "@/lib/event-status";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 
 type TransitionCopy = {
   eyebrow: string;
@@ -126,28 +126,56 @@ export function StageTransitionButton({
         </Button>
       </ResponsiveModalTrigger>
       <ResponsiveModalContent>
-        <div className="flex flex-col gap-3.5">
+        <div
+          className={css({
+            display: "flex",
+            flexDirection: "column",
+            gap: "3.5",
+          })}
+        >
           <StageStep from={from} to={to} />
           <span
             aria-hidden="true"
-            className="hidden font-cond text-[15px] text-wine tracking-[0.04em] md:block"
+            className={css({
+              display: { base: "none", md: "block" },
+              textStyle: "cond",
+              fontSize: "15px",
+              color: "wine",
+              letterSpacing: "0.04em",
+            })}
           >
             {copy.eyebrow}
           </span>
           <ResponsiveModalTitle asChild>
-            <h2 className="font-bold text-ink text-xl md:text-lg md:leading-snug">
+            <h2
+              className={css({
+                fontWeight: "bold",
+                color: "ink",
+                fontSize: { base: "xl", md: "lg" },
+                lineHeight: { md: "1.375" },
+              })}
+            >
               {copy.title}
             </h2>
           </ResponsiveModalTitle>
           <ResponsiveModalDescription asChild>
-            <p className="text-[13px] text-ink2">{copy.body}</p>
+            <p className={css({ fontSize: "13px", color: "ink2" })}>
+              {copy.body}
+            </p>
           </ResponsiveModalDescription>
           {error && (
             <Notice title="変更できませんでした" live>
               {error}
             </Notice>
           )}
-          <div className="flex flex-col gap-2.5 md:flex-row-reverse md:justify-start">
+          <div
+            className={css({
+              display: "flex",
+              flexDirection: { base: "column", md: "row-reverse" },
+              gap: "2.5",
+              justifyContent: { md: "flex-start" },
+            })}
+          >
             <Button
               size="formSubmit"
               onClick={handleConfirm}
@@ -172,16 +200,44 @@ export function StageTransitionButton({
 /** シートの上に出す「いま → 次」の小さな帯（モバイルだけ） */
 function StageStep({ from, to }: { from: EventStatus; to: EventStatus }) {
   return (
-    <p className="flex items-center gap-1 text-xs md:hidden">
-      <span className="rounded-full bg-wine px-2.5 py-[3px] font-bold text-ticket">
+    <p
+      className={css({
+        display: { base: "flex", md: "none" },
+        alignItems: "center",
+        gap: "1",
+        fontSize: "xs",
+      })}
+    >
+      <span
+        className={css({
+          borderRadius: "full",
+          bg: "wine",
+          px: "2.5",
+          py: "3px",
+          fontWeight: "bold",
+          color: "ticket",
+        })}
+      >
         {statusLabels[from]}
       </span>
-      <i aria-hidden="true" className="block h-px w-2.5 bg-line" />
-      <span className="sr-only">から</span>
-      <span className="rounded-full px-2.5 py-[3px] font-bold text-wine shadow-[inset_0_0_0_1.5px_var(--l-wine)]">
+      <i
+        aria-hidden="true"
+        className={css({ display: "block", h: "1px", w: "2.5", bg: "line" })}
+      />
+      <span className={css({ srOnly: true })}>から</span>
+      <span
+        className={css({
+          borderRadius: "full",
+          px: "2.5",
+          py: "3px",
+          fontWeight: "bold",
+          color: "wine",
+          shadow: "inset 0 0 0 1.5px var(--l-wine)",
+        })}
+      >
         {statusLabels[to]}
       </span>
-      <span className="sr-only">へ</span>
+      <span className={css({ srOnly: true })}>へ</span>
     </p>
   );
 }

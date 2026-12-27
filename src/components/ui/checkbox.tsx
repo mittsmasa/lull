@@ -2,7 +2,7 @@
 
 import { Check } from "@phosphor-icons/react";
 import { ToggleButton, type ToggleProps } from "@/components/ui/toggle-button";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 
 function Checkbox({
   size = "default",
@@ -16,9 +16,21 @@ function Checkbox({
     <ToggleButton
       role="checkbox"
       data-slot="checkbox"
-      className={cn(
-        "peer shrink-0 rounded-md bg-ticket text-ticket shadow-[inset_0_0_0_1.5px_var(--l-line)] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:shadow-[inset_0_0_0_2px_var(--l-wine)] data-[state=checked]:bg-wine data-[state=checked]:shadow-none",
-        size === "sm" ? "size-6" : "size-7",
+      css={css.raw(
+        {
+          flexShrink: "0",
+          borderRadius: "md",
+          bg: "ticket",
+          color: "ticket",
+          shadow: "inset 0 0 0 1.5px var(--l-line)",
+          outline: "none",
+          transition: "colors",
+          _focusVisible: { ring: "gapWhite" },
+          _disabled: { cursor: "not-allowed", opacity: "0.5" },
+          _invalid: { shadow: "inset 0 0 0 2px var(--l-wine)" },
+          _checked: { bg: "wine", shadow: "none" },
+        },
+        size === "sm" ? { size: "6" } : { size: "7" },
       )}
       onKeyDown={(event) => {
         onKeyDown?.(event);
@@ -31,9 +43,13 @@ function Checkbox({
         checked && (
           <span
             data-slot="checkbox-indicator"
-            className="grid place-content-center text-current"
+            className={css({
+              display: "grid",
+              placeContent: "center",
+              color: "currentcolor",
+            })}
           >
-            <Check weight="bold" className="size-4" />
+            <Check weight="bold" className={css({ size: "4" })} />
           </span>
         )
       }

@@ -6,6 +6,7 @@ import {
   SheetDescription,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { css } from "@/styled-system/css";
 
 /**
  * 一覧の上に開くパネル（M6-edit・M8）。モバイルは全画面、PC は右に 480px。
@@ -34,25 +35,64 @@ export function SidePanel({
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetContent variant="panel">
-        <div className="sticky top-0 z-[1] grid min-h-14 grid-cols-[72px_1fr_72px] items-center gap-2.5 bg-ticket px-[18px] py-2.5 md:flex">
+        <div
+          className={css({
+            position: "sticky",
+            top: "0",
+            zIndex: "1",
+            display: { base: "grid", md: "flex" },
+            minH: "14",
+            gridTemplateColumns: "72px 1fr 72px",
+            alignItems: "center",
+            gap: "2.5",
+            bg: "ticket",
+            px: "18px",
+            py: "2.5",
+          })}
+        >
           <button
             type="button"
             onClick={onClose}
-            className="w-fit text-[13px] text-ink underline underline-offset-[3px] md:order-3 md:ml-auto"
+            className={css({
+              w: "fit-content",
+              fontSize: "13px",
+              color: "ink",
+              textDecorationLine: "underline",
+              textUnderlineOffset: "3px",
+              order: { md: "3" },
+              ml: { md: "auto" },
+            })}
           >
             {closeLabel}
           </button>
           <SheetTitle asChild>
-            <h2 className="text-center font-bold text-[15px] text-ink md:order-1 md:text-left [overflow-wrap:anywhere]">
+            <h2
+              className={css({
+                textAlign: { base: "center", md: "left" },
+                fontWeight: "bold",
+                fontSize: "15px",
+                color: "ink",
+                order: { md: "1" },
+                overflowWrap: "anywhere",
+              })}
+            >
               {title}
             </h2>
           </SheetTitle>
           {headerEnd && (
-            <div className="flex justify-end md:order-2">{headerEnd}</div>
+            <div
+              className={css({
+                display: "flex",
+                justifyContent: "flex-end",
+                order: { md: "2" },
+              })}
+            >
+              {headerEnd}
+            </div>
           )}
         </div>
         <SheetDescription asChild>
-          <p className="sr-only">{description}</p>
+          <p className={css({ srOnly: true })}>{description}</p>
         </SheetDescription>
         {children}
       </SheetContent>

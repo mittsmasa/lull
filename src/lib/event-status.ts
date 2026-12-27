@@ -1,4 +1,6 @@
 import type { EventStatus } from "@/db/schema";
+import { css } from "@/styled-system/css";
+import type { SystemStyleObject } from "@/styled-system/types";
 
 /** ステータスの日本語ラベル */
 export const statusLabels: Record<EventStatus, string> = {
@@ -32,12 +34,12 @@ export const transitionConfirmLabels: Record<EventStatus, string> = {
   finished: "終了する",
 };
 
-/** ナビ等で使うステータス・ドットの色クラス（Tailwind） */
-export const statusDotClass: Record<EventStatus, string> = {
-  draft: "bg-line",
-  published: "bg-wine",
-  ongoing: "bg-wine",
-  finished: "bg-rule",
+/** ナビ等で使うステータス・ドットの色 */
+export const statusDotStyle: Record<EventStatus, SystemStyleObject> = {
+  draft: css.raw({ bg: "line" }),
+  published: css.raw({ bg: "wine" }),
+  ongoing: css.raw({ bg: "wine" }),
+  finished: css.raw({ bg: "rule" }),
 };
 
 /**

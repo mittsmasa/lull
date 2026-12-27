@@ -1,7 +1,6 @@
 "use client";
 
 import { X } from "@phosphor-icons/react";
-import { cva } from "class-variance-authority";
 import {
   ModalClose,
   ModalContent,
@@ -12,33 +11,66 @@ import {
   ModalTitle,
   ModalTrigger,
 } from "@/components/ui/modal";
+import { css, cva } from "@/styled-system/css";
 
 const Sheet = ModalRoot;
 const SheetTrigger = ModalTrigger;
 const SheetClose = ModalClose;
 
-const fromRight =
-  "inset-y-0 right-0 h-full w-full overflow-y-auto shadow-[-1px_0_0_var(--l-rule)] data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right";
-const fromBottom =
-  "inset-x-0 bottom-0 h-auto shadow-lg data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom";
+const fromRight = css.raw({
+  insetY: "0",
+  right: "0",
+  h: "full",
+  w: "full",
+  overflowY: "auto",
+  shadow: "-1px 0 0 var(--l-rule)",
+  _closed: {
+    animation: "slideOutRight 300ms cubic-bezier(0.4, 0, 0.2, 1) forwards",
+  },
+  _open: { animation: "slideInRight 500ms cubic-bezier(0.4, 0, 0.2, 1)" },
+});
+const fromBottom = css.raw({
+  insetX: "0",
+  bottom: "0",
+  h: "auto",
+  shadow: "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+  _closed: {
+    animation: "slideOutBottom 300ms cubic-bezier(0.4, 0, 0.2, 1) forwards",
+  },
+  _open: { animation: "slideInBottom 500ms cubic-bezier(0.4, 0, 0.2, 1)" },
+});
 
-const sheetVariants = cva(
-  "flex flex-col transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-500",
-  {
-    variants: {
-      variant: {
-        /** 管理画面の右のパネル。スマホは全画面 */
-        panel: `${fromRight} bg-ticket sm:max-w-[480px]`,
-        /** ゲスト向け画面の右のパネル。スマホは全画面 */
-        guestPanel: `${fromRight} bg-paper sm:max-w-[470px]`,
-        /** 管理画面の下から出るシート。閉じるボタンが付く */
-        bottom: `${fromBottom} max-h-[85dvh] gap-4 overflow-y-auto rounded-t-lg bg-ticket p-6`,
-        /** ゲスト向け画面の下から出るシート */
-        guestBottom: `${fromBottom} gap-3 rounded-t-[18px] bg-paper px-[22px] pt-[22px] pb-[max(22px,env(safe-area-inset-bottom))]`,
+const sheetVariants = cva({
+  base: { display: "flex", flexDirection: "column" },
+  variants: {
+    variant: {
+      /** 管理画面の右のパネル。スマホは全画面 */
+      panel: { ...fromRight, bg: "ticket", maxW: { sm: "480px" } },
+      /** ゲスト向け画面の右のパネル。スマホは全画面 */
+      guestPanel: { ...fromRight, bg: "paper", maxW: { sm: "470px" } },
+      /** 管理画面の下から出るシート。閉じるボタンが付く */
+      bottom: {
+        ...fromBottom,
+        maxH: "85dvh",
+        gap: "4",
+        overflowY: "auto",
+        borderTopRadius: "lg",
+        bg: "ticket",
+        p: "6",
+      },
+      /** ゲスト向け画面の下から出るシート */
+      guestBottom: {
+        ...fromBottom,
+        gap: "3",
+        borderTopRadius: "18px",
+        bg: "paper",
+        px: "22px",
+        pt: "22px",
+        pb: "max(22px, env(safe-area-inset-bottom))",
       },
     },
   },
-);
+});
 
 type SheetVariant = "panel" | "guestPanel" | "bottom" | "guestBottom";
 
@@ -51,16 +83,23 @@ function SheetContent({
   initialFocus?: "first" | "self";
 }) {
   return (
-    <ModalContent
-      slot="sheet"
-      className={sheetVariants({ variant })}
-      {...props}
-    >
+    <ModalContent slot="sheet" css={sheetVariants.raw({ variant })} {...props}>
       {children}
       {variant === "bottom" && (
-        <ModalClose className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden">
-          <X weight="light" className="size-4" />
-          <span className="sr-only">Close</span>
+        <ModalClose
+          className={css({
+            position: "absolute",
+            top: "4",
+            right: "4",
+            borderRadius: "xs",
+            opacity: "0.7",
+            transition: "opacity",
+            _hover: { opacity: "1" },
+            _focus: { outline: "none", ring: "gapWhite" },
+          })}
+        >
+          <X weight="light" className={css({ size: "4" })} />
+          <span className={css({ srOnly: true })}>Close</span>
         </ModalClose>
       )}
     </ModalContent>
@@ -71,7 +110,7 @@ function SheetTitle(props: ModalTextProps) {
   return (
     <ModalTitle
       data-slot="sheet-title"
-      className="font-bold text-foreground"
+      css={css.raw({ fontWeight: "bold", color: "ink" })}
       {...props}
     />
   );
@@ -81,7 +120,7 @@ function SheetDescription(props: ModalTextProps) {
   return (
     <ModalDescription
       data-slot="sheet-description"
-      className="text-[13px] text-ink2"
+      css={css.raw({ fontSize: "13px", color: "ink2" })}
       {...props}
     />
   );

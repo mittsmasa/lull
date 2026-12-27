@@ -16,7 +16,8 @@ import type { Unstyled } from "@/components/ui/types";
 import { useMounted } from "@/hooks/use-mounted";
 import { usePresence } from "@/hooks/use-presence";
 import { lockScroll } from "@/lib/scroll-lock";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
+import type { SystemStyleObject } from "@/styled-system/types";
 
 type MenuContextValue = {
   open: boolean;
@@ -136,11 +137,11 @@ function placeMenu(menu: HTMLElement, trigger: HTMLElement, align: Align) {
 
 const menuWidth = {
   /** 中身の幅。短い項目だけでも 176px は取る */
-  compact: "min-w-44",
+  compact: css.raw({ minW: "44" }),
   /** 中身の幅。長くても 280px まで */
-  fluid: "min-w-[8rem] max-w-[280px]",
+  fluid: css.raw({ minW: "8rem", maxW: "280px" }),
   /** 280px。項目に説明が付くとき */
-  wide: "w-[280px]",
+  wide: css.raw({ w: "280px" }),
 };
 
 function DropdownMenuContent(
@@ -264,7 +265,18 @@ function MenuPanel({
     <div
       ref={layerRef}
       popover="manual"
-      className="fixed inset-0 z-50 m-0 size-full overflow-visible border-0 bg-transparent p-0 text-foreground"
+      className={css({
+        position: "fixed",
+        inset: "0",
+        zIndex: "50",
+        m: "0",
+        size: "full",
+        overflow: "visible",
+        borderWidth: "0",
+        bg: "transparent",
+        p: "0",
+        color: "ink",
+      })}
       onClick={(event) => {
         if (open && event.target === event.currentTarget) closeMenu();
       }}
@@ -278,8 +290,20 @@ function MenuPanel({
         aria-labelledby={`${id}-trigger`}
         data-slot="dropdown-menu-content"
         data-state={open ? "open" : "closed"}
-        className={cn(
-          "fixed overflow-x-hidden overflow-y-auto rounded-md bg-ticket p-1 shadow-[inset_0_0_0_1px_var(--l-rule),0_6px_18px_rgba(43,34,32,0.16)] outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+        className={css(
+          {
+            position: "fixed",
+            overflowX: "hidden",
+            overflowY: "auto",
+            borderRadius: "md",
+            bg: "ticket",
+            p: "1",
+            shadow:
+              "inset 0 0 0 1px var(--l-rule), 0 6px 18px rgba(43,34,32,0.16)",
+            outline: "none",
+            _closed: { animation: "popOut 150ms ease forwards" },
+            _open: { animation: "menuIn 150ms ease" },
+          },
           menuWidth[width],
         )}
         onKeyDown={onKeyDown}
@@ -310,9 +334,9 @@ function MenuItemBase({
   asChild = false,
   disabled = false,
   onSelect,
-  className,
+  css: cssProp,
   ...props
-}: MenuItemProps & { className: string }) {
+}: MenuItemProps & { css: SystemStyleObject }) {
   const { open, closeMenu } = useMenu();
   const Comp = asChild ? Slot : "div";
   return (
@@ -320,9 +344,22 @@ function MenuItemBase({
       tabIndex={-1}
       aria-disabled={disabled || undefined}
       data-disabled={disabled ? "" : undefined}
-      className={cn(
-        "relative flex cursor-default items-center gap-2 rounded-sm py-1.5 text-sm outline-hidden select-none focus:bg-wine-tint focus:text-ink data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-        className,
+      className={css(
+        {
+          position: "relative",
+          display: "flex",
+          cursor: "default",
+          alignItems: "center",
+          gap: "2",
+          borderRadius: "sm",
+          py: "1.5",
+          fontSize: "sm",
+          outline: "none",
+          userSelect: "none",
+          _focus: { bg: "wineTint", color: "ink" },
+          "&[data-disabled]": { pointerEvents: "none", opacity: "0.5" },
+        },
+        cssProp,
       )}
       onClick={() => {
         if (disabled || !open) return;
@@ -344,7 +381,7 @@ function DropdownMenuItem(props: MenuItemProps) {
     <MenuItemBase
       role="menuitem"
       data-slot="dropdown-menu-item"
-      className="px-2"
+      css={css.raw({ px: "2" })}
       {...props}
     />
   );
@@ -388,11 +425,23 @@ function DropdownMenuRadioItem({
       role="menuitemradio"
       aria-checked={checked}
       data-slot="dropdown-menu-radio-item"
-      className="pr-2 pl-8"
+      css={css.raw({ pr: "2", pl: "8" })}
       onSelect={() => group.onValueChange(value)}
     >
-      <span className="pointer-events-none absolute left-2 flex size-3.5 items-center justify-center">
-        {checked && <Circle className="size-2 fill-current" />}
+      <span
+        className={css({
+          pointerEvents: "none",
+          position: "absolute",
+          left: "2",
+          display: "flex",
+          size: "3.5",
+          alignItems: "center",
+          justifyContent: "center",
+        })}
+      >
+        {checked && (
+          <Circle className={css({ size: "2", fill: "currentcolor" })} />
+        )}
       </span>
       {children}
     </MenuItemBase>
@@ -403,7 +452,13 @@ function DropdownMenuSeparator() {
   return (
     <hr
       data-slot="dropdown-menu-separator"
-      className="-mx-1 my-1 h-px border-0 bg-rule"
+      className={css({
+        mx: "-1",
+        my: "1",
+        h: "1px",
+        borderWidth: "0",
+        bg: "rule",
+      })}
     />
   );
 }

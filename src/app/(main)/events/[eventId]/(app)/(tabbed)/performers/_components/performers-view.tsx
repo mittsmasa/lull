@@ -11,10 +11,10 @@ import {
 } from "@/app/(main)/events/[eventId]/(app)/(tabbed)/performers/_actions";
 import { ConfirmDialog } from "@/app/(main)/events/[eventId]/_components/confirm-dialog";
 import {
-  eyebrowClass,
+  eyebrowStyle,
   PageBody,
   PageHead,
-  surfaceClass,
+  surfaceStyle,
 } from "@/app/(main)/events/[eventId]/_components/page-parts";
 import { EmptyState } from "@/components/lull/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -38,7 +38,7 @@ import type {
   PerformerInvitationItem,
 } from "@/lib/queries/members";
 import { buildShareUrl } from "@/lib/share-url";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 import { InvitePerformerDialog, InvitePerformerForm } from "./invite-performer";
 import { RenameDialog } from "./rename-dialog";
 
@@ -125,13 +125,30 @@ export function PerformersView({
       />
 
       {/* モバイル: On stage と Invited の 2 つのまとまり */}
-      <div className="flex flex-col gap-2 md:hidden">
-        <h2 className={eyebrowClass}>On stage ・ {onStage.length}</h2>
-        <ul className={cn(surfaceClass, "px-3.5 py-1")}>
+      <div
+        className={css({
+          display: { base: "flex", md: "none" },
+          flexDirection: "column",
+          gap: "2",
+        })}
+      >
+        <h2 className={css(eyebrowStyle)}>On stage ・ {onStage.length}</h2>
+        <ul className={css(surfaceStyle, { px: "3.5", py: "1" })}>
           {onStage.map((member) => (
             <li
               key={member.id}
-              className="flex min-h-[52px] items-center justify-between gap-2.5 border-rule border-b border-dotted py-2 last:border-b-0"
+              className={css({
+                display: "flex",
+                minH: "52px",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "2.5",
+                borderColor: "rule",
+                borderBottomWidth: "1px",
+                borderStyle: "dotted",
+                py: "2",
+                _last: { borderBottomWidth: "0" },
+              })}
             >
               <MemberName
                 member={member}
@@ -143,12 +160,23 @@ export function PerformersView({
         </ul>
         {invited.length > 0 && (
           <>
-            <h2 className={cn(eyebrowClass, "mt-1.5")}>Invited</h2>
-            <ul className={cn(surfaceClass, "px-3.5 py-1")}>
+            <h2 className={css(eyebrowStyle, { mt: "1.5" })}>Invited</h2>
+            <ul className={css(surfaceStyle, { px: "3.5", py: "1" })}>
               {invited.map((invitation) => (
                 <li
                   key={invitation.id}
-                  className="flex min-h-[52px] items-center justify-between gap-2.5 border-rule border-b border-dotted py-2 last:border-b-0"
+                  className={css({
+                    display: "flex",
+                    minH: "52px",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "2.5",
+                    borderColor: "rule",
+                    borderBottomWidth: "1px",
+                    borderStyle: "dotted",
+                    py: "2",
+                    _last: { borderBottomWidth: "0" },
+                  })}
                 >
                   <InvitedName invitation={invitation} withStatus />
                   <InvitedActions invitation={invitation} {...invitedProps} />
@@ -160,57 +188,121 @@ export function PerformersView({
       </div>
 
       {/* PC: 1 つの表 */}
-      <table className="hidden w-full border-collapse text-[13px] md:table">
-        <caption className="sr-only">出演者と未参加の招待</caption>
+      <table
+        className={css({
+          display: { base: "none", md: "table" },
+          w: "full",
+          borderCollapse: "collapse",
+          fontSize: "13px",
+        })}
+      >
+        <caption className={css({ srOnly: true })}>
+          出演者と未参加の招待
+        </caption>
         <thead>
-          <tr className="border-line border-b-[1.5px] text-left text-ink2 text-xs">
-            <th scope="col" className="px-2 py-2 font-bold">
+          <tr
+            className={css({
+              borderColor: "line",
+              borderBottomWidth: "1.5px",
+              textAlign: "left",
+              color: "ink2",
+              fontSize: "xs",
+            })}
+          >
+            <th
+              scope="col"
+              className={css({ px: "2", py: "2", fontWeight: "bold" })}
+            >
               名前
             </th>
-            <th scope="col" className="px-2 py-2 font-bold">
+            <th
+              scope="col"
+              className={css({ px: "2", py: "2", fontWeight: "bold" })}
+            >
               状態
             </th>
-            <th scope="col" className="px-2 py-2 text-right font-bold">
+            <th
+              scope="col"
+              className={css({
+                px: "2",
+                py: "2",
+                textAlign: "right",
+                fontWeight: "bold",
+              })}
+            >
               演目
             </th>
-            <th scope="col" className="px-2 py-2">
-              <span className="sr-only">操作</span>
+            <th scope="col" className={css({ px: "2", py: "2" })}>
+              <span className={css({ srOnly: true })}>操作</span>
             </th>
           </tr>
         </thead>
         <tbody>
           {onStage.map((member) => (
-            <tr key={member.id} className="border-rule border-b">
-              <td className="px-2 py-[11px]">
+            <tr
+              key={member.id}
+              className={css({ borderColor: "rule", borderBottomWidth: "1px" })}
+            >
+              <td className={css({ px: "2", py: "11px" })}>
                 <MemberName
                   member={member}
                   isSelf={member.user.id === currentUserId}
                 />
               </td>
-              <td className="px-2 py-[11px] text-ink2">参加</td>
-              <td className="px-2 py-[11px] text-right font-num">
+              <td className={css({ px: "2", py: "11px", color: "ink2" })}>
+                参加
+              </td>
+              <td
+                className={css({
+                  px: "2",
+                  py: "11px",
+                  textAlign: "right",
+                  textStyle: "num",
+                })}
+              >
                 <ProgramCount eventId={eventId} member={member} compact />
               </td>
-              <td className="px-2 py-[11px]">
-                <div className="flex justify-end">
+              <td className={css({ px: "2", py: "11px" })}>
+                <div
+                  className={css({
+                    display: "flex",
+                    justifyContent: "flex-end",
+                  })}
+                >
                   <MemberActions member={member} {...rowProps} hideCount />
                 </div>
               </td>
             </tr>
           ))}
           {invited.map((invitation) => (
-            <tr key={invitation.id} className="border-rule border-b">
-              <td className="px-2 py-[11px]">
+            <tr
+              key={invitation.id}
+              className={css({ borderColor: "rule", borderBottomWidth: "1px" })}
+            >
+              <td className={css({ px: "2", py: "11px" })}>
                 <InvitedName invitation={invitation} />
               </td>
-              <td className="px-2 py-[11px]">
+              <td className={css({ px: "2", py: "11px" })}>
                 <InvitedStatus invitation={invitation} />
               </td>
-              <td className="px-2 py-[11px] text-right font-num text-ink2">
+              <td
+                className={css({
+                  px: "2",
+                  py: "11px",
+                  textAlign: "right",
+                  textStyle: "num",
+                  color: "ink2",
+                })}
+              >
                 —
               </td>
-              <td className="px-2 py-[11px]">
-                <div className="flex justify-end">
+              <td className={css({ px: "2", py: "11px" })}>
+                <div
+                  className={css({
+                    display: "flex",
+                    justifyContent: "flex-end",
+                  })}
+                >
                   <InvitedActions invitation={invitation} {...invitedProps} />
                 </div>
               </td>
@@ -221,7 +313,7 @@ export function PerformersView({
 
       {noPerformers && (
         <EmptyState
-          className={cn(surfaceClass, "px-4 py-5")}
+          css={css.raw(surfaceStyle, { px: "4", py: "5" })}
           title="出演者はまだいません。"
           description={
             canInvite
@@ -233,12 +325,18 @@ export function PerformersView({
 
       {canInvite && (
         <div
-          className={cn(
-            surfaceClass,
-            "hidden w-full max-w-[540px] flex-col gap-2.5 p-4 md:flex",
-          )}
+          className={css(surfaceStyle, {
+            display: { base: "none", md: "flex" },
+            w: "full",
+            maxW: "540px",
+            flexDirection: "column",
+            gap: "2.5",
+            p: "4",
+          })}
         >
-          <h2 className="font-bold text-base">出演者を招く</h2>
+          <h2 className={css({ fontWeight: "bold", fontSize: "base" })}>
+            出演者を招く
+          </h2>
           <InvitePerformerForm
             eventId={eventId}
             layout="inline"
@@ -247,7 +345,7 @@ export function PerformersView({
         </div>
       )}
       {isOrganizer && !canInvite && (
-        <p className="text-ink2 text-xs">
+        <p className={css({ color: "ink2", fontSize: "xs" })}>
           出演者を招くリンクは、開催前（下書き・公開中）まで作れます。
         </p>
       )}
@@ -275,8 +373,19 @@ function MemberName({
   isSelf: boolean;
 }) {
   return (
-    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-      <span className="[overflow-wrap:anywhere]">{member.displayName}</span>
+    <span
+      className={css({
+        display: "flex",
+        minW: "0",
+        flexWrap: "wrap",
+        alignItems: "center",
+        gapX: "2",
+        gapY: "1",
+      })}
+    >
+      <span className={css({ overflowWrap: "anywhere" })}>
+        {member.displayName}
+      </span>
       {member.role === "organizer" && <Badge variant="no">主催</Badge>}
       {isSelf && <Badge variant="wait">あなた</Badge>}
     </span>
@@ -296,7 +405,7 @@ function ProgramCount({
 }) {
   if (member.programCount === 0) {
     return (
-      <span className="text-ink2 text-[13px]">
+      <span className={css({ color: "ink2", fontSize: "13px" })}>
         {compact ? "—" : "演目なし"}
       </span>
     );
@@ -305,7 +414,13 @@ function ProgramCount({
     <Link
       href={eventPath(eventId, "program", `performer=${member.id}`)}
       aria-label={`${member.displayName}さんの演目 ${member.programCount} 件`}
-      className="whitespace-nowrap text-[13px] text-ink underline underline-offset-[3px]"
+      className={css({
+        whiteSpace: "nowrap",
+        fontSize: "13px",
+        color: "ink",
+        textDecorationLine: "underline",
+        textUnderlineOffset: "3px",
+      })}
     >
       {compact ? member.programCount : `演目 ${member.programCount}`}
     </Link>
@@ -344,14 +459,27 @@ function MemberActions({
         <ProgramCount eventId={eventId} member={member} />
       );
     return (
-      <div className="flex flex-none items-center gap-3">
+      <div
+        className={css({
+          display: "flex",
+          flex: "none",
+          alignItems: "center",
+          gap: "3",
+        })}
+      >
         {!hideCount && member.programCount > 0 && (
           <ProgramCount eventId={eventId} member={member} />
         )}
         <button
           type="button"
           onClick={() => setRenameOpen(true)}
-          className="whitespace-nowrap text-[13px] text-ink underline underline-offset-[3px]"
+          className={css({
+            whiteSpace: "nowrap",
+            fontSize: "13px",
+            color: "ink",
+            textDecorationLine: "underline",
+            textUnderlineOffset: "3px",
+          })}
         >
           名前を変える
         </button>
@@ -366,7 +494,14 @@ function MemberActions({
   }
 
   return (
-    <div className="flex flex-none items-center gap-1">
+    <div
+      className={css({
+        display: "flex",
+        flex: "none",
+        alignItems: "center",
+        gap: "1",
+      })}
+    >
       {!hideCount && <ProgramCount eventId={eventId} member={member} />}
       {canRemove && (
         <>
@@ -377,7 +512,7 @@ function MemberActions({
                 size="icon-sm"
                 aria-label={`${member.displayName}さんの操作`}
               >
-                <DotsThree weight="bold" className="size-5" />
+                <DotsThree weight="bold" className={css({ size: "5" })} />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" width="wide">
@@ -391,11 +526,31 @@ function MemberActions({
               {blocked && (
                 <p
                   id={reasonId}
-                  className="flex gap-1.5 px-2 pt-1 pb-2 text-[13px] text-wine"
+                  className={css({
+                    display: "flex",
+                    gap: "1.5",
+                    px: "2",
+                    pt: "1",
+                    pb: "2",
+                    fontSize: "13px",
+                    color: "wine",
+                  })}
                 >
                   <span
                     aria-hidden="true"
-                    className="mt-px flex size-[18px] flex-none items-center justify-center rounded-full bg-wine font-extrabold text-[11px] text-ticket"
+                    className={css({
+                      mt: "1px",
+                      display: "flex",
+                      size: "18px",
+                      flex: "none",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      borderRadius: "full",
+                      bg: "wine",
+                      fontWeight: "extrabold",
+                      fontSize: "11px",
+                      color: "ticket",
+                    })}
                   >
                     !
                   </span>
@@ -446,12 +601,21 @@ function InvitedName({
 }) {
   return (
     <span
-      className={cn(
-        "flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1",
-        invitation.status === "invalidated" && "text-ink2",
+      className={css(
+        {
+          display: "flex",
+          minW: "0",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gapX: "2",
+          gapY: "1",
+        },
+        invitation.status === "invalidated" && { color: "ink2" },
       )}
     >
-      <span className="[overflow-wrap:anywhere]">{invitation.displayName}</span>
+      <span className={css({ overflowWrap: "anywhere" })}>
+        {invitation.displayName}
+      </span>
       {withStatus && <InvitedStatus invitation={invitation} />}
     </span>
   );
@@ -491,7 +655,17 @@ function InvitedActions({
   };
 
   return (
-    <div className="flex flex-none flex-wrap items-center justify-end gap-x-3 gap-y-1">
+    <div
+      className={css({
+        display: "flex",
+        flex: "none",
+        flexWrap: "wrap",
+        alignItems: "center",
+        justifyContent: "flex-end",
+        gapX: "3",
+        gapY: "1",
+      })}
+    >
       {showCopy && (
         <Button size="sm" variant="outline" onClick={() => void handleCopy()}>
           リンクをコピー
@@ -501,7 +675,13 @@ function InvitedActions({
         <button
           type="button"
           onClick={() => setInvalidateOpen(true)}
-          className="whitespace-nowrap text-[13px] text-ink underline underline-offset-[3px]"
+          className={css({
+            whiteSpace: "nowrap",
+            fontSize: "13px",
+            color: "ink",
+            textDecorationLine: "underline",
+            textUnderlineOffset: "3px",
+          })}
         >
           無効にする
         </button>
@@ -510,7 +690,13 @@ function InvitedActions({
         <button
           type="button"
           onClick={() => setDeleteOpen(true)}
-          className="whitespace-nowrap text-[13px] text-ink underline underline-offset-[3px]"
+          className={css({
+            whiteSpace: "nowrap",
+            fontSize: "13px",
+            color: "ink",
+            textDecorationLine: "underline",
+            textUnderlineOffset: "3px",
+          })}
         >
           削除
         </button>

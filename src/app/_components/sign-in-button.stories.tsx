@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { css } from "@/styled-system/css";
 import { SignInButton } from "./sign-in-button";
 
 const meta = {
   component: SignInButton,
   decorators: [
     (Story) => (
-      <div className="w-[334px]">
+      <div className={css({ w: "334px" })}>
         <Story />
       </div>
     ),

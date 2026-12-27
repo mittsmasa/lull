@@ -46,7 +46,7 @@ import {
   selectReceptionMode,
   type UiAction,
 } from "@/lib/reception";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 import type { LookupPayment } from "../_actions";
 import { FollowupList } from "./followup-list";
 import { GroupTicket } from "./group-ticket";
@@ -61,7 +61,7 @@ import {
   DeviceCheckIns,
   eyebrow,
   LastCheckIn,
-  linkClass,
+  linkStyle,
   MobileTop,
   ScanAlert,
   ScanBusy,
@@ -312,7 +312,7 @@ function OpenReception({
           compact={ui.group !== null}
           video={
             cameraOn && renderCamera ? (
-              <div key={cameraKey} className="size-full">
+              <div key={cameraKey} className={css({ size: "full" })}>
                 {renderCamera({
                   onScan: (t) => void handleScan(t),
                   onError: setCameraError,
@@ -333,8 +333,14 @@ function OpenReception({
           checkIn={checkIns[0] ?? null}
           onOpen={(id) => openGroup(id)}
         />
-        <div className="hidden items-center gap-2.5 md:flex">
-          <div className="flex min-w-0 flex-1">
+        <div
+          className={css({
+            display: { base: "none", md: "flex" },
+            alignItems: "center",
+            gap: "2.5",
+          })}
+        >
+          <div className={css({ display: "flex", minW: "0", flex: "1" })}>
             <Input
               type="text"
               enterKeyHint="search"
@@ -374,7 +380,7 @@ function OpenReception({
           )}
         </div>
         <BottomActions>
-          <div className="flex flex-1">
+          <div className={css({ display: "flex", flex: "1" })}>
             <Button
               variant="outline"
               size="lg"
@@ -384,7 +390,7 @@ function OpenReception({
               名前で探す
             </Button>
           </div>
-          <div className="flex flex-[1.4]">
+          <div className={css({ display: "flex", flex: "1.4" })}>
             <Button size="lg" width="full" onClick={restartCamera}>
               スキャン
             </Button>
@@ -394,7 +400,15 @@ function OpenReception({
     );
 
   return (
-    <div className="flex min-h-dvh flex-col bg-paper text-ink">
+    <div
+      className={css({
+        display: "flex",
+        minH: "100dvh",
+        flexDirection: "column",
+        bg: "paper",
+        color: "ink",
+      })}
+    >
       <DesktopHeader
         home={home}
         name={event.name}
@@ -406,17 +420,33 @@ function OpenReception({
         onRefresh={refresh}
       />
       <div
-        className={cn(
-          "flex flex-1 flex-col md:grid md:min-h-0",
-          twoCol ? "md:grid-cols-[minmax(0,1fr)_440px]" : "md:grid-cols-1",
+        className={css(
+          {
+            display: { base: "flex", md: "grid" },
+            flex: "1",
+            flexDirection: "column",
+            minH: { md: "0" },
+          },
+          twoCol
+            ? { gridTemplateColumns: { md: "minmax(0, 1fr) 440px" } }
+            : { gridTemplateColumns: { md: "repeat(1, minmax(0, 1fr))" } },
         )}
       >
         <section
           aria-label={ui.left === "followup" ? "来場の後追い" : "読み取り"}
-          className={cn(
-            "flex flex-1 flex-col md:gap-3.5",
-            ui.left !== "followup" && "md:px-6 md:pt-2 md:pb-6",
-            !leftVisibleOnMobile && "max-md:hidden",
+          className={css(
+            {
+              display: { base: "flex" },
+              flex: "1",
+              flexDirection: "column",
+              gap: { md: "3.5" },
+            },
+            ui.left !== "followup" && {
+              px: { md: "6" },
+              pt: { md: "2" },
+              pb: { md: "6" },
+            },
+            !leftVisibleOnMobile && { display: { mdDown: "none" } },
           )}
         >
           {leftContent}
@@ -424,10 +454,18 @@ function OpenReception({
         {twoCol && (
           <aside
             aria-label={ui.group ? "招待" : "この端末の記録"}
-            className={cn(
-              "flex flex-col md:rounded-tl-xl",
-              ui.group && !payQrShown ? "md:bg-paper" : "md:bg-ticket",
-              leftVisibleOnMobile ? "max-md:hidden" : "max-md:flex-1",
+            className={css(
+              {
+                display: { base: "flex" },
+                flexDirection: "column",
+                borderTopLeftRadius: { md: "xl" },
+              },
+              ui.group && !payQrShown
+                ? { bg: { md: "paper" } }
+                : { bg: { md: "ticket" } },
+              leftVisibleOnMobile
+                ? { display: { mdDown: "none" } }
+                : { flex: { mdDown: "1" } },
             )}
           >
             {ui.group && selectedItem ? (
@@ -463,7 +501,7 @@ function OpenReception({
                 }}
               />
             ) : (
-              <div className="max-md:hidden">
+              <div className={css({ display: { mdDown: "none" } })}>
                 <DeviceCheckIns
                   checkIns={checkIns}
                   undoing={commands.undoingDeviceCheckIn}
@@ -487,13 +525,24 @@ function GroupGone({
   onNext: () => void;
 }) {
   return (
-    <div className="flex flex-1 flex-col">
+    <div
+      className={css({ display: "flex", flex: "1", flexDirection: "column" })}
+    >
       <MobileTop
         left={<TopButton onClick={onNext}>次の人</TopButton>}
         title="受付"
         right={count}
       />
-      <div className="flex flex-col gap-3.5 px-[18px] pt-1 pb-3.5 md:px-6 md:pt-6 md:pb-6">
+      <div
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: "3.5",
+          px: { base: "18px", md: "6" },
+          pt: { base: "1", md: "6" },
+          pb: { base: "3.5", md: "6" },
+        })}
+      >
         <Notice live title="この招待は一覧から外れました">
           無効にされたか、削除された可能性があります。次の人の受付に進んでください。
         </Notice>
@@ -596,15 +645,31 @@ function GroupPanel({
   }
 
   return (
-    <div className="flex flex-1 flex-col">
+    <div
+      className={css({ display: "flex", flex: "1", flexDirection: "column" })}
+    >
       <MobileTop
         left={<TopButton onClick={onNext}>次の人</TopButton>}
         title="受付"
         right={count}
       />
-      <div className="flex flex-col gap-3.5 px-[18px] pt-1 pb-3.5 md:px-6 md:pt-2 md:pb-6">
-        <div className="hidden justify-end md:flex">
-          <button type="button" onClick={onNext} className={linkClass}>
+      <div
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: "3.5",
+          px: { base: "18px", md: "6" },
+          pt: { base: "1", md: "2" },
+          pb: { base: "3.5", md: "6" },
+        })}
+      >
+        <div
+          className={css({
+            display: { base: "none", md: "flex" },
+            justifyContent: "flex-end",
+          })}
+        >
+          <button type="button" onClick={onNext} className={css(linkStyle)}>
             次の人
           </button>
         </div>
@@ -638,14 +703,14 @@ function GroupPanel({
           onReceiveElectronic={flow.receiveElectronic}
         />
       </div>
-      <div className="mt-auto">
+      <div className={css({ mt: "auto" })}>
         <BottomActions>
-          <div className="flex flex-1">
+          <div className={css({ display: "flex", flex: "1" })}>
             <Button variant="outline" size="lg" width="full" onClick={onSearch}>
               名前で探す
             </Button>
           </div>
-          <div className="flex flex-[1.4]">
+          <div className={css({ display: "flex", flex: "1.4" })}>
             <Button size="lg" width="full" onClick={onNext}>
               スキャン
             </Button>
@@ -681,30 +746,56 @@ function DesktopHeader({
 }) {
   const followup = mode === "followup";
   return (
-    <header className="hidden items-center gap-4 px-6 py-3.5 md:flex">
+    <header
+      className={css({
+        display: { base: "none", md: "flex" },
+        alignItems: "center",
+        gap: "4",
+        px: "6",
+        py: "3.5",
+      })}
+    >
       <TopLink href={home}>{followup ? "戻る" : "受付を終える"}</TopLink>
-      <span className={cn(eyebrow, "text-[20px]")}>Reception</span>
-      <h1 className="min-w-0 flex-1 truncate font-bold">
+      <span className={css(eyebrow, { fontSize: "20px" })}>Reception</span>
+      <h1
+        className={css({
+          minW: "0",
+          flex: "1",
+          truncate: true,
+          fontWeight: "bold",
+        })}
+      >
         {name}
         {followup && " ・ 来場の後追い"}
       </h1>
-      <span className="text-[13px] text-ink2">来場</span>
+      <span className={css({ fontSize: "13px", color: "ink2" })}>来場</span>
       <ArrivalCount
         arrived={arrived}
         expected={expected}
         unit
-        className="text-[22px]"
+        css={css.raw({ fontSize: "22px" })}
       />
-      <span className="flex items-center gap-1.5 text-[12px] text-ink2">
+      <span
+        className={css({
+          display: "flex",
+          alignItems: "center",
+          gap: "1.5",
+          fontSize: "12px",
+          color: "ink2",
+        })}
+      >
         <span>
-          <span className="font-num">{formatEpochTime(fetchedAt)}</span> 時点
+          <span className={css({ textStyle: "num" })}>
+            {formatEpochTime(fetchedAt)}
+          </span>{" "}
+          時点
         </span>
         <button
           type="button"
           onClick={onRefresh}
           disabled={refreshing}
           aria-busy={refreshing}
-          className={cn(linkClass, "text-[12px]")}
+          className={css(linkStyle, { fontSize: "12px" })}
         >
           {refreshing ? "更新しています…" : "最新にする"}
         </button>
@@ -720,16 +811,43 @@ function DesktopHeader({
 export function ReceptionClosed({ eventId }: { eventId: string }) {
   const copy = receptionErrorCopy.not_started;
   return (
-    <div className="flex min-h-dvh flex-col bg-paper text-ink">
+    <div
+      className={css({
+        display: "flex",
+        minH: "100dvh",
+        flexDirection: "column",
+        bg: "paper",
+        color: "ink",
+      })}
+    >
       <MobileTop
         left={<TopLink href={eventPath(eventId)}>戻る</TopLink>}
         title="受付"
       />
-      <header className="hidden items-center gap-4 px-6 py-3.5 md:flex">
+      <header
+        className={css({
+          display: { base: "none", md: "flex" },
+          alignItems: "center",
+          gap: "4",
+          px: "6",
+          py: "3.5",
+        })}
+      >
         <TopLink href={eventPath(eventId)}>戻る</TopLink>
-        <span className={cn(eyebrow, "text-[20px]")}>Reception</span>
+        <span className={css(eyebrow, { fontSize: "20px" })}>Reception</span>
       </header>
-      <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3 px-[18px] py-6">
+      <div
+        className={css({
+          mx: "auto",
+          display: "flex",
+          w: "full",
+          maxW: "560px",
+          flexDirection: "column",
+          gap: "3",
+          px: "18px",
+          py: "6",
+        })}
+      >
         <ScanAlert title={copy.title}>{copy.hint}</ScanAlert>
       </div>
     </div>

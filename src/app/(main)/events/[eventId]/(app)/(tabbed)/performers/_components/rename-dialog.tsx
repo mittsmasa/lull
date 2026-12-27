@@ -14,6 +14,7 @@ import {
   ResponsiveModalTitle,
 } from "@/components/ui/responsive-modal";
 import { ACTION_UNSENT_MESSAGE, callAction } from "@/lib/call-action";
+import { css } from "@/styled-system/css";
 
 /** 自分の表示名を変える。失敗しても入力は残し、欄のそばに理由を出す */
 export function RenameDialog({
@@ -62,21 +63,49 @@ export function RenameDialog({
       size="sm"
     >
       <ResponsiveModalContent>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+        <form
+          onSubmit={handleSubmit}
+          className={css({
+            display: "flex",
+            flexDirection: "column",
+            gap: "3.5",
+          })}
+        >
           <ResponsiveModalTitle asChild>
-            <h2 className="font-bold text-ink text-xl md:text-lg md:leading-snug">
+            <h2
+              className={css({
+                fontWeight: "bold",
+                color: "ink",
+                fontSize: { base: "xl", md: "lg" },
+                lineHeight: { md: "1.375" },
+              })}
+            >
               名前を変える
             </h2>
           </ResponsiveModalTitle>
           <ResponsiveModalDescription asChild>
-            <p className="text-[13px] text-ink2">
+            <p className={css({ fontSize: "13px", color: "ink2" })}>
               この発表会のプログラムと招待状に出る名前です。
             </p>
           </ResponsiveModalDescription>
-          <div className="flex flex-col gap-1">
+          <div
+            className={css({
+              display: "flex",
+              flexDirection: "column",
+              gap: "1",
+            })}
+          >
             <Label htmlFor={inputId}>
               表示名
-              <span className="font-medium text-wine text-xs">※必須</span>
+              <span
+                className={css({
+                  fontWeight: "medium",
+                  color: "wine",
+                  fontSize: "xs",
+                })}
+              >
+                ※必須
+              </span>
             </Label>
             <Input
               id={inputId}
@@ -88,7 +117,13 @@ export function RenameDialog({
             />
             {error && <FieldError id={`${inputId}-error`}>{error}</FieldError>}
           </div>
-          <div className="flex flex-col gap-2.5 md:flex-row-reverse">
+          <div
+            className={css({
+              display: "flex",
+              flexDirection: { base: "column", md: "row-reverse" },
+              gap: "2.5",
+            })}
+          >
             <Button type="submit" disabled={isPending} width="fullOnMobile">
               {isPending ? "保存しています…" : "保存する"}
             </Button>

@@ -2,7 +2,8 @@
 
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
+import type { SystemStyleObject } from "@/styled-system/types";
 
 type QrCodeProps = {
   /** QR に入れるパス。表示中のオリジンを前に付ける */
@@ -10,14 +11,14 @@ type QrCodeProps = {
   /** 表示の一辺（px） */
   size: number;
   alt: string;
-  className?: string;
+  css?: SystemStyleObject;
 };
 
 /**
  * 入場パスの QR。ブラウザで生成する（オリジンは開いている端末の URL）。
  * 生成中・失敗時は同じ大きさの面を置き、周りの配置を動かさない
  */
-export function QrCode({ path, size, alt, className }: QrCodeProps) {
+export function QrCode({ path, size, alt, css: cssProp }: QrCodeProps) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -36,7 +37,14 @@ export function QrCode({ path, size, alt, className }: QrCodeProps) {
       <div
         role="img"
         aria-label={`${alt}（準備中）`}
-        className={cn("shrink-0 animate-pulse bg-rule/60", className)}
+        className={css(
+          {
+            flexShrink: "0",
+            animation: "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+            bg: "rule/60",
+          },
+          cssProp,
+        )}
         style={{ width: size, height: size }}
       />
     );
@@ -48,7 +56,7 @@ export function QrCode({ path, size, alt, className }: QrCodeProps) {
       alt={alt}
       width={size}
       height={size}
-      className={cn("shrink-0 bg-ticket", className)}
+      className={css({ flexShrink: "0", bg: "ticket" }, cssProp)}
     />
   );
 }

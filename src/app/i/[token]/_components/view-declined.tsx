@@ -5,6 +5,7 @@ import { formatEpochMonthDayJa, formatYenJa } from "@/lib/format";
 import { type GuestPaymentState, isSeatFull } from "@/lib/invitation-view";
 import type { InvitationForResponse } from "@/lib/queries/invitations";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
+import { css } from "@/styled-system/css";
 import { EventDetailsWide } from "./event-details";
 import { selfName } from "./guest-party";
 import { InviteBody, InvitePanel, InviteTab } from "./invite-parts";
@@ -35,26 +36,36 @@ export function DeclinedView({
         aside={
           <>
             <InvitePanel raised aria-labelledby="declined-title">
-              <div className="flex items-center justify-between gap-3">
+              <div
+                className={css({
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "3",
+                })}
+              >
                 <h2
                   id="declined-title"
-                  className="font-bold text-[17px] lg:text-lg"
+                  className={css({
+                    fontWeight: "bold",
+                    fontSize: { base: "17px", lg: "lg" },
+                  })}
                 >
                   欠席で承りました
                 </h2>
                 <InviteTab tone="mute">欠席</InviteTab>
               </div>
-              <p className="text-[13px] text-ink2">
+              <p className={css({ fontSize: "13px", color: "ink2" })}>
                 {selfName(invitation)} さん
                 {invitation.respondedAt &&
                   ` ・ ${formatEpochMonthDayJa(invitation.respondedAt)}に回答`}
               </p>
               {!answerHref ? (
-                <p className="text-ink2 text-xs">
+                <p className={css({ color: "ink2", fontSize: "xs" })}>
                   回答の変更期間は終わりました。
                 </p>
               ) : isFull ? (
-                <p className="text-ink2 text-xs">
+                <p className={css({ color: "ink2", fontSize: "xs" })}>
                   いまは満席のため、出席には変えられません。席が空くと、この招待状から変えられます。
                 </p>
               ) : (
@@ -64,7 +75,7 @@ export function DeclinedView({
                       出席に変更する
                     </Link>
                   </Button>
-                  <p className="text-ink2 text-xs">
+                  <p className={css({ color: "ink2", fontSize: "xs" })}>
                     公開期間中は回答を変えられます
                     {remainingSeats !== null && `（残り ${remainingSeats} 席）`}
                     。

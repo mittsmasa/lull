@@ -5,7 +5,8 @@ import { Bone, LoadingRegion, TextBone } from "@/components/lull/skeleton";
 import { Ticket, TicketCut } from "@/components/lull/ticket";
 import { Button } from "@/components/ui/button";
 import { formatDateJa } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
+import type { SystemStyleObject } from "@/styled-system/types";
 
 /**
  * 出演者の参加ページ（P1）の部品。寸法はキャンバスの lull-invite.css（.lv-*）に合わせる。
@@ -15,7 +16,16 @@ import { cn } from "@/lib/utils";
 /** ページ全体の地（紙） */
 export function JoinShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-dvh bg-paper pb-[max(2.5rem,env(safe-area-inset-bottom))] text-ink text-sm leading-[1.6]">
+    <div
+      className={css({
+        minH: "100dvh",
+        bg: "paper",
+        pb: "max(2.5rem, env(safe-area-inset-bottom))",
+        color: "ink",
+        fontSize: "sm",
+        lineHeight: "1.6",
+      })}
+    >
       {children}
     </div>
   );
@@ -40,48 +50,76 @@ export function JoinBand({
   const eyebrowParts = typeof eyebrow === "string" ? [eyebrow] : eyebrow;
   return (
     <header
-      className={cn(
-        "relative flex flex-col gap-1.5 bg-wine px-6 pt-[max(2rem,env(safe-area-inset-top))] text-ticket",
-        variant === "tall" && "pb-[62px]",
-        variant === "short" && "pb-[54px]",
-        variant === "closed" && "pb-7",
-        "lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:px-16 lg:py-7",
+      className={css(
+        {
+          position: "relative",
+          display: "flex",
+          flexDirection: { base: "column" },
+          gap: { base: "1.5" },
+          bg: "wine",
+          px: { base: "6" },
+          pt: "max(2rem, env(safe-area-inset-top))",
+          color: "ticket",
+        },
+        variant === "tall" && { pb: "62px" },
+        variant === "short" && { pb: "54px" },
+        variant === "closed" && { pb: "7" },
+        {
+          flexDirection: { lg: "row" },
+          alignItems: { lg: "flex-end" },
+          justifyContent: { lg: "space-between" },
+          gap: { lg: "10" },
+          px: { lg: "16" },
+          py: { lg: "7" },
+        },
       )}
     >
-      <div className="relative z-[1] flex min-w-0 flex-col gap-1.5 lg:gap-1">
+      <div
+        className={css({
+          position: "relative",
+          zIndex: "1",
+          display: "flex",
+          minW: "0",
+          flexDirection: "column",
+          gap: { base: "1.5", lg: "1" },
+        })}
+      >
         {eyebrowParts && eyebrowParts.length > 0 && (
           <p
-            className={cn(
-              "font-num text-[11px] tracking-[0.12em] lg:text-xs",
-              // 右上の線画に重ならないように
-              variant !== "closed" && "pr-28 lg:pr-0",
+            className={css(
+              {
+                textStyle: "num",
+                fontSize: { base: "11px", lg: "xs" },
+                letterSpacing: "0.12em",
+              },
+              variant !== "closed" && { pr: { base: "28", lg: "0" } },
             )}
           >
             {eyebrowParts.map((part, i) => (
               <Fragment key={part}>
                 {i > 0 && " ・ "}
                 {/* 「森 由紀さんから」が「から」だけ次の行に落ちないように */}
-                <span className="inline-block">{part}</span>
+                <span className={css({ display: "inline-block" })}>{part}</span>
               </Fragment>
             ))}
           </p>
         )}
         <p
-          className={cn(
-            "font-cond",
-            variant === "tall" && "text-[76px] lg:text-[96px]",
-            variant === "short" && "text-[56px] lg:text-[72px]",
-            variant === "closed" && "text-[52px] lg:text-[72px]",
+          className={css(
+            { textStyle: "cond" },
+            variant === "tall" && { fontSize: { base: "76px", lg: "96px" } },
+            variant === "short" && { fontSize: { base: "56px", lg: "72px" } },
+            variant === "closed" && { fontSize: { base: "52px", lg: "72px" } },
           )}
         >
           On stage
         </p>
         <h1
-          className={cn(
-            "font-bold [overflow-wrap:anywhere]",
+          className={css(
+            { fontWeight: "bold", overflowWrap: "anywhere" },
             variant === "tall"
-              ? "text-[15px] lg:text-lg"
-              : "text-sm lg:text-base",
+              ? { fontSize: { base: "15px", lg: "lg" } }
+              : { fontSize: { base: "sm", lg: "base" } },
           )}
         >
           {eventName}
@@ -95,7 +133,12 @@ export function JoinBand({
             lid
             width={110}
             strokeWidth={1.7}
-            className="absolute top-[18px] right-3 lg:hidden"
+            css={css.raw({
+              position: "absolute",
+              top: "18px",
+              right: "3",
+              display: { lg: "none" },
+            })}
           />
           <HandArt
             art="piano"
@@ -103,7 +146,10 @@ export function JoinBand({
             lid
             width={170}
             strokeWidth={1.4}
-            className="hidden shrink-0 lg:block"
+            css={css.raw({
+              display: { base: "none", lg: "block" },
+              flexShrink: "0",
+            })}
           />
         </>
       )}
@@ -114,7 +160,12 @@ export function JoinBand({
           lid
           width={70}
           strokeWidth={2}
-          className="absolute top-[18px] right-4 lg:static lg:shrink-0"
+          css={css.raw({
+            position: { base: "absolute", lg: "static" },
+            top: "18px",
+            right: "4",
+            flexShrink: { lg: "0" },
+          })}
         />
       )}
     </header>
@@ -132,10 +183,20 @@ export function JoinOver({
 }) {
   return (
     <div
-      className={cn(
-        "relative z-[1] -mt-11 flex flex-col gap-4 px-[22px]",
-        "lg:mx-auto lg:px-0",
-        width === "ticket" ? "lg:-mt-10 lg:w-[540px]" : "lg:-mt-6 lg:w-[440px]",
+      className={css(
+        {
+          position: "relative",
+          zIndex: "1",
+          mt: { base: "-11" },
+          display: "flex",
+          flexDirection: "column",
+          gap: "4",
+          px: { base: "22px" },
+        },
+        { mx: { lg: "auto" }, px: { lg: "0" } },
+        width === "ticket"
+          ? { mt: { lg: "-10" }, w: { lg: "540px" } }
+          : { mt: { lg: "-6" }, w: { lg: "440px" } },
       )}
     >
       {children}
@@ -146,16 +207,36 @@ export function JoinOver({
 /** 半券の見出し（.lv-tab）と値 */
 export function JoinTicketField({
   label,
-  className,
+  css: cssProp,
   children,
 }: {
   label: string;
-  className?: string;
+  css?: SystemStyleObject;
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn("flex min-w-0 flex-col gap-1", className)}>
-      <span className="inline-flex h-5 items-center self-start whitespace-nowrap bg-wine px-2 font-num text-[10px] text-ticket uppercase tracking-[0.08em]">
+    <div
+      className={css(
+        { display: "flex", minW: "0", flexDirection: "column", gap: "1" },
+        cssProp,
+      )}
+    >
+      <span
+        className={css({
+          display: "inline-flex",
+          h: "5",
+          alignItems: "center",
+          alignSelf: "flex-start",
+          whiteSpace: "nowrap",
+          bg: "wine",
+          px: "2",
+          textStyle: "num",
+          fontSize: "10px",
+          color: "ticket",
+          textTransform: "uppercase",
+          letterSpacing: "0.08em",
+        })}
+      >
         {label}
       </span>
       {children}
@@ -183,25 +264,47 @@ export function JoinUnavailable({
 }) {
   return (
     <section
-      className={cn(
-        "flex flex-col gap-3 px-6",
-        afterBand ? "px-[22px] pt-6" : "pt-14",
-        "lg:mx-auto lg:w-[440px] lg:rounded-lg lg:bg-ticket lg:p-[22px] lg:shadow-[0_2px_0_rgba(43,34,32,0.12)]",
-        afterBand ? "lg:mt-10" : "lg:mt-24",
+      className={css(
+        { display: "flex", flexDirection: "column", gap: "3", px: "6" },
+        afterBand ? { px: "22px", pt: "6" } : { pt: "14" },
+        {
+          mx: { lg: "auto" },
+          w: { lg: "440px" },
+          borderRadius: { lg: "lg" },
+          bg: { lg: "ticket" },
+          p: { lg: "22px" },
+          shadow: { lg: "0 2px 0 rgba(43,34,32,0.12)" },
+        },
+        afterBand ? { mt: { lg: "10" } } : { mt: { lg: "24" } },
       )}
     >
       {tab && (
-        <span className="inline-flex h-5 items-center self-start whitespace-nowrap px-2 font-num text-[10px] text-ink2 uppercase tracking-[0.08em] shadow-[inset_0_0_0_1px_var(--l-line)]">
+        <span
+          className={css({
+            display: "inline-flex",
+            h: "5",
+            alignItems: "center",
+            alignSelf: "flex-start",
+            whiteSpace: "nowrap",
+            px: "2",
+            textStyle: "num",
+            fontSize: "10px",
+            color: "ink2",
+            textTransform: "uppercase",
+            letterSpacing: "0.08em",
+            shadow: "inset 0 0 0 1px var(--l-line)",
+          })}
+        >
           {tab}
         </span>
       )}
       {afterBand ? (
-        <h2 className="font-bold text-lg">{title}</h2>
+        <h2 className={css({ fontWeight: "bold", fontSize: "lg" })}>{title}</h2>
       ) : (
-        <h1 className="font-bold text-lg">{title}</h1>
+        <h1 className={css({ fontWeight: "bold", fontSize: "lg" })}>{title}</h1>
       )}
-      <p className="text-[13px] text-ink2">{children}</p>
-      <div className="flex self-start">
+      <p className={css({ fontSize: "13px", color: "ink2" })}>{children}</p>
+      <div className={css({ display: "flex", alignSelf: "flex-start" })}>
         <Button asChild variant="outline" size="tall">
           <Link href="/">トップへ</Link>
         </Button>
@@ -252,7 +355,7 @@ export function JoinExpired({
 }
 
 /** 帯の上の棒（ワインの地に券の色を薄く） */
-const onBand = "bg-ticket/25";
+const onBand = css.raw({ bg: "ticket/25" });
 
 /**
  * 読み込み中。いちばん多い未ログインの参加フォーム（JoinBand tall と半券）の形にする:
@@ -262,58 +365,174 @@ const onBand = "bg-ticket/25";
 export function JoinSkeleton() {
   return (
     <LoadingRegion subject="出演者の招待">
-      <div className="flex flex-col gap-1.5 bg-wine px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-[62px] lg:gap-1 lg:px-16 lg:py-7">
-        <div className="flex flex-col text-[11px] lg:text-xs">
-          <TextBone className={`w-32 lg:w-72 ${onBand}`} />
-          <TextBone text="lg:hidden" className={`w-28 ${onBand}`} />
+      <div
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: { base: "1.5", lg: "1" },
+          bg: "wine",
+          px: { base: "6", lg: "16" },
+          pt: "max(2rem, env(safe-area-inset-top))",
+          pb: "62px",
+          py: { lg: "7" },
+        })}
+      >
+        <div
+          className={css({
+            display: "flex",
+            flexDirection: "column",
+            fontSize: { base: "11px", lg: "xs" },
+          })}
+        >
+          <TextBone css={css.raw({ w: { base: "32", lg: "72" } }, onBand)} />
+          <TextBone
+            text={css.raw({ display: { lg: "none" } })}
+            css={css.raw({ w: "28" }, onBand)}
+          />
         </div>
         <TextBone
-          text="font-cond text-[76px] lg:text-[96px]"
-          className={`w-64 lg:w-[340px] ${onBand}`}
+          text={css.raw({
+            textStyle: "cond",
+            fontSize: { base: "76px", lg: "96px" },
+          })}
+          css={css.raw({ w: { base: "64", lg: "340px" } }, onBand)}
         />
         <TextBone
-          text="font-bold text-[15px] lg:text-lg"
-          className={`w-40 lg:w-48 ${onBand}`}
+          text={css.raw({
+            fontWeight: "bold",
+            fontSize: { base: "15px", lg: "lg" },
+          })}
+          css={css.raw({ w: { base: "40", lg: "48" } }, onBand)}
         />
       </div>
       <JoinOver width="ticket">
-        <div className="flex flex-col gap-4">
+        <div
+          className={css({
+            display: "flex",
+            flexDirection: "column",
+            gap: "4",
+          })}
+        >
           <Ticket raised>
-            <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 px-4 py-3.5 lg:grid-cols-3">
-              {["w-16", "w-24"].map((w) => (
-                <div key={w} className="flex flex-col gap-1">
-                  <Bone className="h-5 w-14 rounded-none" />
-                  <TextBone text="text-sm" className={w} />
+            <div
+              className={css({
+                display: "grid",
+                gridTemplateColumns: {
+                  base: "repeat(2, minmax(0, 1fr))",
+                  lg: "repeat(3, minmax(0, 1fr))",
+                },
+                gapX: "3",
+                gapY: "2.5",
+                px: "4",
+                py: "3.5",
+              })}
+            >
+              {[
+                { key: "a", w: css.raw({ w: "16" }) },
+                { key: "b", w: css.raw({ w: "24" }) },
+              ].map(({ key, w }) => (
+                <div
+                  key={key}
+                  className={css({
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "1",
+                  })}
+                >
+                  <Bone css={css.raw({ h: "5", w: "14", borderRadius: "0" })} />
+                  <TextBone text={css.raw({ fontSize: "sm" })} css={w} />
                 </div>
               ))}
-              <div className="col-span-2 flex flex-col gap-1 lg:col-span-1">
-                <Bone className="h-5 w-14 rounded-none" />
+              <div
+                className={css({
+                  gridColumn: {
+                    base: "span 2 / span 2",
+                    lg: "span 1 / span 1",
+                  },
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "1",
+                })}
+              >
+                <Bone css={css.raw({ h: "5", w: "14", borderRadius: "0" })} />
                 {/* PC は列が狭く、会場と住所はふつう 2 行に折り返す */}
-                <div className="flex flex-col text-[13px]">
-                  <TextBone className="w-40 lg:w-full" />
-                  <TextBone text="hidden lg:flex" className="w-6" />
+                <div
+                  className={css({
+                    display: "flex",
+                    flexDirection: "column",
+                    fontSize: "13px",
+                  })}
+                >
+                  <TextBone css={css.raw({ w: { base: "40", lg: "full" } })} />
+                  <TextBone
+                    text={css.raw({ display: { base: "none", lg: "flex" } })}
+                    css={css.raw({ w: "6" })}
+                  />
                 </div>
-                <div className="flex flex-col text-xs">
-                  <TextBone className="w-36 lg:w-full" />
-                  <TextBone text="hidden lg:flex" className="w-3" />
+                <div
+                  className={css({
+                    display: "flex",
+                    flexDirection: "column",
+                    fontSize: "xs",
+                  })}
+                >
+                  <TextBone css={css.raw({ w: { base: "36", lg: "full" } })} />
+                  <TextBone
+                    text={css.raw({ display: { base: "none", lg: "flex" } })}
+                    css={css.raw({ w: "3" })}
+                  />
                 </div>
-                <TextBone text="text-xs" className="w-28" />
+                <TextBone
+                  text={css.raw({ fontSize: "xs" })}
+                  css={css.raw({ w: "28" })}
+                />
               </div>
             </div>
             <TicketCut />
-            <div className="flex flex-col gap-1 px-4 py-3.5 lg:px-[18px] lg:py-4">
-              <TextBone text="text-[13px]" className="w-24" />
-              <Bone className="h-[46px] w-full rounded-md" />
-              <div className="flex flex-col text-xs">
-                <TextBone className="w-full lg:w-96" />
-                <TextBone text="lg:hidden" className="w-24" />
+            <div
+              className={css({
+                display: "flex",
+                flexDirection: "column",
+                gap: "1",
+                px: { base: "4", lg: "18px" },
+                py: { base: "3.5", lg: "4" },
+              })}
+            >
+              <TextBone
+                text={css.raw({ fontSize: "13px" })}
+                css={css.raw({ w: "24" })}
+              />
+              <Bone
+                css={css.raw({ h: "46px", w: "full", borderRadius: "md" })}
+              />
+              <div
+                className={css({
+                  display: "flex",
+                  flexDirection: "column",
+                  fontSize: "xs",
+                })}
+              >
+                <TextBone css={css.raw({ w: { base: "full", lg: "96" } })} />
+                <TextBone
+                  text={css.raw({ display: { lg: "none" } })}
+                  css={css.raw({ w: "24" })}
+                />
               </div>
             </div>
           </Ticket>
-          <Bone className="h-[46px] w-full rounded-md" />
-          <div className="flex flex-col text-xs">
-            <TextBone className="w-full lg:w-96" />
-            <TextBone text="lg:hidden" className="w-16" />
+          <Bone css={css.raw({ h: "46px", w: "full", borderRadius: "md" })} />
+          <div
+            className={css({
+              display: "flex",
+              flexDirection: "column",
+              fontSize: "xs",
+            })}
+          >
+            <TextBone css={css.raw({ w: { base: "full", lg: "96" } })} />
+            <TextBone
+              text={css.raw({ display: { lg: "none" } })}
+              css={css.raw({ w: "16" })}
+            />
           </div>
         </div>
       </JoinOver>

@@ -31,14 +31,14 @@ pnpm db:studio        # Drizzle Studio（DB GUI）
 
 - **フレームワーク**: Next.js 16（App Router）/ React 19 / TypeScript
 - **パッケージマネージャ**: pnpm
-- **CSS**: Tailwind CSS v4 + shadcn/ui（new-york スタイル）
+- **CSS**: Panda CSS（設定は `panda.config.ts`）。UI 部品は `src/components/ui/` に自作
 - **API**: Hono RPC を Next.js Route Handler にマウント
 - **DB**: SQLite（@libsql/client / Turso）/ Drizzle ORM
 - **認証**: Better Auth（Google OAuth）
 - **ツールチェーン**: Vite+（`vp`）。設定は `vite.config.ts` に集約
   - **リンター/フォーマッター/型検査**: Oxlint（tsgolint で型検査も兼ねる）+ Oxfmt
   - **テスト**: Vitest（`vp test`。import は `vite-plus/test`）+ Storybook addon-vitest（Playwright ブラウザ）
-  - **Git hooks**: `.vite-hooks/pre-commit`（`next typegen` → `vp staged` で `vp check --fix`）
+  - **Git hooks**: `.vite-hooks/pre-commit`（`panda codegen` → `next typegen` → `vp staged` で `vp check --fix`）
 - **CI**: GitHub Actions（lint / test）
 
 ## アーキテクチャ
@@ -50,7 +50,8 @@ src/
 │   │   └── route.ts            # GET/POST/PUT/DELETE/PATCH → Hono
 │   ├── _components/            # ページ固有コンポーネント
 │   ├── layout.tsx / page.tsx
-│   └── globals.css             # Tailwind CSS v4 エントリ
+│   ├── globals.css             # 色の変数・ページ遷移の動き
+│   └── reset.css               # ブラウザの既定の見た目をそろえる
 ├── server/                     # Hono API サーバー
 │   ├── index.ts                # app 定義・ルート集約・AppType エクスポート
 │   └── routes/                 # 個別ルート
@@ -61,7 +62,6 @@ src/
     ├── auth.ts                 # Better Auth サーバー設定
     ├── auth-client.ts          # Better Auth クライアント
     ├── rpc.ts                  # Hono RPC クライアント（hc<AppType>）
-    ├── utils.ts                # cn() 等ユーティリティ
     └── fonts.ts                # フォント設定
 ```
 
@@ -121,9 +121,15 @@ Better Auth + Drizzle アダプタ。`/api/auth/*` を Hono 経由で Better Aut
 - 間違いが起こりえなくなったら、行を消す
 - 例外は、人の承認を得てから、その行に理由と期限を書く: `// oxlint-disable-next-line lull/use-format -- 理由（期限 YYYY-MM-DD、承認 名前）`
 
-## shadcn/ui
+## スタイルと UI 部品
 
-`components.json` で設定済み。RSC 対応、アイコンは @phosphor-icons/react。コンポーネント追加: `pnpm dlx shadcn@latest add <component>`（生成物は lucide-react を import するため、`@phosphor-icons/react` の対応アイコンに置換する）
+- スタイルは `css({ … })` で書く。使える値と短い書き方（`px`、`bg`、`size` など）は `panda.config.ts` に全部ある。Panda のプリセットは使っていない
+- `src/styled-system/` は `panda codegen` の生成物で、git には入れない。`pnpm install` と、`dev`、`build`、`lint`、`test`、`storybook` の各コマンドが作り直す
+- 値は、ビルド時に読み取れる形で直に書く。`css({ w: width })` のように変数を渡すと CSS が出ない。実行時に決まる値は `style` で渡す
+- あとから画面幅ごとの値を重ねる相手は、`{ base: … }` で書く。`css({ px: "4" }, { px: { md: "8" } })` は `md` 未満の余白が消える。`css({ px: { base: "4" } }, { px: { md: "8" } })` なら残る
+- `calc()` の `+` と `-` の前後には空白を入れる。無いと式ごと無効になる
+- `src/components/ui/` の部品は `className` と `style` を受け取らない。見た目を変えたいときは、部品に variant を足して呼び出し側で選ぶ。置き場所の余白や幅は、包む要素に書く
+- 部品を足すときは、同じフォルダに操作の story を書く。アイコンは @phosphor-icons/react を使う
 
 ## UI 動作確認（/ui-verify）
 

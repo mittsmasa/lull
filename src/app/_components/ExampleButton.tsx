@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 
 type ExampleButtonProps = {
   label: string;
@@ -15,11 +15,18 @@ export function ExampleButton({
     <button
       type="button"
       onClick={onClick}
-      className={cn(
-        "cursor-pointer rounded-sm border-none px-4 py-2 font-bold",
+      className={css(
+        {
+          cursor: "pointer",
+          borderRadius: "sm",
+          borderStyle: "none",
+          px: "4",
+          py: "2",
+          fontWeight: "bold",
+        },
         variant === "primary"
-          ? "bg-primary text-primary-foreground"
-          : "bg-secondary text-secondary-foreground",
+          ? { bg: "wine", color: "ticket" }
+          : { bg: "ticket", color: "ink" },
       )}
     >
       {label}

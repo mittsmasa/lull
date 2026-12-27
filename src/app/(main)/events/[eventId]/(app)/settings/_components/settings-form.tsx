@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import { callAction } from "@/lib/call-action";
 import { STRIPE_MIN_AMOUNT_JPY } from "@/lib/payment";
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
 import {
   type SettingsEvent,
   SettingsHeading,
@@ -154,22 +154,36 @@ export function SettingsForm({
         aria-label="発表会の設定"
         onSubmit={handleSubmit}
         onChange={markDirty}
-        className="flex flex-col gap-3 pb-10 md:max-w-[860px] md:gap-[18px] md:px-8 md:py-6"
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: { base: "3", md: "18px" },
+          pb: "10",
+          maxW: { md: "860px" },
+          px: { md: "8" },
+          py: { md: "6" },
+        })}
       >
         <SettingsHeading>
-          <div className="flex items-center gap-3.5">
+          <div
+            className={css({
+              display: "flex",
+              alignItems: "center",
+              gap: "3.5",
+            })}
+          >
             <SaveStatus saved={state.kind === "saved"} />
             <Button type="submit" disabled={isPending} aria-busy={isPending}>
               {saveLabel}
             </Button>
           </div>
         </SettingsHeading>
-        <div className="px-[18px] md:hidden">
+        <div className={css({ px: "18px", display: { md: "none" } })}>
           <SaveStatus saved={state.kind === "saved"} />
         </div>
 
         {formError && (
-          <div className="px-[18px] md:px-0">
+          <div className={css({ px: { base: "18px", md: "0" } })}>
             <Notice title="保存できませんでした" live>
               {formError}
             </Notice>
@@ -190,8 +204,22 @@ export function SettingsForm({
               defaultValue={event.name}
             />
           </FormField>
-          <div className="grid grid-cols-2 items-start gap-3 md:grid-cols-[2fr_1fr_1fr] md:gap-4">
-            <div className="col-span-2 md:col-span-1">
+          <div
+            className={css({
+              display: "grid",
+              gridTemplateColumns: {
+                base: "repeat(2, minmax(0, 1fr))",
+                md: "2fr 1fr 1fr",
+              },
+              alignItems: "flex-start",
+              gap: { base: "3", md: "4" },
+            })}
+          >
+            <div
+              className={css({
+                gridColumn: { base: "span 2 / span 2", md: "span 1 / span 1" },
+              })}
+            >
               <FormField
                 id={ids.date}
                 label="開催日"
@@ -247,7 +275,7 @@ export function SettingsForm({
               defaultValue={event.address ?? ""}
             />
           </FormField>
-          <div className="md:w-80">
+          <div className={css({ w: { md: "80" } })}>
             <FormField
               id={ids.totalSeats}
               label="座席数"
@@ -267,7 +295,7 @@ export function SettingsForm({
         </Section>
 
         <Section title="Fees">
-          <div className="md:w-80">
+          <div className={css({ w: { md: "80" } })}>
             <FormField
               id={ids.attendanceFee}
               label="参加費（1 人あたり・円）"
@@ -309,7 +337,7 @@ export function SettingsForm({
         >
           {afterParty ? (
             <>
-              <div className="md:w-80">
+              <div className={css({ w: { md: "80" } })}>
                 <FormField
                   id={ids.afterPartyFee}
                   label="会費（1 人あたり・円）"
@@ -326,7 +354,15 @@ export function SettingsForm({
                   />
                 </FormField>
               </div>
-              <div className="grid grid-cols-[1fr_2fr] items-start gap-3 md:max-w-[560px]">
+              <div
+                className={css({
+                  display: "grid",
+                  gridTemplateColumns: "1fr 2fr",
+                  alignItems: "flex-start",
+                  gap: "3",
+                  maxW: { md: "560px" },
+                })}
+              >
                 <FormField
                   id={ids.afterPartyStartTime}
                   label="開始"
@@ -352,7 +388,7 @@ export function SettingsForm({
               </div>
             </>
           ) : (
-            <p className="text-[13px] text-ink2">
+            <p className={css({ fontSize: "13px", color: "ink2" })}>
               懇親会は開きません。開くなら右のスイッチをオンにしてください。
             </p>
           )}
@@ -374,14 +410,27 @@ export function SettingsForm({
           </FormField>
         </Section>
 
-        <div className="hidden justify-end md:flex">
+        <div
+          className={css({
+            display: { base: "none", md: "flex" },
+            justifyContent: "flex-end",
+          })}
+        >
           <Button type="submit" disabled={isPending} aria-busy={isPending}>
             {saveLabel}
           </Button>
         </div>
       </form>
       {footer && (
-        <div className="px-[18px] pb-10 md:max-w-[860px] md:px-8">{footer}</div>
+        <div
+          className={css({
+            px: { base: "18px", md: "8" },
+            pb: "10",
+            maxW: { md: "860px" },
+          })}
+        >
+          {footer}
+        </div>
       )}
     </>
   );
@@ -398,14 +447,40 @@ function Section({
 }) {
   return (
     <section
-      className={cn(
-        "flex flex-col gap-2.5 border-rule border-t px-[18px] pt-3.5 first-of-type:border-t-0",
-        "md:gap-3 md:rounded-[10px] md:border-t-0 md:bg-paper md:p-4",
+      className={css(
+        {
+          display: "flex",
+          flexDirection: "column",
+          gap: { base: "2.5" },
+          borderColor: "rule",
+          borderTopWidth: { base: "1px" },
+          px: "18px",
+          pt: "3.5",
+          _firstOfType: { borderTopWidth: "0" },
+        },
+        {
+          gap: { md: "3" },
+          borderRadius: { md: "10px" },
+          borderTopWidth: { md: "0" },
+          bg: { md: "paper" },
+          p: { md: "4" },
+        },
       )}
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className={settingsEyebrow}>{title}</h2>
-        {aside && <div className="flex items-center">{aside}</div>}
+      <div
+        className={css({
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "3",
+        })}
+      >
+        <h2 className={css(settingsEyebrow)}>{title}</h2>
+        {aside && (
+          <div className={css({ display: "flex", alignItems: "center" })}>
+            {aside}
+          </div>
+        )}
       </div>
       {children}
     </section>
@@ -414,7 +489,7 @@ function Section({
 
 function SaveStatus({ saved }: { saved: boolean }) {
   return (
-    <p role="status" className="text-[13px] text-ink2">
+    <p role="status" className={css({ fontSize: "13px", color: "ink2" })}>
       {saved ? "保存しました" : ""}
     </p>
   );

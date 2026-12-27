@@ -1,4 +1,5 @@
 import { formatDatetimeWeekday, formatYenNumber } from "@/lib/format";
+import { css } from "@/styled-system/css";
 import {
   type SettingsEvent,
   SettingsHeading,
@@ -6,8 +7,14 @@ import {
   settingsEyebrow,
 } from "./settings-parts";
 
-const surface =
-  "flex flex-col gap-2.5 rounded-[10px] bg-ticket p-4 md:bg-paper";
+const surface = css.raw({
+  display: { base: "flex" },
+  flexDirection: "column",
+  gap: "2.5",
+  borderRadius: "10px",
+  bg: { base: "ticket", md: "paper" },
+  p: "4",
+});
 
 /**
  * M4 設定（読むだけ）。開催中・終了、または出演者が開いたとき。
@@ -28,20 +35,47 @@ export function SettingsView({
   return (
     <>
       <SettingsTopBar eventId={event.id} />
-      <div className="flex flex-col gap-3 px-[18px] pb-10 md:max-w-[860px] md:gap-[18px] md:px-8 md:py-6">
+      <div
+        className={css({
+          display: "flex",
+          flexDirection: "column",
+          gap: { base: "3", md: "18px" },
+          px: { base: "18px", md: "8" },
+          pb: "10",
+          maxW: { md: "860px" },
+          py: { md: "6" },
+        })}
+      >
         <SettingsHeading />
-        <div className="rounded-lg bg-ticket px-3.5 py-3 text-[13px] text-ink2 md:bg-paper">
-          <p className="font-bold text-ink">{reason.title}</p>
+        <div
+          className={css({
+            borderRadius: "lg",
+            bg: { base: "ticket", md: "paper" },
+            px: "3.5",
+            py: "3",
+            fontSize: "13px",
+            color: "ink2",
+          })}
+        >
+          <p className={css({ fontWeight: "bold", color: "ink" })}>
+            {reason.title}
+          </p>
           <p>{reason.detail}</p>
         </div>
 
-        <section className={surface}>
-          <h2 className={settingsEyebrow}>Basics</h2>
-          <table className="w-full border-collapse text-[13px]">
+        <section className={css(surface)}>
+          <h2 className={css(settingsEyebrow)}>Basics</h2>
+          <table
+            className={css({
+              w: "full",
+              borderCollapse: "collapse",
+              fontSize: "13px",
+            })}
+          >
             <tbody>
               <Row label="名前">{event.name}</Row>
               <Row label="日時">
-                <span className="font-num">
+                <span className={css({ textStyle: "num" })}>
                   {formatDatetimeWeekday(event.startDatetime.split("T")[0])}
                   {open && ` 開場 ${open} ・`} 開演 {time(event.startDatetime)}
                 </span>
@@ -54,23 +88,31 @@ export function SettingsView({
                 {event.totalSeats === null ? (
                   "無制限"
                 ) : (
-                  <span className="font-num">{event.totalSeats}</span>
+                  <span className={css({ textStyle: "num" })}>
+                    {event.totalSeats}
+                  </span>
                 )}
               </Row>
             </tbody>
           </table>
         </section>
 
-        <div className="grid gap-3 md:grid-cols-2 md:gap-4">
-          <section className={surface}>
-            <h2 className={settingsEyebrow}>Fees</h2>
+        <div
+          className={css({
+            display: "grid",
+            gap: { base: "3", md: "4" },
+            gridTemplateColumns: { md: "repeat(2, minmax(0, 1fr))" },
+          })}
+        >
+          <section className={css(surface)}>
+            <h2 className={css(settingsEyebrow)}>Fees</h2>
             <p>
               {event.attendanceFee === 0 ? (
                 "参加費は無料"
               ) : (
                 <>
                   参加費{" "}
-                  <span className="font-num">
+                  <span className={css({ textStyle: "num" })}>
                     {formatYenNumber(event.attendanceFee)}
                   </span>{" "}
                   円 / 人
@@ -78,13 +120,13 @@ export function SettingsView({
               )}
             </p>
           </section>
-          <section className={surface}>
-            <h2 className={settingsEyebrow}>After party</h2>
+          <section className={css(surface)}>
+            <h2 className={css(settingsEyebrow)}>After party</h2>
             <p>
               {event.afterPartyEnabled ? (
                 <>
                   会費{" "}
-                  <span className="font-num">
+                  <span className={css({ textStyle: "num" })}>
                     {formatYenNumber(event.afterPartyFee)}
                   </span>{" "}
                   円 / 人
@@ -100,9 +142,15 @@ export function SettingsView({
         </div>
 
         {event.paymentNote && (
-          <section className={surface}>
-            <h2 className={settingsEyebrow}>Payment note</h2>
-            <p className="whitespace-pre-wrap text-[13px] text-ink2">
+          <section className={css(surface)}>
+            <h2 className={css(settingsEyebrow)}>Payment note</h2>
+            <p
+              className={css({
+                whiteSpace: "pre-wrap",
+                fontSize: "13px",
+                color: "ink2",
+              })}
+            >
               {event.paymentNote}
             </p>
           </section>
@@ -122,14 +170,30 @@ function Row({
   children: React.ReactNode;
 }) {
   return (
-    <tr className="border-rule border-b last:border-b-0">
+    <tr
+      className={css({
+        borderColor: "rule",
+        borderBottomWidth: "1px",
+        _last: { borderBottomWidth: "0" },
+      })}
+    >
       <th
         scope="row"
-        className="w-[120px] py-[11px] pr-2 text-left align-top font-normal text-ink2"
+        className={css({
+          w: "120px",
+          py: "11px",
+          pr: "2",
+          textAlign: "left",
+          verticalAlign: "top",
+          fontWeight: "normal",
+          color: "ink2",
+        })}
       >
         {label}
       </th>
-      <td className="py-[11px] [overflow-wrap:anywhere]">{children}</td>
+      <td className={css({ py: "11px", overflowWrap: "anywhere" })}>
+        {children}
+      </td>
     </tr>
   );
 }

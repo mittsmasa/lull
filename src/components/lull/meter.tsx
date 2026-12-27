@@ -1,4 +1,5 @@
-import { cn } from "@/lib/utils";
+import { css } from "@/styled-system/css";
+import type { SystemStyleObject } from "@/styled-system/types";
 
 /**
  * 埋まり具合のメーター（.la-meter）。座席の埋まりなど。
@@ -8,19 +9,19 @@ export function Meter({
   value,
   max,
   label,
-  className,
+  css: cssProp,
 }: {
   value: number;
   max: number;
   /** 読み上げ用の名前（例: 座席の埋まり） */
   label: string;
-  className?: string;
+  css?: SystemStyleObject;
 }) {
   const ratio = max > 0 ? Math.min(1, Math.max(0, value / max)) : 0;
   return (
-    <div className={className}>
+    <div className={css(cssProp)}>
       <meter
-        className="sr-only"
+        className={css({ srOnly: true })}
         aria-label={label}
         value={value}
         min={0}
@@ -28,10 +29,15 @@ export function Meter({
       />
       <div
         aria-hidden="true"
-        className={cn("h-2 overflow-hidden rounded bg-rule")}
+        className={css({
+          h: "2",
+          overflow: "hidden",
+          borderRadius: "sm",
+          bg: "rule",
+        })}
       >
         <i
-          className="block h-full bg-wine"
+          className={css({ display: "block", h: "full", bg: "wine" })}
           style={{ width: `${ratio * 100}%` }}
         />
       </div>

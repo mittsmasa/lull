@@ -83,3 +83,6 @@ public/swe-worker-*.js
 /objects
 /refs
 .vercel
+
+# panda codegen の生成物
+/src/styled-system

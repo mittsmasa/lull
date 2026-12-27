@@ -4,6 +4,7 @@ import { formatEpochTime, formatMonthDayDot, formatTime } from "@/lib/format";
 import type { GuestPaymentState } from "@/lib/invitation-view";
 import type { InvitationForResponse } from "@/lib/queries/invitations";
 import type { ProgramWithPerformers } from "@/lib/queries/programs";
+import { css } from "@/styled-system/css";
 import { partyLabel, partyMembers } from "./guest-party";
 import { InviteBand, InviteBody, InviteTab } from "./invite-parts";
 import { ProgramSection } from "./program-section";
@@ -29,11 +30,22 @@ export function DayofView({
     <>
       <InviteBand
         eyebrow={
-          <span className="flex items-center justify-between gap-3 lg:justify-start">
+          <span
+            className={css({
+              display: "flex",
+              alignItems: "center",
+              justifyContent: { base: "space-between", lg: "flex-start" },
+              gap: "3",
+            })}
+          >
             <InviteTab tone="card">Tonight</InviteTab>
             <span>
               {formatMonthDayDot(event.startDatetime)} ・{" "}
-              <span className="hidden lg:inline">START </span>
+              <span
+                className={css({ display: { base: "none", lg: "inline" } })}
+              >
+                START{" "}
+              </span>
               {formatTime(event.startDatetime)}
             </span>
           </span>
@@ -41,7 +53,7 @@ export function DayofView({
         title={event.name}
         scale="small"
         sub={
-          <span className="hidden lg:inline">
+          <span className={css({ display: { base: "none", lg: "inline" } })}>
             本日 {formatTime(event.startDatetime)} 開演 ・ {event.venue}
           </span>
         }
@@ -51,26 +63,51 @@ export function DayofView({
         aside={
           <>
             <Ticket raised>
-              <div className="flex flex-col items-center gap-2.5 px-4 pt-[18px] pb-3 text-center">
+              <div
+                className={css({
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: "2.5",
+                  px: "4",
+                  pt: "18px",
+                  pb: "3",
+                  textAlign: "center",
+                })}
+              >
                 <QrCode path={qrPath} size={220} alt="入場用の QR コード" />
-                <span className="font-bold text-base">
+                <span className={css({ fontWeight: "bold", fontSize: "base" })}>
                   {partyLabel(invitation)}
                 </span>
-                <span className="text-[13px] text-ink2">
+                <span className={css({ fontSize: "13px", color: "ink2" })}>
                   受付のスタッフにこのコードをお見せください
                 </span>
               </div>
               <TicketCut />
               <ul
                 aria-label="受付の記録"
-                className="flex flex-col gap-2 px-4 pt-3 pb-3.5"
+                className={css({
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "2",
+                  px: "4",
+                  pt: "3",
+                  pb: "3.5",
+                })}
               >
                 {partyMembers(invitation).map((m) => (
                   <li
                     key={m.key}
-                    className="flex items-center justify-between gap-3"
+                    className={css({
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "3",
+                    })}
                   >
-                    <span className="min-w-0 [overflow-wrap:anywhere]">
+                    <span
+                      className={css({ minW: "0", overflowWrap: "anywhere" })}
+                    >
                       {m.name}
                       {m.isSelf && "（本人）"}
                     </span>
@@ -87,11 +124,17 @@ export function DayofView({
                 ))}
               </ul>
             </Ticket>
-            <p className="text-center text-ink2 text-xs">
+            <p
+              className={css({
+                textAlign: "center",
+                color: "ink2",
+                fontSize: "xs",
+              })}
+            >
               読み取りにくいときは画面を明るくしてください
             </p>
             {payment}
-            <p className="text-ink2 text-xs">
+            <p className={css({ color: "ink2", fontSize: "xs" })}>
               {canPayAtReception &&
                 "受付で決済用の QR を読んで支払うこともできます。"}
               回答の変更期間は終わりました。
@@ -100,7 +143,7 @@ export function DayofView({
         }
         main={
           event.showProgram && programs.length > 0 ? (
-            <div className="hidden lg:block">
+            <div className={css({ display: { base: "none", lg: "block" } })}>
               <ProgramSection programs={programs} art={false} />
             </div>
           ) : undefined

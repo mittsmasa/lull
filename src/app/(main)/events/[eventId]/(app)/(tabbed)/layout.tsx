@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { css } from "@/styled-system/css";
 import { TabBarFallback, TopBarFallback } from "../../_components/event-nav";
 import { NavPart } from "../../_components/nav-part";
 
@@ -9,15 +10,20 @@ export default function EventTabbedLayout({
 }: LayoutProps<"/events/[eventId]">) {
   return (
     <>
-      <div className="md:hidden">
+      <div className={css({ display: { md: "none" } })}>
         <Suspense fallback={<TopBarFallback />}>
           <NavPart params={params} part="top" />
         </Suspense>
       </div>
-      <main className="flex-1 pb-[calc(68px+env(safe-area-inset-bottom))] md:pb-0">
+      <main
+        className={css({
+          flex: "1",
+          pb: { base: "calc(68px + env(safe-area-inset-bottom))", md: "0" },
+        })}
+      >
         {children}
       </main>
-      <div className="md:hidden">
+      <div className={css({ display: { md: "none" } })}>
         <Suspense fallback={<TabBarFallback />}>
           <NavPart params={params} part="tab" />
         </Suspense>
