@@ -6,6 +6,10 @@ trustPolicy: no-downgrade
 trustPolicyExcludePrune: true
 allowBuilds:
   esbuild: true
+# vite と vitest の版はここだけに書く。package.json と overrides は catalog: で参照する
+catalog:
+  vite: "npm:@voidzero-dev/vite-plus-core@8.4.2000"
+  vitest: "5.1.2"
 overrides:
-  "vite@*": "npm:@voidzero-dev/vite-plus-core@8.4.2000"
-  "vitest@*": "5.1.2"
+  "vite@*": "catalog:"
+  "vitest@*": "catalog:"
