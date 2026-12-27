@@ -119,6 +119,28 @@ export const Keyboard: Story = {
   },
 };
 
+/** 閉じるアニメーションの間に開き直しても、フォーカスはメニューに入る */
+export const ReopensWhileClosing: Story = {
+  render: Keyboard.render,
+  play: async () => {
+    const trigger = screen.getByRole("button", { name: "操作" });
+    const alpha = () => screen.getByRole("menuitem", { name: "Alpha" });
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(alpha()).toHaveFocus());
+    const menu = screen.getByRole("menu");
+
+    await userEvent.keyboard("{Escape}{ArrowDown}");
+    // 閉じきる前に開き直せている（同じ要素が残っている）
+    await expect(screen.getByRole("menu")).toBe(menu);
+    await waitFor(() => expect(alpha()).toHaveFocus());
+
+    await userEvent.keyboard("{Escape}");
+    await closed();
+    await waitFor(() => expect(trigger).toHaveFocus());
+  },
+};
+
 export const Pointer: Story = {
   render: Keyboard.render,
   play: async () => {

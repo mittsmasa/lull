@@ -192,15 +192,22 @@ function MenuPanel({
     if ("showPopover" in layer) layer.showPopover();
     const place = () => placeMenu(menu, trigger, align);
     place();
-    const first = initialFocus === "first" ? itemsOf(menu)[0] : undefined;
-    (first ?? menu).focus({ preventScroll: true });
     window.addEventListener("resize", place);
     const unlock = lockScroll();
     return () => {
       window.removeEventListener("resize", place);
       unlock();
     };
-  }, [align, initialFocus, menuRef, triggerRef]);
+  }, [align, menuRef, triggerRef]);
+
+  // 閉じるアニメーションの間に開き直すと、要素は残ったまま open だけが戻る。
+  // そのときもフォーカスを入れるため、上の effect と分ける
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!open || !menu) return;
+    const first = initialFocus === "first" ? itemsOf(menu)[0] : undefined;
+    (first ?? menu).focus({ preventScroll: true });
+  }, [open, initialFocus, menuRef]);
 
   /** 続けて打った文字の先頭一致。同じ文字のくり返しは、その文字で始まる次の項目へ送る */
   const findByTyping = (key: string, items: HTMLElement[], index: number) => {
