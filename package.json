@@ -53,7 +53,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@pandacss/dev": "2.7.0",
+    "@pandacss/dev": "2.8.0",
     "@playwright/test": "1.66.1",
     "@serwist/build": "9.5.13",
     "@serwist/cli": "9.5.13",
