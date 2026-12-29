@@ -111,6 +111,8 @@ export type AdminExpectation = {
   counts: Record<ModelFilter, number>;
   issuers: ModelIssuer[];
   deletable: boolean[];
+  invalidatable: boolean[];
+  proxyable: boolean[];
   money: ModelMoney[];
   attendance: ModelAttendance[];
   names: ModelName[];
@@ -329,7 +331,7 @@ export function issuersOf(rows: ReadonlyArray<ModelRow>): ModelIssuer[] {
 }
 
 // ============================================================
-// 削除・名前・集計の 1 行（L9、L12、L13）
+// 削除・無効化・代理変更・名前・集計の 1 行（L9、L12〜L15）
 // ============================================================
 
 /** L9: 無効化済みで、発表会が終わっておらず、返金待ちでない招待だけ削除できる */
@@ -339,6 +341,23 @@ function deletableOf(row: ModelRow, status: ModelEventStatus): boolean {
     status !== "finished" &&
     !refundPending(row.status, row.paidAmount)
   );
+}
+
+/** L14: 無効化を受け付ける段階（requirements.md「リンク無効化」） */
+const INVALIDATION_STAGES: ReadonlyArray<ModelEventStatus> = [
+  "published",
+  "ongoing",
+];
+
+/** L14: 公開中か開催中で、まだ無効化されていない招待だけ。回答と受領は問わない */
+function invalidatableOf(row: ModelRow, status: ModelEventStatus): boolean {
+  return INVALIDATION_STAGES.includes(status) && row.invalidatedAt === null;
+}
+
+/** L15: 無効にできる招待のうち、回答済みのものだけ */
+function proxyableOf(row: ModelRow, status: ModelEventStatus): boolean {
+  const answered = row.status === "accepted" || row.status === "declined";
+  return answered && invalidatableOf(row, status);
 }
 
 /** L12: 名前は宛名（無ければ「（宛名なし）」）。宛名の印は宛名があって未回答のとき */
@@ -374,6 +393,8 @@ export function expectedAdmin(plan: AdminPlan): AdminExpectation {
     counts: countsOf(rows, plan.listQuery.issuer, fees),
     issuers: issuersOf(rows),
     deletable: rows.map((row) => deletableOf(row, plan.eventStatus)),
+    invalidatable: rows.map((row) => invalidatableOf(row, plan.eventStatus)),
+    proxyable: rows.map((row) => proxyableOf(row, plan.eventStatus)),
     money: rows.map((row) => moneyOf(row, fees)),
     attendance: rows.map(attendanceOf),
     names: rows.map(nameOf),
