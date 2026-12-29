@@ -1,8 +1,8 @@
 /*
  * この oracle は、管理画面の招待一覧（M7）と詳細（M8）が招待をどう見せ、どう絞り込むかを
- * 保証する。見るのは invitation-admin.ts の 13 の公開関数の戻り値: 見られる範囲、URL の
- * クエリの読み書き、一覧・件数・発行者の選択肢、削除できるか、お金の印、出欠、名前、
- * 発表会全体の集計の 1 行。
+ * 保証する。見るのは invitation-admin.ts の 15 の公開関数の戻り値: 見られる範囲、URL の
+ * クエリの読み書き、一覧・件数・発行者の選択肢、削除・無効化・代理変更ができるか、
+ * お金の印、出欠、名前、発表会全体の集計の 1 行。
  *
  * ```ts
  * canViewInvitation({ id: "m1", role: "admin" }, { memberId: "m2" }) // → false：知らない役割は出演者と同じ
@@ -12,6 +12,8 @@
  *   // → 3 条件をすべて満たす行だけ、作成の新しい順（同時刻は入力順）
  * canDeleteInvitation({ invalidatedAt: 0, status: "declined", paidAmount: 0 }, "published")
  *   // → true。このとき selectAttendance も "invalid"
+ * canInvalidate({ invalidatedAt: null }, "finished") // → false：終了後は無効にできない
+ * canProxyChange({ invalidatedAt: null, status: "pending" }, "published") // → false：回答を待つ
  * ```
  *
  * 間違えやすいのは「無効化済み」の判定。無効化は invalidatedAt に時刻を入れて表すので、
@@ -19,12 +21,16 @@
  * 一覧で「欠席」のまま出るのに、削除ボタンは出る。出欠（L11）と削除（L9）が同じ判定を
  * 使うことを、invalidatedAt が 0・-0・NaN の招待で確かめる。
  *
+ * 無効化（L14）と代理変更（L15）は、サーバーの action を通すだけでは守れない。action は
+ * 先に段階を確かめて断るので、画面のボタンの条件から段階が抜けても、action の結果は
+ * 変わらない。終了した発表会にボタンが出て、押すと必ず断られる。ここでは関数を直に呼ぶ。
+ *
  * 動く部品は 3 つある。招待 1 件の「段階」（出欠 4 種と、お金の印 3 種）。「発行者キー」
  * （memberId、削除されたメンバーの招待は removed にまとめる）。検索の「畳み込み」
  * （全角・半角、大文字・小文字、空白の違いを無視する）。一覧・件数・発行者の選択肢は
  * この 3 つから読む。
  *
- * 法則は 13 ある。
+ * 法則は 15 ある。
  * L1：招待を見られるのは、役割が organizer か、memberId が自分の id のときだけ。
  *     知らない役割は出演者と同じ狭い側。
  * L2：URL の filter は先頭の値が 6 種のどれかと完全一致なら採り、ほかは all。issuer は
@@ -51,22 +57,27 @@
  *     「ほか n 名」は出席で同伴者がいるとき。
  * L13：集計の 1 行は「出席 a 名 / s 席（残り r 席）」か「出席 a 名（座席は無制限）」に
  *     未回答・欠席の組数を続けたもの。r は席 − 出席で、超過しても 0 で止まる。
+ * L14：無効にできるのは、発表会が公開中か開催中で、招待がまだ無効化されていないとき
+ *     だけ。回答（未回答・出席・欠席）と受領の有無では変わらない。
+ * L15：出欠を代理で変えられるのは、無効にできる招待（L14）のうち回答済み（出席か欠席）
+ *     のものだけ。
  * 法則が破れると、出演者がほかの出演者の招待を見る、ホームの ?filter=refund が効かない、
- * チップの件数と一覧の行数が食い違う、返金待ちの招待を消して受領の記録を失う、といった
- * ことが起きる。
+ * チップの件数と一覧の行数が食い違う、返金待ちの招待を消して受領の記録を失う、
+ * 終了した発表会に無効化のボタンが出る、といったことが起きる。
  *
  * 履歴は、料金設定、招待 6 件まで、見ている人（3 人 × 5 つの役割）、URL の値、一覧に
  * 渡すクエリ、発表会の段階、集計の数を並べたもの。resolve は要件どおり、無効化された
  * 出席を欠席にし、出席でない招待の同伴者を消す。検索語の半分ほどは、行の宛名・メール・
  * 同伴者名から切り出して、全角・大文字・空白で変形したもの。モデル
- * （invitation-admin.oracle.model.ts）は法則の文から期待値を出す。Driver は本番の 13 関数を
+ * （invitation-admin.oracle.model.ts）は法則の文から期待値を出す。Driver は本番の 15 関数を
  * 行の複製で呼び、戻り値をそのまま観測する。Check は法則ごとに、該当する観測をモデルと
  * 比べる。
  *
  * 限界：検索の文字は履歴の文字表（英数、全角英数、ひらがな、カタカナと一部の半角カナ、
  * 漢字、空白 5 種）に限る。ひらがなとカタカナは同じとみなさない。無効化済みで出席の招待は
  * 要件上生まれないので作らない。発行者で件数とラベルの両方が同じ選択肢どうしの順は
- * 決めていない（どの順でも受け入れる）。表示用のラベル表（attendanceLabels など）は見ない。
+ * 決めていない（どの順でも受け入れる）。代理変更の役割の条件（主催者だけ）は呼び出し側が
+ * 見るので、ここでは見ない。表示用のラベル表（attendanceLabels など）は見ない。
  */
 import { differs, oracleProperty, pass, violation } from "@tanstack/oracles";
 import type { ConstructedHistory, Observation } from "@tanstack/oracles";
@@ -74,6 +85,8 @@ import fc from "fast-check";
 import type { EventStatus, MemberRole } from "../../src/db/schema";
 import {
   canDeleteInvitation,
+  canInvalidate,
+  canProxyChange,
   canViewInvitation,
   countInvitationFilters,
   filterInvitations,
@@ -391,7 +404,7 @@ function resolve(history: History): AdminPlan {
 // Driver
 // ============================================================
 
-/** 本番の 13 関数を行の複製で呼び、戻り値をそのまま記録する。例外は error:<checkpoint> に記録する */
+/** 本番の 15 関数を行の複製で呼び、戻り値をそのまま記録する。例外は error:<checkpoint> に記録する */
 function driver(
   plan: AdminPlan,
   observe: (checkpoint: string, value: unknown) => void,
@@ -441,6 +454,12 @@ function driver(
     rows().map((row) =>
       canDeleteInvitation(row, plan.eventStatus as EventStatus),
     ),
+  );
+  call("invalidatable", () =>
+    rows().map((row) => canInvalidate(row, plan.eventStatus as EventStatus)),
+  );
+  call("proxyable", () =>
+    rows().map((row) => canProxyChange(row, plan.eventStatus as EventStatus)),
   );
   call("money", () =>
     rows().map((row) => selectInvitationMoney(row, plan.fees)),
@@ -567,6 +586,13 @@ const STATES = {
   deletable: "削除できる招待",
   refundBlocked: "返金待ちで削除できない無効化済みの招待",
   finishedInvalidated: "終了した発表会の無効化済みの招待",
+  openPending: "公開中の未回答の有効な招待",
+  openAnswered: "公開中の出席と欠席の有効な招待",
+  openPaid: "公開中の受領のある有効な招待",
+  openInvalidated: "公開中の無効化済みの回答済みの招待",
+  ongoingActive: "開催中の回答済みの有効な招待",
+  draftActive: "下書きの回答済みの有効な招待",
+  finishedActive: "終了した発表会の回答済みの有効な招待",
   unpaid: "未払いの印",
   paid: "支払い済みの印",
   free: "請求 0 円の出席",
@@ -697,6 +723,23 @@ function reached(
       states.add(STATES.refundBlocked);
     if (invalidated && row.paidAmount === 0 && plan.eventStatus === "finished")
       states.add(STATES.finishedInvalidated);
+    const answered = row.status !== "pending";
+    if (plan.eventStatus === "published") {
+      if (invalidated) {
+        if (answered) states.add(STATES.openInvalidated);
+      } else {
+        if (!answered) states.add(STATES.openPending);
+        if (row.paidAmount > 0) states.add(STATES.openPaid);
+      }
+    } else if (!invalidated && answered) {
+      states.add(
+        {
+          draft: STATES.draftActive,
+          ongoing: STATES.ongoingActive,
+          finished: STATES.finishedActive,
+        }[plan.eventStatus],
+      );
+    }
     const money = expected.money[i];
     if (money.mark === "unpaid") states.add(STATES.unpaid);
     if (money.mark === "paid") states.add(STATES.paid);
@@ -707,6 +750,13 @@ function reached(
     if (expected.names[i].isAddressLabel) states.add(STATES.addressLabel);
     if (expected.names[i].companions !== null) states.add(STATES.companions);
   });
+  if (
+    plan.eventStatus === "published" &&
+    (["accepted", "declined"] as const).every((status) =>
+      rows.some((r) => r.status === status && r.invalidatedAt === null),
+    )
+  )
+    states.add(STATES.openAnswered);
   const { attendees, totalSeats } = plan.summary;
   if (totalSeats === null) states.add(STATES.unlimited);
   else if (attendees > totalSeats) states.add(STATES.overCapacity);
@@ -741,6 +791,15 @@ const freeKeyword = (g: History, free: string): KeywordSpec => ({
   pick: false,
   free,
 });
+
+/** 有効な招待を、未回答・出席・欠席・受領のある未回答・受領のある出席の順に並べる */
+const activeRows: RowSpec[] = [
+  row(),
+  row({ status: "accepted" }),
+  row({ status: "declined" }),
+  row({ receipts: [{ amount: 1000, method: "manual" }] }),
+  row({ status: "accepted", receipts: [{ amount: 1000, method: "cash" }] }),
+];
 
 const noRaw: ModelRaw = { filter: undefined, issuer: undefined, q: undefined };
 
@@ -929,6 +988,54 @@ const C = {
       ...g,
       eventStatus: "finished",
       rows: [row({ status: "declined", invalidatedAt: 5 })],
+    }),
+  },
+  openActive: {
+    name: "公開中の有効な招待を回答ごとに並べる",
+    enters: [STATES.openPending, STATES.openAnswered, STATES.openPaid],
+    build: (g: History): History => ({
+      ...g,
+      eventStatus: "published",
+      rows: activeRows,
+    }),
+  },
+  openInvalidated: {
+    name: "公開中の無効化済みの未回答・欠席",
+    enters: [STATES.openInvalidated],
+    build: (g: History): History => ({
+      ...g,
+      eventStatus: "published",
+      rows: [
+        row({ invalidatedAt: 5 }),
+        row({ status: "declined", invalidatedAt: 5 }),
+      ],
+    }),
+  },
+  ongoingActive: {
+    name: "開催中の有効な招待",
+    enters: [STATES.ongoingActive],
+    build: (g: History): History => ({
+      ...g,
+      eventStatus: "ongoing",
+      rows: activeRows,
+    }),
+  },
+  draftActive: {
+    name: "下書きの有効な招待",
+    enters: [STATES.draftActive],
+    build: (g: History): History => ({
+      ...g,
+      eventStatus: "draft",
+      rows: activeRows,
+    }),
+  },
+  finishedActive: {
+    name: "終了した発表会の有効な招待",
+    enters: [STATES.finishedActive],
+    build: (g: History): History => ({
+      ...g,
+      eventStatus: "finished",
+      rows: activeRows,
     }),
   },
   money: {
@@ -1433,6 +1540,99 @@ oracleProperty({
       corrupt: (trace) =>
         corrupt(trace, "summary", (v) =>
           (v as string).replace("残り 0 席", "残り -1 席"),
+        ),
+    },
+  ],
+});
+
+const DECISION_ACTIONS =
+  "Decision by masahiro mitsuhashi (GitHub mittsmasa), 2026-12-29: L14・L15 を採用";
+
+oracleProperty({
+  ...shared,
+  id: "invitation-admin-L14-invalidatable",
+  law: {
+    statement:
+      "どの招待と段階でも、無効にできるのは、発表会が公開中か開催中で、招待がまだ無効化されていない（invalidatedAt が null の）ときだけ。回答（未回答・出席・欠席）と受領の有無では変わらない",
+    authority: `docs/requirements.md「リンク無効化: published / ongoing で可能。finished では不可」と「招待無効化後の出席ステータス」（accepted・pending・declined のどれも無効化できる）。受領の有無で変わらないことは次の決定による。${DECISION_ACTIONS}`,
+    limits: LIMITS,
+  },
+  owns: ["src/lib/invitation-admin.ts#canInvalidate"],
+  histories: histories([
+    "openActive",
+    "openInvalidated",
+    "ongoingActive",
+    "draftActive",
+    "finishedActive",
+    "falsy",
+  ]),
+  check: same("invalidatable", "L14", (e) => e.invalidatable),
+  calibrations: [
+    {
+      name: "終了した発表会の招待を無効にさせる",
+      law: "L14",
+      history: { constructed: C.finishedActive.name },
+      corrupt: (trace) =>
+        corrupt(
+          trace,
+          "invalidatable",
+          at(0, () => true),
+        ),
+    },
+    {
+      name: "未回答の招待を無効にさせない",
+      law: "L14",
+      history: { constructed: C.openActive.name },
+      corrupt: (trace) =>
+        corrupt(
+          trace,
+          "invalidatable",
+          at(0, () => false),
+        ),
+    },
+  ],
+});
+
+oracleProperty({
+  ...shared,
+  id: "invitation-admin-L15-proxy-changeable",
+  law: {
+    statement:
+      "どの招待と段階でも、出欠を代理で変えられるのは、無効にできる招待（L14）のうち回答済み（出席か欠席）のものだけ",
+    authority: `docs/requirements.md「pending の場合は代理変更不可（ゲスト本人の回答を待つ）」と「無効化済みの招待に対して、主催者の代理変更は不可」。段階が無効化と同じことは次の決定による。${DECISION_ACTIONS}`,
+    limits: `${LIMITS}。役割の条件（主催者だけ）は呼び出し側が見るので、ここでは見ない`,
+  },
+  owns: ["src/lib/invitation-admin.ts#canProxyChange"],
+  histories: histories([
+    "openActive",
+    "openInvalidated",
+    "ongoingActive",
+    "draftActive",
+    "finishedActive",
+    "falsy",
+  ]),
+  check: same("proxyable", "L15", (e) => e.proxyable),
+  calibrations: [
+    {
+      name: "終了した発表会の出席を代理で変えさせる",
+      law: "L15",
+      history: { constructed: C.finishedActive.name },
+      corrupt: (trace) =>
+        corrupt(
+          trace,
+          "proxyable",
+          at(1, () => true),
+        ),
+    },
+    {
+      name: "未回答の招待を代理で変えさせる",
+      law: "L15",
+      history: { constructed: C.openActive.name },
+      corrupt: (trace) =>
+        corrupt(
+          trace,
+          "proxyable",
+          at(0, () => true),
         ),
     },
   ],
