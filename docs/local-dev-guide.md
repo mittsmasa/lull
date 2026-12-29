@@ -142,14 +142,13 @@ rm -f e2e-local.db* && TURSO_DATABASE_URL=file:e2e-local.db pnpm db:migrate
 # 2. エミュレータ入りの本番ビルド
 NEXT_PUBLIC_VERCEL_ENV=preview pnpm build
 
-# 3. 実行（port 3000 を使うので dev サーバーは止めておく）
-STRIPE_SECRET_KEY=sk_test_... pnpm test:e2e
+# 3. 実行（port 3000 と 3100 を使う。dev サーバーを止めるか、E2E_PORT で変える）
+pnpm test:e2e
 ```
 
-- サーバー起動と環境変数の注入は `playwright.config.ts` の `webServer` が行う。DB は常に `file:e2e-local.db` に固定される
-- `STRIPE_SECRET_KEY` はテストキー（`sk_test_`）のみ。未設定だと決済系 spec が失敗する
-- 決済反映の検証はリダイレクト経路（上記 2）のみで行い、webhook は使わない
-- CI の Stripe キーはリポジトリ secrets の `STRIPE_SECRET_KEY_TEST`
+- サーバー起動と環境変数の注入は `playwright.config.ts` の `webServer` が行う。DB は常に `file:e2e-local.db` に固定される。動いているサーバーは再利用しないので、port が埋まっていると起動せずに止まる
+- 決済は偽 Stripe（`e2e/fake-stripe.ts`）を相手にする。Stripe のキーもネットワークも要らない。反映の経路は webhook とリダイレクトの両方を確かめる
+- 偽 Stripe は、本物の API や Checkout の画面が変わっても気づけない。Checkout に送る内容を変えたら、テストモードのキーで一度手で支払って確かめる
 
 ## よくあるハマりどころ
 
