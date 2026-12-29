@@ -260,7 +260,7 @@ const server = createServer(async (req, res) => {
     json(res, known ? err.status : 500, {
       error: {
         type: "invalid_request_error",
-        message: err instanceof Error ? err.message : String(err),
+        message: known ? err.message : "fake-stripe internal error",
         code: known ? err.code : undefined,
       },
     });
