@@ -42,7 +42,7 @@ jobs:
           NEXT_PUBLIC_VERCEL_ENV: preview
           TURSO_DATABASE_URL: file:e2e-local.db
 
-      # 決済 spec（e2e/payment.spec.ts）を外したため Stripe のキーは渡さない
+      # 決済は偽 Stripe（e2e/fake-stripe.ts）を相手にするため、Stripe のキーは要らない
       - name: Run e2e tests
         run: pnpm test:e2e
 
