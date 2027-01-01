@@ -281,8 +281,8 @@ importers:
         specifier: 11.1.0
         version: 11.1.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)(typescript@7.1.2))(next@16.5.3(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(storybook@11.1.0(@types/react@19.3.4)(react@19.3.1))(typescript@7.1.2)
       '@tanstack/oracles':
-        specifier: 0.0.9
-        version: 0.0.9(fast-check@4.11.1)(vitest@5.1.2)
+        specifier: 0.0.11
+        version: 0.0.11(fast-check@4.11.1)(vitest@5.1.2)
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
@@ -2421,8 +2421,8 @@ packages:
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
 
-  '@tanstack/oracles@0.0.9':
-    resolution: {integrity: sha512-tOtLbKKrCsSumHrDR4Crl3KKA13JYkjVJn6g+ASIuqkG5YzyEneu53JdF5m1Eh3W2jN8N8B1nmdaACtxvRguRw==}
+  '@tanstack/oracles@0.0.11':
+    resolution: {integrity: sha512-PGzjqCL+DLWbczxdS1bHztUe3sG1tJcDWByCrQCqIJXbz+Effp+UgFpc8XwgFaf0oBSVGgmwoTz93VMbhsf2iw==}
     engines: {node: '>=20'}
     hasBin: true
     peerDependencies:
@@ -5662,7 +5662,7 @@ snapshots:
 
   '@swc/helpers@0.5.24': {}
 
-  '@tanstack/oracles@0.0.9(fast-check@4.11.1)(vitest@5.1.2)':
+  '@tanstack/oracles@0.0.11(fast-check@4.11.1)(vitest@5.1.2)':
     dependencies:
       fast-check: 4.11.1
       vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)(typescript@7.1.2))
