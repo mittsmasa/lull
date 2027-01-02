@@ -10,7 +10,7 @@ allowBuilds:
   "@parcel/watcher": false
 # vite と vitest の版はここだけに書く。package.json と overrides は catalog: で参照する
 catalog:
-  vite: "npm:@voidzero-dev/vite-plus-core@8.4.4001"
+  vite: "npm:@voidzero-dev/vite-plus-core@8.4.5000"
   vitest: "5.1.2"
 overrides:
   "vite@*": "catalog:"
